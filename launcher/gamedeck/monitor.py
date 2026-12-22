@@ -1,0 +1,208 @@
+"""Watches for running library games, however they were started, and records each session."""
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+from . import advisor, bottle, graphics, hud
+from .paths import DATA, SENSORS, WHISKY_LOGS
+from .store import append_jsonl
+
+INTERVAL = 1.0
+# Installers and store launchers live in game folders too, but nobody plays them.
+HELPERS = re.compile(r"\\_CommonRedist\\|[^\\/]*(launcher|setup|redist|install|updater|crashrep)[^\\/]*\.exe$", re.I)
+
+
+def processes():
+    out = subprocess.run(["/bin/ps", "-Axo", "pid=,pcpu=,rss=,comm="], capture_output=True, text=True).stdout
+    rows = []
+    for line in out.splitlines():
+        p = line.split(None, 3)
+        if len(p) == 4:
+            rows.append((int(p[0]), float(p[1].replace(",", ".")), int(p[2]) // 1024, p[3]))
+    return rows
+
+
+# They wait for the Rockstar launcher or for BattlEye and stay open even when the game never starts.
+STARTERS = re.compile(r"\\(Play(GTA|RDR|LAN|MP|Bully)\w*|\w+_BE)\.exe$", re.I)
+
+
+def game_programs(folder):
+    """Names of the game's own programs in its folder, without starters and helpers."""
+    return sorted(p.name for p in Path(folder).glob("*.exe") if not STARTERS.search("\\" + p.name) and not HELPERS.search(p.name)
+                  and "uninstall" not in p.name.lower())
+
+
+def find_games(rows, installed):
+    """{key: heaviest process that runs from that installed game's folder}"""
+    found = {}
+    for key, inst in installed.items():
+        d = inst["dir"].rstrip("/")
+        needle = "\\%s\\" % os.path.basename(d) if inst["where"] == "windows" else d + "/"
+        for r in rows:
+            hit = needle.lower() in r[3].lower() if inst["where"] == "windows" else r[3].startswith(needle)
+            if hit and not HELPERS.search(r[3]) and not STARTERS.search(r[3]) and (key not in found or r[2] > found[key][2]):
+                found[key] = r
+    return found
+
+
+def swap_grows(samples, seconds=60, mb=200):
+    """macOS has moved at least `mb` more to the disk within the last `seconds`. Swap seldom shrinks, so only growth tells."""
+    now = samples[-1]
+    old = [s["swap_mb"] for s in samples[-2 * seconds:] if now["t"] - s["t"] <= seconds and s.get("swap_mb") is not None]
+    return bool(old) and now.get("swap_mb") is not None and now["swap_mb"] - min(old) >= mb
+
+
+def find_game(rows, installed):
+    """(key, row) of the heaviest running game, or None."""
+    return max(find_games(rows, installed).items(), key=lambda x: x[1][2], default=None)
+
+
+class Sensors:
+    """Whole-Mac load, memory and temperatures from native/sensors.swift, one reading per second."""
+
+    def __init__(self):
+        self.now, self.proc = {}, None
+
+    def start(self):
+        self.proc = subprocess.Popen([str(SENSORS)], stdout=subprocess.PIPE, text=True)
+        threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+
+    def _read(self, proc):
+        for line in proc.stdout:
+            self.now = json.loads(line)
+
+    def stop(self):
+        if self.proc:
+            self.proc.terminate()
+            self.proc.wait()
+            self.proc = None
+
+
+class Fps:
+    """Latest FPS per process, fed by the system log."""
+
+    def __init__(self):
+        self.last, self.value, self.vram, self.proc = {}, {}, {}, None
+
+    def start(self):
+        self.proc = hud.stream()
+        threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+
+    def stop(self):
+        if self.proc:
+            self.proc.terminate()
+            self.proc.wait()
+            self.proc = None
+        self.last, self.value = {}, {}
+
+    def _read(self, proc):
+        for line in proc.stdout:
+            self.feed(line)
+
+    def feed(self, line):
+        cur = hud.parse(line)
+        if not cur:
+            return
+        self.vram[cur[1]] = round(cur[3])
+        prev = self.last.get(cur[1])
+        if prev is None or cur[2] < prev[2]:
+            self.last[cur[1]] = cur
+            return
+        # Every message is logged twice; wait for real time to pass.
+        if (cur[0] - prev[0]) % 86400 >= 0.9:
+            self.value[cur[1]] = (time.time(), hud.fps(prev, cur))
+            self.last[cur[1]] = cur
+
+    def get(self, pid):
+        at, v = self.value.get(pid, (0, None))
+        return v if time.time() - at < 5 else None
+
+
+def log_sizes(folder=WHISKY_LOGS):
+    return {p: p.stat().st_size for p in folder.glob("*.log")} if folder.exists() else {}
+
+
+def new_log_lines(before, folder=WHISKY_LOGS):
+    for p in sorted(log_sizes(folder)):
+        with p.open("rb") as f:
+            f.seek(before.get(p, 0))
+            for raw in f:
+                yield raw.decode("utf-8", "replace")
+
+
+class Monitor(threading.Thread):
+    def __init__(self, installed, settings_for, on_end, setup_for=lambda key, inst: {}):
+        super().__init__(daemon=True)
+        self.installed, self.settings_for, self.on_end = installed, settings_for, on_end
+        self.setup_for = setup_for
+        self.current, self.live, self.stopped_by_user = None, {}, False
+
+    def run(self):
+        while True:
+            found = find_game(processes(), self.installed())
+            if found:
+                self.record(*found)
+            time.sleep(3)
+
+    def setup(self, key, inst):
+        try:
+            return self.setup_for(key, inst)
+        except (OSError, UnicodeError):
+            return {}  # The game may be rewriting the file right now.
+
+    def record(self, key, row):
+        inst = self.installed()[key]
+        start, fps, sensors, before = time.time(), Fps(), Sensors(), log_sizes()
+        sid = time.strftime("%Y%m%d-%H%M%S", time.localtime(start))
+        path = DATA / "sessions" / (sid + ".jsonl")
+        self.stopped_by_user = False
+        self.current = {"id": sid, "key": key, "start": int(start), "exe": row[3], "where": inst["where"],
+                        "settings": self.settings_for(key)}
+        fps.start()
+        sensors.start()
+        samples, missing, last, hidden, setup = [], 0, start, False, None
+        try:
+            while missing < 3:
+                hit = find_game(processes(), {key: inst})
+                if hit:
+                    missing, last = 0, time.time()
+                    _, (pid, _, rss, exe) = hit
+                    self.current["exe"], self.current["pid"] = exe, pid
+                    s = {"t": round(last - start, 1), **sensors.now, "fps": fps.get(pid), "rss_mb": rss}
+                    if pid in fps.vram:
+                        s["vram_mb"] = fps.vram[pid]
+                    elif inst["where"] == "windows":
+                        # Whole-Mac figure is not this game's; better none than a wrong one.
+                        s.pop("vram_mb", None)
+                    if inst["where"] == "mac" and not hidden and s["fps"] is not None:
+                        hud.toggle()
+                        hidden = True
+                    if len(samples) % 10 == 0 and (now := self.setup(key, inst)) != setup:
+                        setup = s["setup"] = now
+                    samples.append(s)
+                    self.live = {**s, "swap_up": swap_grows(samples)}
+                    append_jsonl(path, s)
+                else:
+                    missing += 1
+                time.sleep(INTERVAL)
+        finally:
+            fps.stop()
+            sensors.stop()
+        seconds = int(last - start)
+        log = advisor.scan_log(new_log_lines(before)) if inst["where"] == "windows" else {}
+        if inst["where"] == "windows" and graphics.crashed(key, bottle.users_dir(), start):
+            log.setdefault("crash", {"count": 1, "sample": "crash report"})
+        summary = advisor.summarize(samples)
+        # A short visit that drew frames and left no crash in the log is just the player quitting.
+        early = (seconds < advisor.MIN_SECONDS and not self.stopped_by_user
+                 and (not summary["fps_samples"] or "crash" in log))
+        done = {**self.current, "seconds": seconds, "exit": "early" if early else "normal",
+                "summary": summary, "log": log}
+        done.pop("pid", None)
+        append_jsonl(DATA / "sessions.jsonl", done)
+        self.current, self.live = None, {}
+        self.on_end(done)

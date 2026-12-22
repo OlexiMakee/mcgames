@@ -1,0 +1,10 @@
+#!/bin/sh
+# legendary calls: whisky-wrap <game.exe> <args...>; Whisky needs "--" before the game's arguments.
+# GAMEDECK_PARENT: a Windows program that starts the game itself, see epic-parent.c.
+exe="$1"; shift
+if [ -n "${GAMEDECK_PARENT:-}" ]; then
+  # The game gets its C: path: Rockstar remembers where the game was started from.
+  set -- "C:\\$(printf %s "${exe#*/drive_c/}" | tr / '\\')" "$@"
+  exe="$GAMEDECK_PARENT"
+fi
+exec /Applications/Whisky.app/Contents/Resources/WhiskyCmd run "${GAMEDECK_BOTTLE:-Steam}" "$exe" -- "$@"

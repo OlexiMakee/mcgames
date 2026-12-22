@@ -1,0 +1,3 @@
+# legendary signs in to Epic and downloads its games; ziglang builds the small Windows helpers.
+legendary-gl==0.21.1
+ziglang==0.17.0.post0

@@ -1,0 +1,38 @@
+{
+  "steam:570940": {
+    "proven": {
+      "graphicsBackend": "dxvk"
+    }
+  },
+  "steam:234140": {
+    "hidden_mac": true
+  },
+  "steam:241930": {
+    "hidden_mac": true
+  },
+  "steam:200260": {
+    "hidden_mac": true
+  },
+  "steam:292030": {
+    "branch": "next-gen",
+    "d3d": [
+      11,
+      12
+    ],
+    "args": [
+      "--launcher-skip"
+    ],
+    "replace": [
+      {
+        "file": "launcher-configuration.json",
+        "old": "\"fallback\": \"DirectX 12\"",
+        "new": "\"fallback\": \"DirectX 11\""
+      }
+    ]
+  },
+  "epic:9d2d0eb64d5c44529cece33fe2a46482": {
+    "args": [
+      "-nobattleye"
+    ]
+  }
+}

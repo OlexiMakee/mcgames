@@ -1,0 +1,74 @@
+# Mc'Games
+
+A free launcher that plays your Windows games from Steam and Epic Games on a Mac with Apple silicon.
+It sets up Wine, picks the graphics settings for each game and starts it with one button.
+
+Made by [OlexiMakee](https://github.com/OlexiMakee).
+
+## What it does
+
+- One library for Steam and Epic, with a compatibility score for each game.
+- **Play** prepares everything a game needs: DirectX translator, graphics level, monitor, extra launchers.
+- Numbers around the MacBook's notch during play: FPS, GPU, CPU, RAM, VRAM, SWAP.
+- DualSense works as an Xbox controller with vibration.
+- The game follows its window to another monitor (GTA V).
+- **Kill all** ends everything when a game hangs.
+- English and Ukrainian, six themes.
+
+## Install
+
+You need a Mac with Apple silicon, macOS 14 or newer, about 5 GB of free space plus the games.
+
+```bash
+git clone https://github.com/OlexiMakee/mcgames.git
+```
+
+```bash
+./mcgames/Install.command
+```
+
+The installer checks every part and gets only what is missing:
+
+| Part | From |
+|---|---|
+| Rosetta, command line tools | Apple, you confirm both |
+| [Whisky](https://github.com/frankea/Whisky) 3.10.6 with Wine engine 4.8.11 | GitHub, checksum verified |
+| [DXMT](https://github.com/3Shain/dxmt) 0.81 | GitHub, checksum verified |
+| Steam for Windows | Valve |
+| Python 3.14, only inside the launcher folder | [uv](https://github.com/astral-sh/uv) |
+| [legendary](https://github.com/derrod/legendary) for Epic Games, [zig](https://ziglang.org) for the helpers | PyPI |
+
+Then the app opens. Sign in to Steam and Epic there, and install a game.
+
+If you use Whisky for other things: the installer changes its Wine engine for all bottles (DXMT 0.81 and a fix for a black
+screen). The original files are kept in `launcher/data/backup`.
+
+DirectX 12 games also need Apple's Game Porting Toolkit. Apple gives it only after you sign in with your own Apple ID, so the game's page shows how to get it.
+
+To update, run this in the `mcgames` folder:
+
+```bash
+git pull && ./Install.command
+```
+
+## Tested games
+
+On a MacBook Pro M4 with 16 GB, macOS 26.5: Dark Souls: Remastered, The Witcher 3 (DirectX 11 version), GTA V (story mode).
+Other games start with settings from public compatibility databases. Online games with anti-cheat mostly do not work.
+
+## Your data
+
+Everything stays on your Mac. There is no telemetry. The launcher asks Steam, Epic and public compatibility databases about games in your
+library. Sign-ins happen on the Steam and Epic side; the launcher never sees your password.
+
+## Support
+
+If it helped you, you can thank the author: see **Settings, Support the project** in the app.
+
+## Licence
+
+[MIT](../LICENSE): use, change and share it freely, but keep the author's name. The Quantico font is under the
+[SIL Open Font License](../launcher/web/Quantico-OFL.txt). Whisky, Wine, DXMT, legendary and zig have their own licences and are
+downloaded, not included. The project is not connected with Apple, Valve, Epic Games, Rockstar Games or Sony.
+
+How it works inside: [launcher/README.md](../launcher/README.md).

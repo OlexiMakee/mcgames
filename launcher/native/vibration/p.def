@@ -1,0 +1,10 @@
+LIBRARY xinput1_3
+EXPORTS
+XInputGetState=GetState @2
+XInputSetState=SetState @3
+XInputGetCapabilities=GetCaps @4
+XInputEnable=Enable @5
+XInputGetDSoundAudioDeviceGuids=DSound @6
+XInputGetBatteryInformation=Battery @7
+XInputGetKeystroke=Key @8
+XInputGetStateEx=GetEx @100 NONAME

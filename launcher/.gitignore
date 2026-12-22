@@ -1,0 +1,16 @@
+/.venv/
+/.tools/
+/bottles/
+/cache/
+/data/
+/native/bin/
+/native/vibration/*.dll
+# Development notes of the author
+/AGENTS.md
+/agent_context/
+/docs/
+/memory/
+/memory_os.config.json
+/specs/
+__pycache__/
+.pytest_cache/

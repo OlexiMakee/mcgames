@@ -1,0 +1,364 @@
+{
+ "epic:9d2d0eb64d5c44529cece33fe2a46482": {
+  "always_fit": true,
+  "auto": {
+   "Settings": {
+    "configSource": "SMC_AUTO"
+   }
+  },
+  "crashes": "AppData/Local/Rockstar Games/GTAV/CrashLogs/*.dmp",
+  "file": "Documents/Rockstar Games/GTA V/settings.xml",
+  "follow": "grcWindow",
+  "levels": {
+   "high": {
+    "Settings": {
+     "configSource": "SMC_USER"
+    },
+    "graphics": {
+     "AnisotropicFiltering": "16",
+     "CityDensity": "0.800000",
+     "DX_Version": "2",
+     "DoF": "false",
+     "FXAA_Enabled": "true",
+     "GrassQuality": "2",
+     "HdStreamingInFlight": "false",
+     "LodScale": "1.000000",
+     "MSAA": "0",
+     "MSAAFragments": "0",
+     "MSAAQuality": "0",
+     "MaxLodScale": "0.000000",
+     "MotionBlurStrength": "0.000000",
+     "ParticleQuality": "2",
+     "PostFX": "2",
+     "ReflectionMSAA": "0",
+     "ReflectionQuality": "2",
+     "SSAO": "2",
+     "ShaderQuality": "2",
+     "ShadowQuality": "2",
+     "Shadow_LongShadows": "false",
+     "TXAA_Enabled": "false",
+     "Tessellation": "0",
+     "TextureQuality": "1",
+     "UltraShadows_Enabled": "false",
+     "WaterQuality": "2"
+    }
+   },
+   "low": {
+    "Settings": {
+     "configSource": "SMC_USER"
+    },
+    "graphics": {
+     "AnisotropicFiltering": "4",
+     "CityDensity": "0.300000",
+     "DX_Version": "2",
+     "DoF": "false",
+     "FXAA_Enabled": "true",
+     "GrassQuality": "0",
+     "HdStreamingInFlight": "false",
+     "LodScale": "0.500000",
+     "MSAA": "0",
+     "MSAAFragments": "0",
+     "MSAAQuality": "0",
+     "MaxLodScale": "0.000000",
+     "MotionBlurStrength": "0.000000",
+     "ParticleQuality": "0",
+     "PostFX": "0",
+     "ReflectionMSAA": "0",
+     "ReflectionQuality": "0",
+     "SSAO": "0",
+     "ShaderQuality": "0",
+     "ShadowQuality": "0",
+     "Shadow_LongShadows": "false",
+     "TXAA_Enabled": "false",
+     "Tessellation": "0",
+     "TextureQuality": "1",
+     "UltraShadows_Enabled": "false",
+     "WaterQuality": "0"
+    }
+   },
+   "medium": {
+    "Settings": {
+     "configSource": "SMC_USER"
+    },
+    "graphics": {
+     "AnisotropicFiltering": "8",
+     "CityDensity": "0.500000",
+     "DX_Version": "2",
+     "DoF": "false",
+     "FXAA_Enabled": "true",
+     "GrassQuality": "1",
+     "HdStreamingInFlight": "false",
+     "LodScale": "0.700000",
+     "MSAA": "0",
+     "MSAAFragments": "0",
+     "MSAAQuality": "0",
+     "MaxLodScale": "0.000000",
+     "MotionBlurStrength": "0.000000",
+     "ParticleQuality": "1",
+     "PostFX": "1",
+     "ReflectionMSAA": "0",
+     "ReflectionQuality": "1",
+     "SSAO": "1",
+     "ShaderQuality": "1",
+     "ShadowQuality": "1",
+     "Shadow_LongShadows": "false",
+     "TXAA_Enabled": "false",
+     "Tessellation": "0",
+     "TextureQuality": "1",
+     "UltraShadows_Enabled": "false",
+     "WaterQuality": "1"
+    }
+   }
+  },
+  "output": {
+   "video": {
+    "OutputIndex": "{output}",
+    "PauseOnFocusLoss": "0"
+   }
+  },
+  "resolution": {
+   "video": {
+    "ScreenHeight": "{h}",
+    "ScreenWidth": "{w}",
+    "Windowed": "1"
+   }
+  }
+ },
+ "steam:292030": {
+  "cloud": true,
+  "file": "Documents/The Witcher 3/user.settings",
+  "language": {
+   "codes": {
+    "arabic": "ar",
+    "brazilian": "br",
+    "czech": "cz",
+    "english": "en",
+    "french": "fr",
+    "german": "de",
+    "hungarian": "hu",
+    "italian": "it",
+    "japanese": "jp",
+    "koreana": "kr",
+    "latam": "esmx",
+    "polish": "pl",
+    "russian": "ru",
+    "schinese": "cn",
+    "spanish": "es",
+    "tchinese": "zh",
+    "turkish": "tr"
+   },
+   "section": "Localization",
+   "speech_file": "content/content0/%spc.w3speech",
+   "speech_key": "SpeechLanguage",
+   "text_file": "content/content0/%s.w3strings",
+   "text_key": "TextLanguage"
+  },
+  "levels": {
+   "high": {
+    "Foliage": {
+     "MaxVisibilityDepth": "12"
+    },
+    "Gameplay/EntityPool": {
+     "SpawnedLimit": "130"
+    },
+    "LevelOfDetail": {
+     "DecalsHideDistance": "40"
+    },
+    "PostProcess": {
+     "SSAOEnabled": "1"
+    },
+    "Rendering": {
+     "AtlasTextureDownscale": "0",
+     "CascadeShadowDistanceScale0": "1.0",
+     "CascadeShadowDistanceScale1": "1.0",
+     "CascadeShadowDistanceScale2": "1.2",
+     "CascadeShadowDistanceScale3": "1.2",
+     "CascadeShadowFadeTreshold": "1.0",
+     "CascadeShadowQuality": "1",
+     "CascadeShadowmapSize": "2048",
+     "DetailTextureDownscale": "0",
+     "GlobalOceanTesselationFactor": "32",
+     "GrassDensity": "3500.0",
+     "HairWorksAALevel": "0",
+     "HairWorksGlobalDensityQuality": "0.75",
+     "HairWorksGlobalDetailLODFactor": "0.65",
+     "HairWorksGlobalStrandSmoothness": "2",
+     "HairWorksGlobalWidthLimit": "2.25",
+     "HairWorksLevel": "0",
+     "HairWorkstGlobalDensityLimit": "0.35",
+     "MaxAtlasTextureSize": "2048",
+     "MaxCascadeCount": "4",
+     "MaxCubeShadowSize": "512",
+     "MaxSpotShadowSize": "512",
+     "MaxTerrainShadowAtlasCount": "4",
+     "MaxTextureAnizotropy": "8",
+     "MaxTextureSize": "2048",
+     "MeshLODDistanceScale": "1.2",
+     "MeshRenderingDistanceScale": "1.5",
+     "TerrainErrorMetricMultiplier": "10",
+     "TerrainScreenSpaceErrorThreshold": "2.0",
+     "TerrainScreenSpaceErrorThresholdFar": "5.0",
+     "TextureDownscale": "0",
+     "TextureInFlightBudget": "500",
+     "TextureMemoryBudget": "800",
+     "TextureMemoryGUIBudget": "80",
+     "TextureMipBias": "-0.4",
+     "TextureTimeBudget": "10",
+     "UseDynamicWaterSimulation": "true"
+    },
+    "Rendering/SpeedTree": {
+     "FoliageDistanceScale": "1.5",
+     "FoliageShadowDistanceScale": "16.0",
+     "GrassDistanceScale": "2",
+     "GrassRingSize": "6291456"
+    },
+    "Streaming/Textures": {
+     "CinematicModeMipBias": "1"
+    },
+    "TextureStreaming": {
+     "MaxResidentMipMap": "6"
+    }
+   },
+   "low": {
+    "Foliage": {
+     "MaxVisibilityDepth": "4"
+    },
+    "Gameplay/EntityPool": {
+     "SpawnedLimit": "75"
+    },
+    "LevelOfDetail": {
+     "DecalsHideDistance": "15"
+    },
+    "PostProcess": {
+     "SSAOEnabled": "1"
+    },
+    "Rendering": {
+     "AtlasTextureDownscale": "2",
+     "CascadeShadowDistanceScale0": "1.0",
+     "CascadeShadowDistanceScale1": "1.0",
+     "CascadeShadowDistanceScale2": "1.0",
+     "CascadeShadowDistanceScale3": "1.0",
+     "CascadeShadowFadeTreshold": "2.0",
+     "CascadeShadowQuality": "0",
+     "CascadeShadowmapSize": "1024",
+     "DetailTextureDownscale": "2",
+     "GlobalOceanTesselationFactor": "8",
+     "GrassDensity": "1400.0",
+     "HairWorksAALevel": "0",
+     "HairWorksGlobalDensityQuality": "0.75",
+     "HairWorksGlobalDetailLODFactor": "0.65",
+     "HairWorksGlobalStrandSmoothness": "2",
+     "HairWorksGlobalWidthLimit": "2.25",
+     "HairWorksLevel": "0",
+     "HairWorkstGlobalDensityLimit": "0.35",
+     "MaxAtlasTextureSize": "2048",
+     "MaxCascadeCount": "3",
+     "MaxCubeShadowSize": "256",
+     "MaxSpotShadowSize": "256",
+     "MaxTerrainShadowAtlasCount": "2",
+     "MaxTextureAnizotropy": "1",
+     "MaxTextureSize": "1024",
+     "MeshLODDistanceScale": "1",
+     "MeshRenderingDistanceScale": "1.5",
+     "TerrainErrorMetricMultiplier": "30",
+     "TerrainScreenSpaceErrorThreshold": "4.0",
+     "TerrainScreenSpaceErrorThresholdFar": "8.0",
+     "TextureDownscale": "2",
+     "TextureInFlightBudget": "500",
+     "TextureMemoryBudget": "400",
+     "TextureMemoryGUIBudget": "80",
+     "TextureMipBias": "0",
+     "TextureTimeBudget": "10",
+     "UseDynamicWaterSimulation": "false"
+    },
+    "Rendering/SpeedTree": {
+     "FoliageDistanceScale": "1",
+     "FoliageShadowDistanceScale": "8.0",
+     "GrassDistanceScale": "1",
+     "GrassRingSize": "2097152"
+    },
+    "Streaming/Textures": {
+     "CinematicModeMipBias": "1"
+    },
+    "TextureStreaming": {
+     "MaxResidentMipMap": "6"
+    }
+   },
+   "medium": {
+    "Foliage": {
+     "MaxVisibilityDepth": "8"
+    },
+    "Gameplay/EntityPool": {
+     "SpawnedLimit": "100"
+    },
+    "LevelOfDetail": {
+     "DecalsHideDistance": "30"
+    },
+    "PostProcess": {
+     "SSAOEnabled": "1"
+    },
+    "Rendering": {
+     "AtlasTextureDownscale": "1",
+     "CascadeShadowDistanceScale0": "1.0",
+     "CascadeShadowDistanceScale1": "1.0",
+     "CascadeShadowDistanceScale2": "1.0",
+     "CascadeShadowDistanceScale3": "1.0",
+     "CascadeShadowFadeTreshold": "1.5",
+     "CascadeShadowQuality": "0",
+     "CascadeShadowmapSize": "1024",
+     "DetailTextureDownscale": "1",
+     "GlobalOceanTesselationFactor": "16",
+     "GrassDensity": "2400.0",
+     "HairWorksAALevel": "0",
+     "HairWorksGlobalDensityQuality": "0.75",
+     "HairWorksGlobalDetailLODFactor": "0.65",
+     "HairWorksGlobalStrandSmoothness": "2",
+     "HairWorksGlobalWidthLimit": "2.25",
+     "HairWorksLevel": "0",
+     "HairWorkstGlobalDensityLimit": "0.35",
+     "MaxAtlasTextureSize": "2048",
+     "MaxCascadeCount": "4",
+     "MaxCubeShadowSize": "512",
+     "MaxSpotShadowSize": "512",
+     "MaxTerrainShadowAtlasCount": "3",
+     "MaxTextureAnizotropy": "4",
+     "MaxTextureSize": "2048",
+     "MeshLODDistanceScale": "1",
+     "MeshRenderingDistanceScale": "1.5",
+     "TerrainErrorMetricMultiplier": "20",
+     "TerrainScreenSpaceErrorThreshold": "3.0",
+     "TerrainScreenSpaceErrorThresholdFar": "7.0",
+     "TextureDownscale": "1",
+     "TextureInFlightBudget": "500",
+     "TextureMemoryBudget": "600",
+     "TextureMemoryGUIBudget": "80",
+     "TextureMipBias": "0",
+     "TextureTimeBudget": "10",
+     "UseDynamicWaterSimulation": "false"
+    },
+    "Rendering/SpeedTree": {
+     "FoliageDistanceScale": "1.2",
+     "FoliageShadowDistanceScale": "12.0",
+     "GrassDistanceScale": "1.5",
+     "GrassRingSize": "3145728"
+    },
+    "Streaming/Textures": {
+     "CinematicModeMipBias": "1"
+    },
+    "TextureStreaming": {
+     "MaxResidentMipMap": "6"
+    }
+   }
+  },
+  "output": {
+   "Viewport": {
+    "OutputMonitor": "{output}"
+   }
+  },
+  "resolution": {
+   "Viewport": {
+    "Resolution": "\"{w}x{h}\""
+   }
+  }
+ }
+}

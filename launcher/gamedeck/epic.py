@@ -1,0 +1,133 @@
+"""Epic library: Epic launcher cache offline, legendary once the user signs in."""
+import json
+import re
+import subprocess
+from pathlib import Path
+
+from .paths import EPIC_CACHE, EPIC_IN_BOTTLE, EPIC_MAC, LEGENDARY, ROOT
+
+NOT_GAMES = re.compile(
+    r"\b(DLC|Soundtrack|Artbook|Season Pass|Skin Pack|Starter Pack|Redistributable|Unreal Engine)\b", re.I)
+
+
+def _load(path):
+    return json.loads(path.read_text("utf-8"))
+
+
+def cached_library(root=EPIC_CACHE):
+    out = {}
+    for acc in root.glob("account/*"):
+        lib = acc / "library-cache.json"
+        if not lib.exists():
+            continue
+        status = _load(acc / "platform-availability-cache.json")["statuses"] if (
+            acc / "platform-availability-cache.json").exists() else {}
+        times = {x["artifactId"]: x["totalTime"] for x in _load(acc / "playtime-cache.json")["items"]} if (
+            acc / "playtime-cache.json").exists() else {}
+        for x in _load(lib)["items"]:
+            a, title = x["appId"], x.get("title")
+            if not title or NOT_GAMES.search(title):
+                continue
+            key = ":".join((a["namespaceId"], a["itemId"], a["appName"]))
+            out[a["appName"]] = {
+                "name": title, "mac": status.get(key, {}).get("status") == "available",
+                "minutes": times.get(a["appName"], 0) // 60, "item": a["itemId"]}
+    if out:
+        catalog = root / "catalog-cache.json"
+        items = _load(catalog).get("items", {}) if catalog.exists() else {}
+        flat = {k: v.get("item", v) for k, v in items.items()}
+        for app, g in list(out.items()):
+            item = flat.get(g["item"], {})
+            if item.get("mainGameItem"):
+                del out[app]
+                continue
+            art = {i.get("type"): i.get("url") for i in item.get("keyImages", [])}
+            g["art"] = art.get("DieselGameBox") or art.get("DieselGameBoxTall") or ""
+    return out
+
+
+def legendary(*args, timeout=120):
+    r = subprocess.run([str(LEGENDARY), *args], capture_output=True, text=True, timeout=timeout)
+    if r.returncode:
+        raise RuntimeError("legendary %s: %s" % (args[0], r.stderr.strip()[-400:]))
+    return r.stdout
+
+
+def signed_in():
+    if not LEGENDARY.exists():
+        return False
+    return json.loads(legendary("status", "--offline", "--json")).get("account") not in (None, "", "<not logged in>")
+
+
+def online_library():
+    out = {}
+    for platform in ("Windows", "Mac"):
+        for g in json.loads(legendary("list", "--platform", platform, "--json", timeout=300)):
+            # The same account also owns Unreal assets and tools.
+            if "games" not in {c.get("path") for c in g.get("metadata", {}).get("categories", [])} or (
+                    NOT_GAMES.search(g["app_title"])):
+                continue
+            e = out.setdefault(g["app_name"], {"name": g["app_title"], "mac": False, "minutes": 0})
+            e["mac"] = e["mac"] or platform == "Mac"
+            art = {i.get("type"): i.get("url") for i in g.get("metadata", {}).get("keyImages", [])}
+            e["art"] = art.get("DieselGameBox") or art.get("DieselGameBoxTall") or ""
+    return out
+
+
+def installed():
+    if not LEGENDARY.exists():
+        return {}
+    return {g["app_name"]: {"ready": True, "dir": g["install_path"], "size": g["install_size"],
+                            "platform": g["platform"], "exe": g["executable"]}
+            for g in json.loads(legendary("list-installed", "--json"))}
+
+
+def login(code):
+    if not re.fullmatch(r"[0-9a-f]{32}", code):
+        raise ValueError("bad_code")
+    legendary("auth", "--code", code)
+
+
+def install_command(app, mac, bottle):
+    base = EPIC_MAC if mac else bottle / EPIC_IN_BOTTLE
+    return [str(LEGENDARY), "-y", "install", app, "--platform", "Mac" if mac else "Windows",
+            "--base-path", str(base), "--skip-sdl"]
+
+
+# Rockstar's launcher starts an Epic game only under a parent named EpicGamesLauncher.exe. native/epic-parent.c
+PARENT = ROOT / "native/bin/EpicGamesLauncher.exe"
+
+
+def installing():
+    """Apps whose download runs now; it is detached and survives the launcher window."""
+    out = subprocess.run(["/bin/ps", "-Axo", "args="], capture_output=True, text=True).stdout
+    return set(re.findall(r"legendary -y install (\S+)", out))
+
+
+def progress(log):
+    """Numbers from legendary's output: {percent, done, total, speed, eta} in bytes and seconds."""
+    if not log.exists():
+        return {}
+    with log.open("rb") as f:
+        head = f.read(8192).decode("utf-8", "replace")
+        f.seek(max(0, log.stat().st_size - 4096))
+        tail = f.read().decode("utf-8", "replace")
+    out, mib = {}, lambda v: int(float(v) * 1048576)
+    for name, rx, text, conv in (("total", r"Download size: ([\d.]+) MiB", head, mib), ("done", r"Downloaded: ([\d.]+) MiB", tail, mib),
+                                 ("speed", r"\+ Download\s*- ([\d.]+) MiB/s", tail, mib), ("percent", r"Progress: ([\d.]+)%", tail, float),
+                                 ("eta", r"ETA: (\d+:\d+:\d+)", tail, lambda v: sum(int(x) * k for x, k in zip(v.split(":"), (3600, 60, 1))))):
+        found = re.findall(rx, text)
+        if found:
+            out[name] = conv(found[-1])
+    return out
+
+
+def interrupted(app):
+    return (Path.home() / ".config/legendary/tmp" / (app + ".resume")).exists()
+
+
+def launch_command(app, mac):
+    if mac:
+        return [str(LEGENDARY), "launch", app]
+    # legendary owns sign-in tokens and cloud paths; the wrapper only hands its command to Whisky.
+    return [str(LEGENDARY), "launch", app, "--no-wine", "--wrapper", "'%s'" % (ROOT / "native/whisky-wrap")]

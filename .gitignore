@@ -1,0 +1,8 @@
+# Only the launcher's own files are published. Games, bottles, logs and personal data stay on this Mac.
+/*
+!/.gitignore
+!/.github/
+!/LICENSE
+!/Install.command
+!/launcher/
+.DS_Store

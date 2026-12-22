@@ -1,0 +1,118 @@
+"""Steam library: local client files for ownership, public store API for names."""
+import json
+import re
+import urllib.parse
+from pathlib import Path
+
+from . import languages
+from .net import get_json
+from .paths import MAC_STEAM, STEAM_IN_BOTTLE
+
+STORE = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json="
+NOT_GAMES = re.compile(r"Dedicated Server|Mod Tools|Mod Uploader|SteamVR|Test Server|UGC|Lepton")
+
+
+def _account_dirs(bottle):
+    for base in (MAC_STEAM, bottle / STEAM_IN_BOTTLE):
+        yield from (p for p in (base / "userdata").glob("*") if p.name.isdigit() and p.name != "0")
+
+
+def playtime(localconfig_text):
+    m = re.search(r'"apps"\s*\{', localconfig_text, re.I)
+    if not m:
+        return {}
+    rest, depth, end = localconfig_text[m.end():], 1, 0
+    while depth and end < len(rest):
+        depth += (rest[end] == "{") - (rest[end] == "}")
+        end += 1
+    out = {}
+    for app, body in re.findall(r'"(\d+)"\s*\{((?:[^{}]|\{[^{}]*\})*)\}', rest[:end]):
+        t = re.search(r'"Playtime"\s*"(\d+)"', body)
+        out[int(app)] = int(t[1]) if t else 0
+    return out
+
+
+def favorites(bottle):
+    out = set()
+    for d in _account_dirs(bottle):
+        p = d / "config/cloudstorage/cloud-storage-namespace-1.json"
+        if not p.exists():
+            continue
+        for _, entry in json.loads(p.read_text("utf-8")):
+            if entry.get("key", "").endswith(".favorite") and entry.get("value"):
+                out.update(json.loads(entry["value"]).get("added", []))
+    return out
+
+
+def is_ready(log, since):
+    """Steam drops commands sent before this line. `since`: log size before the start; Steam may begin a new file."""
+    if not log.exists():
+        return False
+    with log.open("rb") as f:
+        f.seek(since if log.stat().st_size >= since else 0)
+        return b"System startup time" in f.read()
+
+
+def installed(steamapps):
+    """appid -> facts from appmanifest files. StateFlags bit 4 = fully installed."""
+    out = {}
+    for p in Path(steamapps).glob("appmanifest_*.acf"):
+        t = p.read_text("utf-8", "replace")
+        f = dict(re.findall(r'^\s*"(\w+)"\s+"([^"]*)"', t, re.M))
+        # 228980 is Steamworks Shared: runtimes, not a game.
+        if not f.get("appid", "").isdigit() or f["appid"] == "228980":
+            continue
+        out[int(f["appid"])] = {
+            "ready": bool(int(f.get("StateFlags", 0)) & 4),
+            "dir": str(Path(steamapps) / "common" / f.get("installdir", "")),
+            "size": int(f.get("SizeOnDisk", 0) or 0),
+            "done": int(f.get("BytesDownloaded", 0) or 0), "total": int(f.get("BytesToDownload", 0) or 0),
+        }
+    return out
+
+
+def manifest(appid, name, folder, branch, language="english"):
+    """Minimal manifest: StateFlags 2 = update required, so Steam queues the download itself."""
+    esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
+    return ('"AppState"\n{\n\t"appid"\t\t"%d"\n\t"Universe"\t\t"1"\n\t"name"\t\t"%s"\n\t"StateFlags"\t\t"2"\n'
+            '\t"installdir"\t\t"%s"\n\t"UserConfig"\n\t{\n\t\t"language"\t\t"%s"\n\t\t"BetaKey"\t\t"%s"\n\t}\n'
+            '\t"MountedConfig"\n\t{\n\t}\n}\n') % (appid, esc(name), esc(folder), language, esc(branch))
+
+
+def owned_ids(bottle):
+    pt = {}
+    for d in _account_dirs(bottle):
+        p = d / "config/localconfig.vdf"
+        if p.exists():
+            for a, minutes in playtime(p.read_text("utf-8", "replace")).items():
+                pt[a] = max(minutes, pt.get(a, 0))
+    lib = MAC_STEAM / "appcache/librarycache"
+    ids = set(pt) | favorites(bottle)
+    if lib.exists():
+        ids |= {int(x.name) for x in lib.iterdir() if x.name.isdigit()}
+    return ids, pt
+
+
+def store_languages(ids):
+    """{appid: {language: voiced}}"""
+    ids, out = sorted(ids), {}
+    for i in range(0, len(ids), 50):
+        q = {"ids": [{"appid": a} for a in ids[i:i + 50]], "context": {"language": "english", "country_code": "US"},
+             "data_request": {"include_supported_languages": True}}
+        for x in get_json(STORE + urllib.parse.quote(json.dumps(q)))["response"].get("store_items", []):
+            out[x.get("appid") or x["id"]] = languages.from_store(x.get("supported_languages", []))
+    return out
+
+
+def store_items(ids):
+    ids, out = sorted(ids), {}
+    for i in range(0, len(ids), 50):
+        q = {"ids": [{"appid": a} for a in ids[i:i + 50]],
+             "context": {"language": "english", "country_code": "US"},
+             "data_request": {"include_platforms": True, "include_basic_info": True}}
+        r = get_json(STORE + urllib.parse.quote(json.dumps(q)))
+        for x in r["response"].get("store_items", []):
+            if x.get("type") == 0 and x.get("name") and not NOT_GAMES.search(x["name"]):
+                out[x.get("appid") or x["id"]] = {
+                    "name": x["name"], "mac": bool(x.get("platforms", {}).get("mac"))}
+    return out
