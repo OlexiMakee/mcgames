@@ -23,6 +23,10 @@ How it is built. Three layers that talk only through a local JSON API (`gamedeck
 
 `live` is asked for every second, so nothing in it may start a slow program: `epic.installed` reads legendary's file instead of running it.
 
+Verdicts (`rules.verdict`): `bad` needs the player's own tests. Strangers' successes outweigh their failures, because one success
+proves that a way exists. `unlikely` needs two independent failures and no success; `anticheat` is a kernel driver; otherwise `unknown`.
+Epic games find their reports by the Steam number from PCGamingWiki.
+
 Tests: `.venv/bin/python -m pytest tests -q`.
 
 Traps:

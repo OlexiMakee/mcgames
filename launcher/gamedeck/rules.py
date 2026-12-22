@@ -5,9 +5,12 @@ Only the graphics backend is per game: sync mode and environment belong to the W
 and the Steam client, which every game in the bottle shares.
 """
 GOOD = {"works", "playable", "perfect", "runs"}
-BAD = {"broken", "notSupported", "unplayable"}
-VERDICTS = ("native", "good", "issues", "setup", "unknown", "bad")
+# bad = failed on this Mac. What strangers failed at is at most "unlikely": one success proves that a way exists,
+# one failure proves only that this attempt failed.
+VERDICTS = ("native", "good", "issues", "setup", "unlikely", "anticheat", "unknown", "bad")
+WORKED = 60  # A report from here up says that the game was played.
 LEVELS = ("low", "medium", "high")
+RENDERERS = {"dxvk": "dxvk", "dxmt": "dxmt", "d3dmetal": "d3dMetal", "wined3d": "wined3d"}  # Highball's names
 METHODS = {"DXVK": "dxvk", "DXMT": "dxmt", "D3D_METAL": "d3dMetal"}
 
 # 0..100 value of each public rating.
@@ -121,6 +124,9 @@ def network_backend(ev, hw, curated, own=()):
     best = players_backend(ev, hw, d3d)
     if best:
         return best, "players"
+    h = ev.get("highball") or {}
+    if h.get("value") in ("perfect", "playable") and have.get(RENDERERS.get(h["renderer"])):
+        return RENDERERS[h["renderer"]], "players"
     w = ev["whisky"]
     if w and w["rating"] in GOOD:
         want = default_variant(w)["settings"].get("graphicsBackend")
@@ -178,9 +184,13 @@ def score(ev, where, hw, own, setting):
             vote("wikis", WIKI.get(a.get(f)), 1)
         vote("wikis", WHISKY.get((ev["whisky"] or {}).get("rating")), 1)
         vote("wikis", BRIDGE.get(ev["bridgeplay"]), 1)
+        vote("wikis", WIKI.get((ev.get("hand") or {}).get("value")), 1)  # Found and read by hand, `report` in curated.json.
+        vote("wikis", WIKI.get((ev.get("highball") or {}).get("value")), 2)  # The freshest base: hundreds of reports of the last months.
     else:
         for f in ("native", "rosetta"):
             vote("wikis", WIKI.get(a.get(f)), 1)
+    if any(v >= WORKED for v, _ in votes):
+        votes = [(v, w if v >= 40 else w * 0.3) for v, w in votes]
     recent = [s for s in own if s["where"] == where and s["settings"].get("graphicsBackend") == setting][-5:]
     for s in recent:
         vote("sessions", session_value(s), 4)
@@ -191,20 +201,34 @@ def score(ev, where, hw, own, setting):
     return (round(sum(v * w for v, w in votes) / total) if total else None), basis
 
 
+def outcomes(ev):
+    """One value for every independent source of the Windows game on Macs; a wiki page counts once, by its best result."""
+    a = ev["agw"] or {}
+    wiki = [WIKI[a[f]] for f in ("crossover", "wine") if a.get(f) in WIKI]
+    values = [RATING.get(r["rating"]) for r in reports(ev, "windows")] + [max(wiki, default=None)]
+    values += [WHISKY.get((ev["whisky"] or {}).get("rating")), BRIDGE.get(ev["bridgeplay"]), WIKI.get((ev.get("hand") or {}).get("value")), WIKI.get((ev.get("highball") or {}).get("value"))]
+    return [v for v in values if v is not None]
+
+
 def verdict(where, points, basis, ev, api_reason):
     if where == "mac":
         return "native"
     if api_reason == "d3d12_needs_gptk":
         return "setup"
-    mine = "feedback" in basis or "sessions" in basis
-    if not mine and (ev["whisky"] or {}).get("rating") in BAD:
-        return "bad"
+    # One early exit can be an accident; the player's word or a second failure cannot.
+    if "feedback" in basis or "sessions" in basis and (points >= 40 or basis["sessions"] > 1):
+        return "good" if points >= 70 else "issues" if points >= 40 else "bad"
+    known = outcomes(ev)
+    seen = sum(v >= WORKED for v in known)
+    if (ev.get("highball") or {}).get("blocked") and seen < 2 or (ev["pcgw"] or {}).get("anticheat") and not seen:
+        return "anticheat"
     if points is None:
-        return "bad" if (ev["pcgw"] or {}).get("anticheat") else "unknown"
-    out = "good" if points >= 70 else "issues" if points >= 40 else "bad"
-    if (ev["pcgw"] or {}).get("anticheat") and out == "good" and not mine:
+        return "unknown"
+    if points >= 70:
+        return "issues" if (ev["pcgw"] or {}).get("anticheat") else "good"
+    if seen or points >= 40:
         return "issues"
-    return out
+    return "unlikely" if len(known) > 1 else "unknown"  # A single failed attempt proves nothing.
 
 
 def gptk_helps(ev, hw):

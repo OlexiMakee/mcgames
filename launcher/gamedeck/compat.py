@@ -17,6 +17,7 @@ BRIDGEPLAY = "https://bridgeplay.dev/compatibility"
 PCGW = "https://www.pcgamingwiki.com/w/api.php"
 AGW = "https://www.applegamingwiki.com/w/api.php"
 PLAYERS = "https://macgamingdb.app/games/"
+HIGHBALL = "https://gethighball.com/data/"
 APP_NAMES = {"ea": r"\b(EA app|Origin)\b", "ubisoft": r"\b(Uplay|Ubisoft Connect)\b",
              "rockstar": r"Rockstar Games Launcher"}
 SEARCH_BUDGET = 25
@@ -96,8 +97,15 @@ def parse_pcgw(text):
         "mac_arm": api.get("macos arm app", ""),
         "pad": inp.get("controller support", ""),
         "anticheat": sorted(set(KERNEL_AC.findall(text))),
+        "steam": steam_id(text),
         "apps": parse_apps(text), "languages": languages.from_wiki(text),
     }
+
+
+def steam_id(text):
+    """The game's number in Steam, also for a copy from Epic: reports of players are filed under it."""
+    m = re.search(r"steam appid\s*=\s*(\d+)", text)
+    return int(m[1]) if m else None
 
 
 def parse_apps(text):
@@ -148,6 +156,37 @@ def parse_agw(text):
         "notes": " ".join(filter(None, (plain(c.get("wine notes", "")), plain(c.get("crossover notes", "")))))[:400],
         "reports": reports[:6],
     }
+
+
+# The notes are prose. The first plain statement decides, because the author opens with the outcome.
+SAYS = re.compile(r"(?P<no>does not (?:start|run|boot)|(?:didn't|doesn't|did not) (?:start|run)|unplayable|stops at the game|refuses to (?:start|run)(?! without)|not (?:working|running)|doesn't reach|crashe[sd] at start|closing right after|"
+                  r"fullscreen fails|fails to start|only (?:a )?black screen)|(?P<best>\bperfect\b|works fully|runs well|very playable|no issues)|"
+                  r"(?P<fine>\bplayable\b|\bplays\b|\bworks\b|\bruns\b|\bworking\b|reported to run|running fine|campaign reported|\bfixed\b)", re.I)
+
+
+def highball_value(g):
+    """perfect, playable or unplayable, as one entry of Highball's database puts it; None when it does not say."""
+    if g["status"].startswith("blocked"):
+        return None
+    m = SAYS.search(g.get("notes") or "")
+    return {"no": "unplayable", "best": "perfect", "fine": "playable"}[m.lastgroup] if m else None
+
+
+def highball(max_age=86400):
+    """Highball's open database: outcomes on Macs (CC0) and odds derived from ProtonDB (ODbL 1.0, Linux only)."""
+    path = CACHE / "highball.json"
+    old = read_json(path, {})
+    if time.time() - old.get("at", 0) < max_age:
+        return old
+    games = [{"id": g["steam_appid"], "title": norm(g["title"]), "value": highball_value(g), "blocked": g["status"].startswith("blocked"),
+              "renderer": g["renderer"], "at": g["lastVerified"], "url": g["url"], "note": (g.get("notes") or "")[:600]}
+             for g in get_json(HIGHBALL + "games.json")["games"]]
+    odds = {k: {"title": norm(p["t"]), "tier": p["pt"], "n": p["n"]} for k, p in get_json(HIGHBALL + "predictions.json")["games"].items()}
+    if len(games) < 100:
+        raise RuntimeError("highball data changed: %d entries" % len(games))
+    out = {"at": int(time.time()), "games": games, "odds": odds}
+    write_json(path, out)
+    return out
 
 
 def _pages(api, titles):
@@ -240,13 +279,14 @@ def bridgeplay():
 
 def players(games, max_age):
     """One page per game, by Steam id. Slow on purpose; saves as it goes, so a cut-off pass resumes."""
-    path = CACHE / "macgamingdb.json"
+    path, pages = CACHE / "macgamingdb.json", read_json(CACHE / "pcgamingwiki.json", {})
+    ids = {k: g.get("appid") or pages.get(k, {}).get("steam") for k, g in games.items()}
     cache, now, dead = read_json(path, {}), int(time.time()), 0
-    order = sorted((k for k, g in games.items() if g.get("appid")),
+    order = sorted((k for k in games if ids[k]),
                    key=lambda k: (games[k]["mac"], not games[k]["favorite"], -games[k]["minutes"], k))
     for n, k in enumerate([k for k in order if now - cache.get(k, {}).get("at", 0) > max_age]):
         try:
-            cache[k] = {"at": now, "reports": parse_players(get_text(PLAYERS + str(games[k]["appid"]), tries=2))}
+            cache[k] = {"at": now, "reports": parse_players(get_text(PLAYERS + str(ids[k]), tries=2))}
             dead = 0
         except urllib.error.HTTPError as e:
             if e.code != 404:
@@ -267,10 +307,9 @@ def refresh(games, max_age=14 * 86400):
     """Fetch every source; one dead source must not lose the others. Returns {source: error}."""
     errors = {}
     jobs = {
-        "whisky": whisky_db, "bridgeplay": bridgeplay,
+        "whisky": whisky_db, "bridgeplay": bridgeplay, "highball": highball,
         "pcgamingwiki": lambda: _wiki("pcgamingwiki", PCGW, parse_pcgw, games, max_age, _appid_agrees,
-                                      "languages"),
-        "macgamingdb": lambda: players(games, max_age),
+                                      "steam"),
         "applegamingwiki": lambda: _wiki("applegamingwiki", AGW, parse_agw, games, max_age, _appid_agrees),
     }
 
@@ -281,6 +320,7 @@ def refresh(games, max_age=14 * 86400):
             errors[item[0]] = "%s: %s" % (type(e).__name__, e)
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(run, jobs.items()))
+    run(("macgamingdb", lambda: players(games, max_age)))  # Last: it needs the Steam ids from PCGamingWiki.
     return errors
 
 
@@ -295,10 +335,15 @@ class Evidence:
         self.pcgw = read_json(cache / "pcgamingwiki.json", {})
         self.players = read_json(cache / "macgamingdb.json", {})
         self.agw = read_json(cache / "applegamingwiki.json", {})
+        h = read_json(cache / "highball.json", {"games": [], "odds": {}})
+        self.high = {**{g["title"]: g for g in h["games"]}, **{g["id"]: g for g in h["games"] if g["id"]}}
+        self.odds = {**{o["title"]: o for o in h["odds"].values()}, **{int(k): o for k, o in h["odds"].items()}}
 
     def for_game(self, key, game):
         n = norm(clean_title(game["name"]))
-        w = self.by_id.get(game.get("appid")) or self.by_name.get(n)
         p, a = self.pcgw.get(key, {}), self.agw.get(key, {})
+        steam = game.get("appid") or p.get("steam")
+        w = self.by_id.get(steam) or self.by_name.get(n)
         return {"whisky": w, "bridgeplay": self.bridge.get(n), "pcgw": p if p.get("page") else None,
+                "steam": steam, "highball": self.high.get(steam) or self.high.get(n), "odds": self.odds.get(steam) or self.odds.get(n),
                 "agw": a if a.get("page") else None, "players": self.players.get(key, {}).get("reports", [])}

@@ -64,7 +64,7 @@ button.plain{border-color:transparent;background:none;color:var(--soft)}
 .card div{padding:9px 11px 11px}
 .card b{display:block;font-family:var(--name);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{color:var(--soft);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.when{display:block;margin:1px 0 5px;color:var(--soft);font-size:12px}.v{font-size:12px}.native,.good{color:var(--good)}.issues,.setup{color:var(--warn)}.bad{color:var(--bad)}
+.when{display:block;margin:1px 0 5px;color:var(--soft);font-size:12px}.v{font-size:12px}.native,.good{color:var(--good)}.issues,.setup{color:var(--warn)}.unlikely,.unknown,.anticheat{color:var(--soft)}.bad{color:var(--bad)}
 #panel .v{font-size:13px}
 .card.on{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
 .live{color:var(--good);font-weight:600}

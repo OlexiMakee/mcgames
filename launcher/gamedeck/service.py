@@ -34,6 +34,11 @@ def support():
             "wallets": [x for x in d.get("wallets", []) if x.get("address")]}
 
 
+def tested(sessions, curated):
+    """Played on this Mac: recorded by the launcher or checked by hand before it could record."""
+    return bool(sessions) or "proven" in (curated or {})
+
+
 def played_at(game, sessions):
     """The last start that Steam or this launcher knows of; 0 = unknown. Epic does not tell."""
     return max(game.get("played_at", 0), sessions[-1]["start"] if sessions else 0)
@@ -95,7 +100,7 @@ class Service:
         for key, g in lib["games"].items():
             own = past.get(key, [])
             p = self.profiles.profile(key, g, inst, curated, users, own)
-            games.append({"key": key, **g, "verdict": p["verdict"], "score": p["score"], "where": p["where"], "installed": inst.get(key),
+            games.append({"key": key, **g, "verdict": p["verdict"], "tested": tested(own, curated.get(key)), "score": p["score"], "where": p["where"], "installed": inst.get(key),
                           "played_at": played_at(g, own)})
         return {"games": games, "hardware": self.profiles.hw, "config": config(), "refreshed": lib["at"],
                 "refresh": read_json(CACHE / "refresh.json", {}), "epic_signed_in": epic.has_account(),
@@ -107,7 +112,7 @@ class Service:
         mine, own = inst.get(key), history.by_game().get(key, [])
         p = self.profiles.profile(key, g, inst, own=own, engine=mine and graphics.engine(mine["dir"]))
         have = apps.installed(bottle.bottle_path())
-        return {"key": key, **g, "played_at": played_at(g, own), "installed": mine, "profile": p,
+        return {"key": key, **g, "tested": tested(own, self.profiles.curated().get(key)), "played_at": played_at(g, own), "installed": mine, "profile": p,
                 "apps": {x[4:]: have[x[4:]] for x in p["todo"] if x.startswith("app:")},
                 "graphics": self.profiles.graphics_state(key, mine, p), "setup": setup_state(key, mine, p),
                 "display": choices.of(key).get("display"), "moves_live": bool(graphics.followed(key)),
@@ -126,6 +131,7 @@ class Service:
                 "players": self.profiles.closest(rules.reports(ev, where)), "pad": pcgw.get("pad"), "anticheat": pcgw.get("anticheat"),
                 "reports": agw.get("reports", []), "agw_notes": (agw.get("notes") or "").split("{{")[0].strip(),
                 "bridgeplay": ev["bridgeplay"], "whisky": whisky.get("rating"), "whisky_notes": whisky.get("notes") or [],
+                "highball": ev["highball"] and {k: ev["highball"][k] for k in ("note", "url", "value")}, "odds": ev["odds"], "hand": ev["hand"], "steam": ev["steam"],
                 "pages": {k: ev[k]["page"] for k in ("pcgw", "agw") if ev[k]}}
 
     # ---- upkeep

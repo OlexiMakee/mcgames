@@ -68,7 +68,7 @@ function componentBar() {
 
 function windowsPart(d) {
   const pr = d.profile, f = d.facts, g = d.graphics, own = pr.reasons.includes("user_choice");
-  const seen = [["Whisky", f.whisky], ["Wine", f.wine], ["CrossOver", f.crossover], ["Bridgeplay", f.bridgeplay]].filter(x => T.rating[x[1]]);
+  const seen = [["Whisky", f.whisky], ["Wine", f.wine], ["CrossOver", f.crossover], ["Bridgeplay", f.bridgeplay], ["Highball", f.highball?.value]].filter(x => T.rating[x[1]]);
   return [
     el("h3", {}, T.how), el("ul", {}, pr.reasons.map(r => el("li", {}, T.reason[r]))),
     el("h3", {}, T.translator),
@@ -82,7 +82,8 @@ function windowsPart(d) {
     d.vibration != null && el("h3", {}, T.vibration), d.vibration != null && el("p", {}, T.vibrationNote),
     d.vibration != null && el("button", {disabled: !!S.running, onclick: act("vibration", {key: d.key, on: !d.vibration}, () => d.vibration ? T.vibOff : T.vibOn)}, d.vibration ? T.off : T.on),
     seen.length > 0 && el("h3", {}, T.wikis), seen.length > 0 && el("p", {}, seen.map(([k, v]) => `${k}: ${T.rating[v]}`).join(", ") + "."),
-    f.agw_notes && el("p", {className: "soft", lang: "en"}, f.agw_notes),
+    [f.highball?.note, f.agw_notes].filter(Boolean).map(t => el("p", {className: "soft", lang: "en"}, t.length > 420 ? t.slice(0, 420).replace(/\s\S*$/, "...") : t)),
+    f.odds && el("p", {className: "soft"}, T.odds(f.odds.tier, f.odds.n)),
   ];
 }
 
@@ -129,14 +130,17 @@ export function panel() {
   const busy = S.starting || S.running_games[0];
   const pr = d.profile, f = d.facts, win = pr.where === "windows", ready = d.installed?.ready;
   const wiki = (name, host, page) => page && el("a", {href: `https://www.${host}/wiki/${encodeURIComponent(page.replaceAll(" ", "_"))}`, target: "_blank"}, name);
-  const links = [d.store === "steam" && f.players.length > 0 && el("a", {href: "https://macgamingdb.app/games/" + d.appid, target: "_blank"}, "MacGamingDB"),
+  const links = [f.steam && f.players.length > 0 && el("a", {href: "https://macgamingdb.app/games/" + f.steam, target: "_blank"}, "MacGamingDB"),
+    f.highball && el("a", {href: f.highball.url, target: "_blank"}, "Highball"), f.odds && f.steam && el("a", {href: "https://www.protondb.com/app/" + f.steam, target: "_blank"}, "ProtonDB"),
     wiki("PCGamingWiki", "pcgamingwiki.com", f.pages.pcgw), wiki("AppleGamingWiki", "applegamingwiki.com", f.pages.agw)].filter(Boolean);
   const basis = Object.entries(pr.basis).map(([k, n]) => T.basis[k](n)).join(", ");
   return el("div", {key: d.key},
     el("button", {className: "x", "aria-label": T.close, onclick: close}, "×"), art(d),
     el("h2", {}, d.name),
-    el("p", {className: "v " + pr.verdict}, T.verdict[pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : "")),
+    el("p", {className: "v " + pr.verdict}, T.verdict[pr.verdict === "good" && d.tested ? "tested" : pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : "")),
     d.played_at > 0 && el("p", {className: "soft"}, lastPlayed(d)),
+    win && f.hand && el("p", {}, f.hand[S.lang] || f.hand.en, " ", el("a", {href: f.hand.url, target: "_blank"}, T.more)),
+    win && T.why[pr.verdict] && el("p", {className: "soft"}, T.why[pr.verdict]),
     el("p", {}, pr.score == null ? T.noScore : el("b", {}, T.score(pr.score)), basis && el("span", {className: "soft"}, ` (${basis})`)),
     S.downloads[d.key] && download(d.key),
     !loading(d.key) && el("div", {className: "row"}, mainButton(d, busy)),

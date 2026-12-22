@@ -28,8 +28,9 @@ class Profiles:
         """After a refresh or an installation."""
         self.hw, self.evidence = hardware.detect(), compat.Evidence()
 
-    def facts(self, key, game):
-        return self.evidence.for_game(key, game)
+    def facts(self, key, game, curated=None):
+        curated = self.curated() if curated is None else curated
+        return {**self.evidence.for_game(key, game), "hand": curated.get(key, {}).get("report")}
 
     def curated(self):
         return read_json(RECIPES / "curated.json", {})
@@ -38,7 +39,7 @@ class Profiles:
         curated = self.curated() if curated is None else curated
         users = choices.everything() if users is None else users
         own = history.by_game().get(key, []) if own is None else own
-        return rules.profile(game, self.facts(key, game), self.hw, curated.get(key),
+        return rules.profile(game, self.facts(key, game, curated), self.hw, curated.get(key),
                              installed.get(key), users.get(key), own, engine)
 
     def settings_for(self, key):

@@ -7,7 +7,7 @@ import {close} from "./game.js";
 
 export const VIEWS = {
   favorite: g => g.favorite, installed: g => !!g.installed || loading(g.key), all: () => true,
-  ...Object.fromEntries(["native", "good", "unknown", "bad"].map(v => [v, g => g.verdict === v])),
+  ...Object.fromEntries(["native", "good", "unlikely", "anticheat", "unknown", "bad"].map(v => [v, g => g.verdict === v])),
   issues: g => g.verdict === "issues" || g.verdict === "setup",
 };
 
@@ -28,7 +28,7 @@ export function side() {
   return [el("div", {id: "brand"},
       el("button", {title: fold, "aria-label": fold, "aria-expanded": !!S.sidebar, onclick: () => flip("sidebar", true)}, icon(S.sidebar ? "less" : "more")), el("span", {className: "name"}, "McGames")),
     group(mine), el("hr"), group({native}),
-    el("h2", {title: S.sidebar ? "" : T.windowsGames}, icon("windows"), el("span", {className: "name"}, T.windowsGames)), group(T.windowsViews),
+    el("h2", {title: S.sidebar ? "" : T.windowsGames}, icon("windows"), el("span", {className: "name"}, T.windowsGames)), group(Object.fromEntries(Object.entries(T.windowsViews).filter(([id]) => id !== "bad" || S.games.some(VIEWS.bad)))),
     el("div", {className: "foot"}, machine()), el("div", {className: "stay"},
       item("settings", T.settings), killAll(row))];
 }

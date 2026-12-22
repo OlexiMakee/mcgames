@@ -56,6 +56,11 @@ git pull && ./Install.command
 On a MacBook Pro M4 with 16 GB, macOS 26.5: Dark Souls: Remastered, The Witcher 3 (DirectX 11 version), GTA V (story mode).
 Other games start with settings from public compatibility databases. Online games with anti-cheat mostly do not work.
 
+The launcher says that a game failed only after it failed in your own tests. Otherwise it shows what others report:
+[MacGamingDB](https://macgamingdb.app), [Highball](https://gethighball.com) (CC0), [AppleGamingWiki](https://www.applegamingwiki.com),
+[PCGamingWiki](https://www.pcgamingwiki.com), [Bridgeplay](https://bridgeplay.dev), the Whisky game database, and for Linux
+[ProtonDB](https://www.protondb.com) through Highball (ODbL 1.0).
+
 ## Your data
 
 Everything stays on your Mac. There is no telemetry. The launcher asks Steam, Epic and public compatibility databases about games in your

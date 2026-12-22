@@ -34,5 +34,13 @@
     "args": [
       "-nobattleye"
     ]
+  },
+  "steam:1293830": {
+    "report": {
+      "value": "playable",
+      "url": "https://github.com/whyAm-i/Forza-Horizon-4-patches-for-mac",
+      "en": "Players got it running in December 2026, but only with patched Wine files made for the paid CrossOver 26.3. Not tested with the free Whisky used here.",
+      "uk": "У грудні 2026 гравці її запустили, але лише з виправленими файлами Wine для платного CrossOver 26.3. З безплатним Whisky, який тут стоїть, це не перевірено."
+    }
   }
 }

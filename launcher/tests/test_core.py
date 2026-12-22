@@ -6,7 +6,7 @@ import pytest
 from gamedeck import advisor, bottle, compat, graphics, hud, languages, monitor, rules, steam, store
 
 HW = {"backends": {"dxvk": True, "dxmt": True, "d3dMetal": False, "wined3d": True}}
-NONE = {"whisky": None, "bridgeplay": None, "pcgw": None, "agw": None}
+NONE = {"whisky": None, "bridgeplay": None, "pcgw": None, "agw": None, "highball": None}
 WIN = {"name": "X", "mac": False}
 
 
@@ -896,3 +896,32 @@ def test_last_start_comes_from_steam_or_from_our_own_history():
     assert service.played_at({"played_at": 500}, [{"start": 700}]) == 700
     assert service.played_at({"played_at": 500}, []) == 500
     assert service.played_at({}, []) == 0
+
+
+def test_not_working_is_said_only_after_own_tests():
+    """Strangers' failures make a game unlikely; one success of anybody makes it possible."""
+    v = lambda **ev: rules.profile(WIN, {**NONE, **ev}, M4)["verdict"]
+    dx11 = {"d3d": [11], "anticheat": []}
+    failed = {"crossover": "unplayable", "wine": "unplayable"}
+    fine = {"value": "playable", "renderer": "dxmt", "blocked": False}
+    broken = {"rating": "broken", "variants": [{"settings": {}}]}
+    assert v(pcgw=dx11, agw=failed) == v(pcgw=dx11, whisky=broken) == "unknown"  # One failed attempt.
+    assert v(pcgw=dx11, agw=failed, whisky=broken) == "unlikely"
+    assert v(pcgw=dx11, agw=failed, highball=fine) == "issues"
+    assert v(pcgw=dx11) == "unknown"
+    ac = {**dx11, "anticheat": ["BattlEye"]}
+    assert v(pcgw=ac) == v(pcgw=ac, agw=failed) == v(highball={"value": None, "renderer": None, "blocked": True}) == "anticheat"
+    assert v(pcgw=ac, highball=fine) == "issues"
+
+
+def test_highball_notes_are_read_by_their_first_statement():
+    f = lambda note, status="community": compat.highball_value({"status": status, "notes": note})
+    assert f("Reported perfect on DXMT after 11 minutes.") == "perfect"
+    assert f("Does not start. Among Us, which works, loads the same library.") == "unplayable"
+    assert f("The game refuses to start without AVX, so the recipe adds it. Playable at 40 fps.") == "playable"
+    assert f("A 2009 game.") is None and f("works", "blocked-anticheat") is None
+
+
+def test_epic_copy_finds_reports_by_its_steam_number():
+    assert compat.parse_pcgw("{{Infobox game\n|steam appid  = 1174180\n}}")["steam"] == 1174180
+    assert compat.parse_pcgw("{{Infobox game\n|steam appid  = \n}}")["steam"] is None
