@@ -99,7 +99,7 @@ class Service:
                           "played_at": played_at(g, own)})
         return {"games": games, "hardware": self.profiles.hw, "config": config(), "refreshed": lib["at"],
                 "refresh": read_json(CACHE / "refresh.json", {}), "epic_signed_in": epic.has_account(),
-                "suggestions": self.learning.open(), "store_language": self.languages.of_store(), "setup": setup.state(),
+                "store_language": self.languages.of_store(), "setup": setup.state(),
                 "steam_signed_in": steam_client.signed_in(), "support": support(), **self.live()}
 
     def game(self, key):

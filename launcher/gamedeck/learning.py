@@ -16,9 +16,6 @@ class Learning:
         self.profiles, self.lock = profiles, threading.RLock()
         self.ask = None  # The question about the last session: {session, key, early}
 
-    def open(self):
-        return [s for s in read_json(SUGGESTIONS, []) if s["status"] == "open"]
-
     def of(self, key):
         return [s for s in read_json(SUGGESTIONS, []) if s["key"] == key][-10:]
 

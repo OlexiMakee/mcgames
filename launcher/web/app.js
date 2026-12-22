@@ -34,7 +34,6 @@ function bar() {
 const fill = (id, content) => { const some = [content].flat(9).some(Boolean); $(id).hidden = !some; patch($(id), some ? content : []); };
 
 function draw() {
-  if (ui.view === "tips" && !S.suggestions.length) ui.view = "installed";
   look(); bar();
   const page = library();
   patch($("side"), side());

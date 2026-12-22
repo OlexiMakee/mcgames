@@ -13,7 +13,7 @@ export const VIEWS = {
 
 export function open(view) {
   ui.view = view; ui.query = ""; say("");
-  // Settings and advice are about everything, not about the open game.
+  // Settings are about everything, not about the open game.
   if (ui.open && !(view in VIEWS)) close(); else redraw();
   document.querySelector("main").scrollTop = 0;
   fade(document.getElementById("grid"));
@@ -24,12 +24,13 @@ export function side() {
   const row = (id, name, more = {}, ...rest) => el("button", {key: id, title: S.sidebar ? "" : name, "aria-label": name, onclick: () => open(id), ...more}, icon(more.icon || id), el("span", {className: "name"}, name), rest);
   const item = (id, name, n, more) => row(id, name, {"aria-current": ui.view === id, ...more}, n != null && el("span", {className: "n"}, String(n)));
   const group = names => Object.entries(names).map(([id, name]) => item(id, name, S.games.filter(VIEWS[id]).length));
-  return [el("div", {id: "brand"}, "Mc", el("span", {className: "name"}, "'Games")),
-    group(T.views), el("h2", {title: S.sidebar ? "" : T.windowsGames}, icon("windows"), el("span", {className: "name"}, T.windowsGames)), group(T.windowsViews),
-    S.suggestions.length > 0 && item("tips", T.tips, S.suggestions.length, {className: "badge"}),
+  const {native, ...mine} = T.views, fold = S.sidebar ? T.fold : T.unfold;
+  return [el("div", {id: "brand"},
+      el("button", {title: fold, "aria-label": fold, "aria-expanded": !!S.sidebar, onclick: () => flip("sidebar", true)}, icon(S.sidebar ? "less" : "more")), el("span", {className: "name"}, "McGames")),
+    group(mine), el("hr"), group({native}),
+    el("h2", {title: S.sidebar ? "" : T.windowsGames}, icon("windows"), el("span", {className: "name"}, T.windowsGames)), group(T.windowsViews),
     el("div", {className: "foot"}, machine()), el("div", {className: "stay"},
-      item("settings", T.settings), killAll(row),
-      row("fold", S.sidebar ? T.fold : T.unfold, {icon: S.sidebar ? "less" : "more", onclick: () => flip("sidebar", true), "aria-expanded": !!S.sidebar}))];
+      item("settings", T.settings), killAll(row))];
 }
 
 // Remembered between starts. The page changes at once and does not wait for the answer.

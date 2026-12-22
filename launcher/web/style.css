@@ -27,15 +27,17 @@ button.main{background:var(--accent);border-color:var(--accent);color:var(--on);
 button.main:hover:enabled{opacity:.88}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #side{--card:var(--side-on);--line:var(--side-line);--text:#f4f4f4;--soft:var(--side-soft);--accent:#f4f4f4;--bad:#f87171;background:var(--side);color:var(--text);padding:0 12px;overflow:auto;display:flex;flex-direction:column;gap:2px}
-#side button,#side h2{display:flex;align-items:center;gap:12px;width:100%;flex:none;white-space:nowrap}
+#side button{display:flex;align-items:center;gap:12px;width:100%;flex:none;white-space:nowrap}
 #side button{border:0;background:none;text-align:left;padding:8px 10px;position:relative}
 #side button:hover{background:var(--card)}
 #side button[aria-current=true]{background:var(--card);font-weight:700}
-#side h2{margin:14px 0 4px;padding:14px 10px 0;font-size:12px;font-weight:600;color:var(--soft);border-top:1px solid var(--line)}
+/* A caption lies on the dividing line, so it does not look like one more button. */
+#side hr{flex:none;width:100%;height:1px;margin:10px 0;border:0;background:var(--line)}
+#side h2{display:flex;align-items:center;flex:none;margin:10px 0 6px;font-size:11px;font-weight:400;letter-spacing:.04em;color:var(--soft);white-space:nowrap;cursor:default}
+#side h2::before,#side h2::after{content:"";height:1px;background:var(--line);flex:0 0 8px}#side h2::after{flex:1 0 8px}
+#side h2 .icon{width:12px;height:12px;margin:0 5px}#side h2 .name{max-width:170px;margin-right:8px;overflow:hidden;transition:opacity .2s,max-width .26s,margin .26s}
 #side .name,#side .n,#machine{transition:opacity .2s}
 #side .n{margin-left:auto;color:var(--soft);font-weight:400;font-variant-numeric:tabular-nums}
-#side .badge{margin-top:14px}#side .badge .n{padding:0 7px;border-radius:9px;background:var(--good);color:var(--side);font-weight:700;font-size:12px}
-#side .badge::after{content:"";position:absolute;left:23px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--good);opacity:0;transition:opacity .2s}
 #side .sure{background:#b91c1c;color:#fff}
 #side .foot{margin-top:auto;padding-top:14px}#side .stay{border-top:1px solid var(--line);padding-top:8px;position:sticky;bottom:0;z-index:1;padding-bottom:12px;background:var(--side)}
 #machine{padding-bottom:10px;color:var(--soft);font-size:12px;width:216px}
@@ -98,7 +100,7 @@ th{color:var(--soft)}
 
 
 .icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#brand{margin:0 -12px 12px;padding:22px 0 20px 15px;border-bottom:1px solid var(--line);font:700 24px/1 var(--name);white-space:nowrap}
+#brand{display:flex;align-items:center;gap:1px;flex:none;height:66px;margin:0 -12px 12px;padding:0 12px;border-bottom:1px solid var(--line);font:700 24px/1 var(--name);white-space:nowrap}
 #title{padding:22px 0 0}#title h1{margin:0;font-size:24px;line-height:1.2}#title p{margin:3px 0 0;color:var(--soft)}
 header{padding:14px 0}
 .card{border-radius:12px}
@@ -126,7 +128,7 @@ img,a{-webkit-user-drag:none}
 body{--l:62px}.side-open{--l:240px}.panel-open{--r:372px}.side-open #side{width:240px}
 #side,#panel{z-index:2}#panel{transform:translateX(100%);visibility:hidden}.panel-open #panel{transform:none;visibility:visible}
 .ready #panel{transition:transform .26s cubic-bezier(.25,.8,.25,1),visibility .26s}.ready #side{transition:width .26s cubic-bezier(.25,.8,.25,1)}
-body:not(.side-open) :is(#side .name,#side .n,#machine){opacity:0}body:not(.side-open) #machine{visibility:hidden}body:not(.side-open) #side .badge::after{opacity:1}
+body:not(.side-open) :is(#side .name,#side .n,#machine){opacity:0}body:not(.side-open) #machine{visibility:hidden}body:not(.side-open) #side h2 .name{max-width:0;margin:0}
 .moving main{margin:0;padding-left:calc(20px + var(--l));padding-right:calc(20px + var(--r));overflow-x:hidden}
 .card{transform-origin:0 0}.moving .card{will-change:transform}
 .moving header{z-index:0;background:none}
@@ -140,3 +142,4 @@ dialog::backdrop{background:#0007;animation:dim .18s}
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}}@keyframes dim{from{opacity:0}}
 @media(max-width:1240px){.side-open.panel-open header input{flex-basis:100%;max-width:none}.side-open.panel-open header select{flex:1 1 80px;min-width:0}}
 .card[aria-pressed=true]{font-weight:400}
+#side #brand button{width:38px;padding:10px}

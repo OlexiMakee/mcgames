@@ -1,6 +1,6 @@
 # gamedeck
 
-Inside of Mc'Games. UI: `../Mc'Games.app`. A new Mac is prepared by `../Install.command`, which calls `gamedeck/setup.py`; the same steps are in the app, Settings, Components.
+Inside of McGames. UI: `../McGames.app`. A new Mac is prepared by `../Install.command`, which calls `gamedeck/setup.py`; the same steps are in the app, Settings, Components.
 
 | Path | What |
 |---|---|

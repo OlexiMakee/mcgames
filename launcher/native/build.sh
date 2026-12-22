@@ -1,9 +1,9 @@
 #!/bin/sh
-# Rebuilds ../Mc'Games.app and the helpers from source. `build.sh helpers` builds only the Windows helpers.
+# Rebuilds ../McGames.app and the helpers from source. `build.sh helpers` builds only the Windows helpers.
 # Needs Apple's command line tools; zig comes from .venv (pip package ziglang) or from the system.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
-app="$here/../../Mc'Games.app"
+app="$here/../../McGames.app"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$here/bin"
@@ -34,12 +34,12 @@ cat > "$tmp/app/Contents/Info.plist" <<P
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>local.gamedeck</string>
-<key>CFBundleName</key><string>Mc'Games</string>
+<key>CFBundleName</key><string>McGames</string>
 <key>CFBundleExecutable</key><string>Games</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.2.1</string>
+<key>CFBundleShortVersionString</key><string>0.2.2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSMicrophoneUsageDescription</key><string>Games use the microphone only for voice chat. They also run without it.</string>
@@ -53,6 +53,8 @@ echo '"NSMicrophoneUsageDescription" = "Games use the microphone only for voice 
 # so every rebuild asked again.
 codesign --force -s - -r='designated => identifier "local.gamedeck"' "$tmp/app"
 # The folder itself stays, so the Dock keeps finding the app after a rebuild.
+old="$here/../../Mc'Games.app"  # the name before 0.2.2
+if [ -d "$old" ] && [ ! -e "$app" ]; then mv "$old" "$app"; fi
 mkdir -p "$app"
 rm -rf "$app/Contents"
 mv "$tmp/app/Contents" "$app/Contents"

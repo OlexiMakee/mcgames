@@ -12,7 +12,7 @@ for (size, name) in [(16, "16x16"), (32, "16x16@2x"), (32, "32x32"), (64, "32x32
     NSBezierPath(roundedRect: box, xRadius: s * 0.18, yRadius: s * 0.18).addClip()
     NSColor(srgbRed: 0.059, green: 0.090, blue: 0.165, alpha: 1).setFill()
     box.fill()
-    let text = NSAttributedString(string: "Mc'", attributes: [.font: NSFont(name: "Quantico-Bold", size: s * 0.36)!, .foregroundColor: NSColor.white])
+    let text = NSAttributedString(string: "Mc", attributes: [.font: NSFont(name: "Quantico-Bold", size: s * 0.36)!, .foregroundColor: NSColor.white])
     let t = text.size()
     text.draw(at: NSPoint(x: (s - t.width) / 2, y: (s - t.height) / 2))
     try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(dir)/icon_\(name).png"))

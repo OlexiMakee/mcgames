@@ -23,7 +23,7 @@ final class App: NSObject, NSApplicationDelegate {
         menu()
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 780),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "Mc'Games"
+        window.title = "McGames"
         window.titlebarAppearsTransparent = true
         paint("auto", "light-cool", "dark-cool")
         window.contentMinSize = smallest
@@ -46,8 +46,8 @@ final class App: NSObject, NSApplicationDelegate {
         let started = server.start(in: dir, ready: {
             Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in self.poll() }
             self.web.load(URLRequest(url: self.server.page))
-        }, stopped: { self.failed("Mc'Games stopped. Open it again.\nЛаунчер зупинився. Відкрий його ще раз.") })
-        if !started { failed("The launcher folder must be next to Mc'Games.app.\nПапка launcher має лежати поруч із Mc'Games.app.") }
+        }, stopped: { self.failed("McGames stopped. Open it again.\nЛаунчер зупинився. Відкрий його ще раз.") })
+        if !started { failed("The launcher folder must be next to McGames.app.\nПапка launcher має лежати поруч із McGames.app.") }
         hotkey()
     }
 
@@ -144,7 +144,7 @@ final class App: NSObject, NSApplicationDelegate {
         }
         let hud = NSMenuItem(title: tr("Показати або сховати показники", "Show or Hide Numbers"), action: #selector(toggleHud), keyEquivalent: "f")
         hud.keyEquivalentModifierMask = [.control, .option]
-        add("Mc'Games", [hud, .separator(),
+        add("McGames", [hud, .separator(),
                      NSMenuItem(title: tr("Закрити вікно", "Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"),
                      NSMenuItem(title: tr("Вийти", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")])
         let side = NSMenuItem(title: tr("Показати або сховати бічне меню", "Show or Hide Side Menu"), action: #selector(toggleSide), keyEquivalent: "s")

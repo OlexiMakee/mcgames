@@ -1,4 +1,4 @@
-# Mc'Games
+# McGames
 
 A free launcher that plays your Windows games from Steam and Epic Games on a Mac with Apple silicon.
 It sets up Wine, picks the graphics settings for each game and starts it with one button.
