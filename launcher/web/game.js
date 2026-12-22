@@ -70,11 +70,11 @@ function windowsPart(d) {
   const pr = d.profile, f = d.facts, g = d.graphics, own = pr.reasons.includes("user_choice");
   const seen = [["Whisky", f.whisky], ["Wine", f.wine], ["CrossOver", f.crossover], ["Bridgeplay", f.bridgeplay], ["Highball", f.highball?.value]].filter(x => T.rating[x[1]]);
   return [
-    el("h3", {}, T.how), el("ul", {}, pr.reasons.map(r => el("li", {}, T.reason[r]))),
+    el("h3", {}, T.how), el("ul", {}, pr.reasons.map(r => el("li", {}, T.reason[r])), pr.bits32 && el("li", {}, T.bits32)),
     el("h3", {}, T.translator),
     pr.locked ? el("p", {}, translator(pr.settings.graphicsBackend)) : el("select", {"aria-label": T.translator, onchange: e => act("profile", {key: d.key, graphicsBackend: e.target.value || null}, () => T.saved)()},
       el("option", {value: ""}, T.recommended(translator(pr.recommended.backend), pr.recommended.source)),
-      Object.entries(S.hardware.backends).filter(x => x[1]).map(([k]) => el("option", {value: k, selected: own && pr.settings.graphicsBackend === k}, translator(k)))),
+      Object.entries(S.hardware.backends).filter(x => x[1] && !(pr.bits32 && x[0] === "d3dMetal")).map(([k]) => el("option", {value: k, selected: own && pr.settings.graphicsBackend === k}, translator(k)))),
     g && el("h3", {}, T.graphics),
     g && el("select", {"aria-label": T.graphics, onchange: e => act("level", {key: d.key, level: e.target.value || null}, () => T.saved)()},
       el("option", {value: ""}, T.recommended(T.level[g.recommended], g.source)), Object.entries(T.level).map(([k, name]) => el("option", {value: k, selected: g.level === k}, name))),
@@ -85,6 +85,14 @@ function windowsPart(d) {
     [f.highball?.note, f.agw_notes].filter(Boolean).map(t => el("p", {className: "soft", lang: "en"}, t.length > 420 ? t.slice(0, 420).replace(/\s\S*$/, "...") : t)),
     f.odds && el("p", {className: "soft"}, T.odds(f.odds.tier, f.odds.n)),
   ];
+}
+
+// The player may disagree with the rules; "automatic" gives the choice back to them.
+function category(d) {
+  const pr = d.profile, mine = pr.verdict !== pr.auto || d.category;
+  return [el("h3", {}, T.category), el("select", {"aria-label": T.category, onchange: e => act("category", {key: d.key, category: e.target.value || null}, () => T.saved)()},
+    el("option", {value: ""}, T.autoCategory(T.verdict[pr.auto])),
+    Object.keys(T.windowsViews).map(k => el("option", {value: k, selected: !!mine && pr.verdict === k}, T.verdict[k])))];
 }
 
 function gameLanguage(d) {
@@ -137,10 +145,10 @@ export function panel() {
   return el("div", {key: d.key},
     el("button", {className: "x", "aria-label": T.close, onclick: close}, "×"), art(d),
     el("h2", {}, d.name),
-    el("p", {className: "v " + pr.verdict}, T.verdict[pr.verdict === "good" && d.tested ? "tested" : pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : "")),
+    el("p", {className: "v " + pr.verdict}, T.verdict[pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : "")),
     d.played_at > 0 && el("p", {className: "soft"}, lastPlayed(d)),
-    win && f.hand && el("p", {}, f.hand[S.lang] || f.hand.en, " ", el("a", {href: f.hand.url, target: "_blank"}, T.more)),
-    win && T.why[pr.verdict] && el("p", {className: "soft"}, T.why[pr.verdict]),
+    win && f.hand && el("p", {}, f.hand[S.lang] || f.hand.en, " ", f.hand.url && el("a", {href: f.hand.url, target: "_blank"}, T.more)),
+    win && pr.verdict === pr.auto && T.why[pr.verdict] && el("p", {className: "soft"}, T.why[pr.verdict]),
     el("p", {}, pr.score == null ? T.noScore : el("b", {}, T.score(pr.score)), basis && el("span", {className: "soft"}, ` (${basis})`)),
     S.downloads[d.key] && download(d.key),
     !loading(d.key) && el("div", {className: "row"}, mainButton(d, busy)),
@@ -151,6 +159,7 @@ export function panel() {
     d.installed && files(d),
     el("label", {}, el("input", {type: "checkbox", checked: d.overlay, onchange: e => act("overlay", {key: d.key, on: e.target.checked})()}), T.ovGame),
     gameLanguage(d),
+    win && category(d),
     win ? windowsPart(d) : macPart(d),
     d.fps.length > 0 && el("h3", {}, T.fpsBySettings),
     d.fps.length > 0 && el("table", {}, el("tr", {}, T.fpsCols.map(h => el("th", {}, h))),

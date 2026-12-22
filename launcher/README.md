@@ -23,9 +23,12 @@ How it is built. Three layers that talk only through a local JSON API (`gamedeck
 
 `live` is asked for every second, so nothing in it may start a slow program: `epic.installed` reads legendary's file instead of running it.
 
-Verdicts (`rules.verdict`): `bad` needs the player's own tests. Strangers' successes outweigh their failures, because one success
+Verdicts (`rules.verdict`): `works` and `bad` need the player's own tests; the player can also choose any category (`category` in `user_profiles.json`). Strangers' successes outweigh their failures, because one success
 proves that a way exists. `unlikely` needs two independent failures and no success; `anticheat` is a kernel driver; otherwise `unknown`.
 Epic games find their reports by the Steam number from PCGamingWiki.
+
+32-bit games run in Wine's WoW64 mode: only their own code is 32-bit, Wine and the Mac libraries are 64-bit. Checked with a small program:
+WineD3D (DirectX 9), DXMT (DirectX 11) and OpenGL draw. D3DMetal is 64-bit only, so the rules never choose it for such a game.
 
 Tests: `.venv/bin/python -m pytest tests -q`.
 

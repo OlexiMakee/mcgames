@@ -91,7 +91,7 @@ def parse_pcgw(text):
         "d3d": d3d_versions(plain(api.get("direct3d versions", ""))),
         "opengl": bool(plain(api.get("opengl versions", ""))),
         "vulkan": bool(plain(api.get("vulkan versions", ""))),
-        "win64": api.get("windows 64-bit exe", ""),
+        "win32": api.get("windows 32-bit exe", ""), "win64": api.get("windows 64-bit exe", ""),
         "mac32": api.get("macos intel 32-bit app", ""),
         "mac64": api.get("macos intel 64-bit app", ""),
         "mac_arm": api.get("macos arm app", ""),
@@ -309,7 +309,7 @@ def refresh(games, max_age=14 * 86400):
     jobs = {
         "whisky": whisky_db, "bridgeplay": bridgeplay, "highball": highball,
         "pcgamingwiki": lambda: _wiki("pcgamingwiki", PCGW, parse_pcgw, games, max_age, _appid_agrees,
-                                      "steam"),
+                                      "win32"),
         "applegamingwiki": lambda: _wiki("applegamingwiki", AGW, parse_agw, games, max_age, _appid_agrees),
     }
 

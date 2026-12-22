@@ -33,7 +33,11 @@
   "epic:9d2d0eb64d5c44529cece33fe2a46482": {
     "args": [
       "-nobattleye"
-    ]
+    ],
+    "report": {
+      "en": "Official GTA Online does not run on a Mac: its BattlEye anti-cheat needs Windows. The story mode does not need it.",
+      "uk": "Офіційний GTA Online на Mac не працює: його античиту BattlEye потрібна Windows. Сюжетному режиму він не потрібен."
+    }
   },
   "steam:1293830": {
     "report": {
@@ -41,6 +45,12 @@
       "url": "https://github.com/whyAm-i/Forza-Horizon-4-patches-for-mac",
       "en": "Players got it running in December 2026, but only with patched Wine files made for the paid CrossOver 26.3. Not tested with the free Whisky used here.",
       "uk": "У грудні 2026 гравці її запустили, але лише з виправленими файлами Wine для платного CrossOver 26.3. З безплатним Whisky, який тут стоїть, це не перевірено."
+    }
+  },
+  "epic:8769e24080ea413b8ebca3f1b8c50951": {
+    "report": {
+      "en": "Official GTA Online does not run on a Mac: its BattlEye anti-cheat needs Windows. The story mode does not need it.",
+      "uk": "Офіційний GTA Online на Mac не працює: його античиту BattlEye потрібна Windows. Сюжетному режиму він не потрібен."
     }
   }
 }

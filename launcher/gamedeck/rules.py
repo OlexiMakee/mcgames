@@ -5,9 +5,10 @@ Only the graphics backend is per game: sync mode and environment belong to the W
 and the Steam client, which every game in the bottle shares.
 """
 GOOD = {"works", "playable", "perfect", "runs"}
-# bad = failed on this Mac. What strangers failed at is at most "unlikely": one success proves that a way exists,
+CATEGORIES = ("works", "good", "issues", "unlikely", "anticheat", "unknown", "bad")  # The player may move a Windows game to any of these.
+# works = tested on this Mac, bad = failed on it. What strangers failed at is at most "unlikely": one success proves that a way exists,
 # one failure proves only that this attempt failed.
-VERDICTS = ("native", "good", "issues", "setup", "unlikely", "anticheat", "unknown", "bad")
+VERDICTS = ("native", "works", "good", "issues", "setup", "unlikely", "anticheat", "unknown", "bad")
 WORKED = 60  # A report from here up says that the game was played.
 LEVELS = ("low", "medium", "high")
 RENDERERS = {"dxvk": "dxvk", "dxmt": "dxmt", "d3dmetal": "d3dMetal", "wined3d": "wined3d"}  # Highball's names
@@ -50,6 +51,16 @@ def runner(game, ev, curated, installed):
     if curated.get("hidden_mac"):
         return "mac", "hidden_mac"
     return "windows", "no_mac_build"
+
+
+def only_32bit(ev, installed=None):
+    """The program file decides, without one PCGamingWiki does. None if unknown."""
+    if installed and installed.get("bits"):
+        return installed["bits"] == 32
+    p = ev["pcgw"] or {}
+    if p.get("win64") == "true" or p.get("win32") != "true":
+        return False if p.get("win64") == "true" else None
+    return True
 
 
 def reports(ev, where):
@@ -210,20 +221,22 @@ def outcomes(ev):
     return [v for v in values if v is not None]
 
 
-def verdict(where, points, basis, ev, api_reason):
+def verdict(where, points, basis, ev, api_reason, checked=False):
     if where == "mac":
         return "native"
     if api_reason == "d3d12_needs_gptk":
         return "setup"
     # One early exit can be an accident; the player's word or a second failure cannot.
     if "feedback" in basis or "sessions" in basis and (points >= 40 or basis["sessions"] > 1):
-        return "good" if points >= 70 else "issues" if points >= 40 else "bad"
+        return "works" if points >= 70 else "issues" if points >= 40 else "bad"
     known = outcomes(ev)
     seen = sum(v >= WORKED for v in known)
     if (ev.get("highball") or {}).get("blocked") and seen < 2 or (ev["pcgw"] or {}).get("anticheat") and not seen:
         return "anticheat"
     if points is None:
         return "unknown"
+    if points >= 70 and checked:
+        return "works"  # Tested by hand before the launcher could record sessions.
     if points >= 70:
         return "issues" if (ev["pcgw"] or {}).get("anticheat") else "good"
     if seen or points >= 40:
@@ -291,6 +304,9 @@ def arguments(ev, curated, hw, engine, where):
 def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engine=None):
     """Full recommendation. `user` holds accepted suggestions and manual choices; they always win."""
     curated, user = dict(curated or {}), user or {}
+    bits32 = only_32bit(ev, installed)
+    if bits32:
+        hw = {**hw, "backends": {**hw["backends"], "d3dMetal": False}}  # Apple ships it for 64-bit programs only.
     where, why = runner(game, ev, curated, installed)
     out = {"where": where, "reasons": [why], "settings": {}, "todo": []}
     if hw["backends"].get("d3dMetal") and not installed:
@@ -328,6 +344,8 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
         elif out["args"]:
             out["reasons"].append("args_d3d11")
     changed = {k: v for k, v in user.get("settings", {}).items() if v is not None}
+    if bits32 and changed.get("graphicsBackend") == "d3dMetal":
+        changed.pop("graphicsBackend")
     if out.get("locked"):
         changed.pop("graphicsBackend", None)
     if changed and where == "windows":
@@ -338,7 +356,10 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
     if b:
         out["settings"]["dxvk"] = b == "dxvk"
     out["score"], out["basis"] = score(ev, where, hw, own, b)
-    out["verdict"] = verdict(where, out["score"], out["basis"], ev, None if changed else api_reason)
+    out["verdict"] = verdict(where, out["score"], out["basis"], ev, None if changed else api_reason, "proven" in curated)
+    out["bits32"], out["auto"] = bits32, out["verdict"]
+    if where == "windows" and user.get("category") in CATEGORIES:
+        out["verdict"] = user["category"]
     out["level"], tested = tested_level([s for s in own if s["where"] == where], graphics_level(ev, where, hw))
     out["level_source"] = "tests" if tested else "web"
     return out

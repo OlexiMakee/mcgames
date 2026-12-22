@@ -20,13 +20,25 @@ def main_exe(folder, known=()):
     return max(main, key=lambda p: (p.stat().st_size, str(p)), default=None)
 
 
+def pe_bits(path):
+    """32 or 64 from the header of a Windows program, None if it is not one."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0x3C)
+            f.seek(int.from_bytes(f.read(4), "little"))
+            head = f.read(6)
+    except OSError:
+        return None
+    return {0x14C: 32, 0x8664: 64}.get(int.from_bytes(head[4:6], "little")) if head[:4] == b"PE\0\0" else None
+
+
 class Profiles:
     def __init__(self):
         self.reload()
 
     def reload(self):
         """After a refresh or an installation."""
-        self.hw, self.evidence = hardware.detect(), compat.Evidence()
+        self.hw, self.evidence, self.bits = hardware.detect(), compat.Evidence(), {}
 
     def facts(self, key, game, curated=None):
         curated = self.curated() if curated is None else curated
@@ -40,7 +52,16 @@ class Profiles:
         users = choices.everything() if users is None else users
         own = history.by_game().get(key, []) if own is None else own
         return rules.profile(game, self.facts(key, game, curated), self.hw, curated.get(key),
-                             installed.get(key), users.get(key), own, engine)
+                             self.with_bits(key, game, installed.get(key)), users.get(key), own, engine)
+
+    def with_bits(self, key, game, inst):
+        """The program's own header is more reliable than the wiki. Read once, when the game is complete."""
+        if not inst or inst["where"] != "windows" or not inst.get("ready"):
+            return inst
+        if key not in self.bits:
+            exe = self.exe_of(key, game, inst) if Path(inst["dir"]).is_dir() else None
+            self.bits[key] = pe_bits(exe) if exe else None
+        return {**inst, "bits": self.bits[key]}
 
     def settings_for(self, key):
         """What a session is recorded with."""

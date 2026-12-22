@@ -3,7 +3,7 @@ import plistlib
 
 import pytest
 
-from gamedeck import advisor, bottle, compat, graphics, hud, languages, monitor, rules, steam, store
+from gamedeck import advisor, bottle, compat, graphics, hud, languages, monitor, profiles, rules, steam, store
 
 HW = {"backends": {"dxvk": True, "dxmt": True, "d3dMetal": False, "wined3d": True}}
 NONE = {"whisky": None, "bridgeplay": None, "pcgw": None, "agw": None, "highball": None}
@@ -171,7 +171,7 @@ def test_score_follows_logs_and_feedback():
     slow = run(played(fps_avg=20, fps_low=15))
     assert slow[0] < 60 and slow[1] == "issues"
     assert run(played("bad"))[1] == "bad"
-    assert run(played("bad"), played("good"))[1] == "good"
+    assert run(played("bad"), played("good"))[1] == "works"
     # Sessions with another translator say nothing about the current one.
     assert run(played("bad", backend="wined3d")) == (85, "good")
 
@@ -925,3 +925,27 @@ def test_highball_notes_are_read_by_their_first_statement():
 def test_epic_copy_finds_reports_by_its_steam_number():
     assert compat.parse_pcgw("{{Infobox game\n|steam appid  = 1174180\n}}")["steam"] == 1174180
     assert compat.parse_pcgw("{{Infobox game\n|steam appid  = \n}}")["steam"] is None
+
+
+def test_player_moves_a_game_to_another_category():
+    ev = {**NONE, "pcgw": {"d3d": [11], "anticheat": []}}
+    p = rules.profile(WIN, ev, M4, user={"category": "works"})
+    assert (p["verdict"], p["auto"]) == ("works", "unknown")
+    assert rules.profile(WIN, ev, M4, user={"category": None})["verdict"] == "unknown"
+    assert rules.profile({**WIN, "mac": True}, ev, M4, user={"category": "bad"})["verdict"] == "native"
+
+
+def test_32bit_game_never_gets_d3dmetal(tmp_path):
+    mac = {**M4, "backends": {**M4["backends"], "d3dMetal": True}}
+    wiki = {"d3d": [11], "anticheat": [], "win32": "true", "win64": "false"}
+    ev = {**NONE, "pcgw": wiki, "players": [{"method": "crossover", "backend": "D3D_METAL", "rating": "EXCELLENT", "chip": "M4 BASE", "graphics": None, "fps": 60}]}
+    p = rules.profile(WIN, ev, mac, user={"settings": {"graphicsBackend": "d3dMetal"}})
+    assert p["bits32"] and p["settings"]["graphicsBackend"] == "dxmt"
+    # The installed program knows better than the wiki.
+    assert rules.profile(WIN, ev, mac, installed={"where": "windows", "bits": 64})["settings"]["graphicsBackend"] == "d3dMetal"
+    assert rules.only_32bit({"pcgw": {"win32": "true", "win64": "true"}}) is False and rules.only_32bit(NONE) is None
+    for machine, bits in ((0x14C, 32), (0x8664, 64)):
+        exe = tmp_path / "a.exe"
+        exe.write_bytes(b"MZ".ljust(0x3C, b"\0") + (0x40).to_bytes(4, "little") + b"PE\0\0" + machine.to_bytes(2, "little"))
+        assert profiles.pe_bits(exe) == bits
+    assert profiles.pe_bits(tmp_path / "none.exe") is None

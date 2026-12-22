@@ -29,7 +29,7 @@ function status(g) {
 const card = g => el("button", {key: g.key, className: isRunning(g) ? "card on" : "card", onclick: () => show(g.key), "aria-pressed": ui.open === g.key},
   art(g), loading(g.key) && download(g.key, true),
   el("div", {}, el("b", {title: g.name}, g.name), el("span", {className: "when"}, lastPlayed(g)),
-    el("span", {className: "meta"}, el("span", {className: "v " + g.verdict}, T.verdict[g.verdict === "good" && g.tested ? "tested" : g.verdict]), el("span", {className: isRunning(g) ? "live" : ""}, status(g)))));
+    el("span", {className: "meta"}, el("span", {className: "v " + g.verdict}, T.verdict[g.verdict]), el("span", {className: isRunning(g) ? "live" : ""}, status(g)))));
 
 // -> {name, count, content}
 export function library() {

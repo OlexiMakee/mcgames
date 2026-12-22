@@ -7,7 +7,7 @@ import {close} from "./game.js";
 
 export const VIEWS = {
   favorite: g => g.favorite, installed: g => !!g.installed || loading(g.key), all: () => true,
-  ...Object.fromEntries(["native", "good", "unlikely", "anticheat", "unknown", "bad"].map(v => [v, g => g.verdict === v])),
+  ...Object.fromEntries(["native", "works", "good", "unlikely", "anticheat", "unknown", "bad"].map(v => [v, g => g.verdict === v])),
   issues: g => g.verdict === "issues" || g.verdict === "setup",
 };
 

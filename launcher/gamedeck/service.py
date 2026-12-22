@@ -34,11 +34,6 @@ def support():
             "wallets": [x for x in d.get("wallets", []) if x.get("address")]}
 
 
-def tested(sessions, curated):
-    """Played on this Mac: recorded by the launcher or checked by hand before it could record."""
-    return bool(sessions) or "proven" in (curated or {})
-
-
 def played_at(game, sessions):
     """The last start that Steam or this launcher knows of; 0 = unknown. Epic does not tell."""
     return max(game.get("played_at", 0), sessions[-1]["start"] if sessions else 0)
@@ -100,7 +95,7 @@ class Service:
         for key, g in lib["games"].items():
             own = past.get(key, [])
             p = self.profiles.profile(key, g, inst, curated, users, own)
-            games.append({"key": key, **g, "verdict": p["verdict"], "tested": tested(own, curated.get(key)), "score": p["score"], "where": p["where"], "installed": inst.get(key),
+            games.append({"key": key, **g, "verdict": p["verdict"], "bits32": p["bits32"], "score": p["score"], "where": p["where"], "installed": inst.get(key),
                           "played_at": played_at(g, own)})
         return {"games": games, "hardware": self.profiles.hw, "config": config(), "refreshed": lib["at"],
                 "refresh": read_json(CACHE / "refresh.json", {}), "epic_signed_in": epic.has_account(),
@@ -112,10 +107,10 @@ class Service:
         mine, own = inst.get(key), history.by_game().get(key, [])
         p = self.profiles.profile(key, g, inst, own=own, engine=mine and graphics.engine(mine["dir"]))
         have = apps.installed(bottle.bottle_path())
-        return {"key": key, **g, "tested": tested(own, self.profiles.curated().get(key)), "played_at": played_at(g, own), "installed": mine, "profile": p,
+        return {"key": key, **g, "played_at": played_at(g, own), "installed": mine, "profile": p,
                 "apps": {x[4:]: have[x[4:]] for x in p["todo"] if x.startswith("app:")},
                 "graphics": self.profiles.graphics_state(key, mine, p), "setup": setup_state(key, mine, p),
-                "display": choices.of(key).get("display"), "moves_live": bool(graphics.followed(key)),
+                "display": choices.of(key).get("display"), "category": choices.of(key).get("category"), "moves_live": bool(graphics.followed(key)),
                 "picks_monitor": bool(mine and mine["where"] == "windows" and graphics.picks_monitor(key)),
                 "language": self.languages.state(key, g, mine), "overlay": choices.overlay_on(key),
                 "vibration": vibration.state(key, mine["dir"]) if mine and mine["ready"] else None,
@@ -171,6 +166,14 @@ class Service:
         if key not in library.load()["games"]:
             raise KeyError(key)
         choices.set_overlay(key, on)
+
+    def set_category(self, key, category):
+        """None gives the choice back to the rules."""
+        if key not in library.load()["games"]:
+            raise KeyError(key)
+        if category is not None and category not in rules.CATEGORIES:
+            raise ValueError("bad_settings")
+        choices.save(key, category=category)
 
     def toggle_overlay(self):
         """The shortcut and the button: for the running game, or for all when none runs."""

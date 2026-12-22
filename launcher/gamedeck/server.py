@@ -29,6 +29,7 @@ def actions(svc):
         "install_components": lambda b: svc.components.install(b["key"]),
         "setup": lambda b: svc.parts.install(),
         "profile": lambda b: svc.profiles.set_backend(b["key"], b["graphicsBackend"]),
+        "category": lambda b: svc.set_category(b["key"], b["category"]),
         "level": lambda b: svc.profiles.set_level(b["key"], b["level"]),
         "language": lambda b: svc.languages.choose(b["key"], b["language"]),
         "suggestion": lambda b: svc.learning.decide(b["id"], bool(b["accept"])),
