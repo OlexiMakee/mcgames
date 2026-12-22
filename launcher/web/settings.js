@@ -1,0 +1,60 @@
+// The settings page.
+import {I18N} from "./i18n.js";
+import {el} from "./dom.js";
+import {$, S, T, act, say} from "./state.js";
+import {langName, translator} from "./format.js";
+import {setupBox} from "./setup.js";
+
+// Name and swatch: the side panel's color, then the page's.
+const THEMES = {auto: "#f8fafc 50%,#000 50%", light: "#262626 50%,#f2f2f2 50%", "light-warm": "#3a2c1e 50%,#f4ecdc 50%", "light-cool": "#0f172a 50%,#f8fafc 50%",
+  black: "#000,#000", "dark-warm": "#14100b 50%,#3d3226 50%", "dark-cool": "#0f172a 50%,#26324a 50%"};
+const h = text => el("h2", {}, text), soft = text => el("p", {className: "soft"}, text);
+const link = (href, name) => el("a", {href, target: "_blank"}, name);
+const check = (checked, change, name, more = {}) => el("label", more, el("input", {type: "checkbox", checked, disabled: !!more.off, onchange: e => act("config", change(e.target.checked))()}), name);
+const pick = (key, now, id, name, dot) => el("button", {className: id === "auto" ? "wide" : "", "aria-pressed": id === now, onclick: act("config", {[key]: id})},
+  dot && el("i", {style: `background:linear-gradient(90deg,${dot})`}), name);
+
+export const settings = () => el("div", {key: "settings", className: "form"},
+  looks(), numbers(), microphone(), storeLanguage(), accounts(), h(T.parts), setupBox(), data(), mac(), support());
+
+const looks = () => [h(T.appLanguage),
+  el("div", {className: "langs", role: "group", "aria-label": T.appLanguage}, Object.entries(I18N).map(([id, x]) => pick("lang", S.lang, id, x.name))),
+  h(T.theme),
+  el("div", {className: "themes", role: "group", "aria-label": T.theme}, Object.entries(THEMES).map(([id, dot]) => pick("theme", S.config.theme, id, T.themes[id], dot))),
+  soft(T.themeNote(T.themes[S.config.theme_light], T.themes[S.config.theme_dark]))];
+
+function numbers() {
+  const c = S.config, items = Object.keys(T.overlay);
+  return [h(T.ovTitle), el("p", {}, T.ovKey), check(c.overlay, v => ({overlay: v}), T.ovShow),
+    items.map(id => check(c.overlay_items.includes(id), v => ({overlay_items: items.filter(k => k === id ? v : c.overlay_items.includes(k))}), T.overlay[id], {className: "sub", off: !c.overlay})),
+    soft(T.ovNote), check(c.ask_feedback, v => ({ask_feedback: v}), T.askSetting)];
+}
+
+const microphone = () => [h(T.mic), el("p", {}, T.micState[S.mic] || T.micState.ask), el("button", {onclick: act("mic_settings")}, T.micChange)];
+
+const storeLanguage = () => [h(T.changeStoreLang),
+  el("select", {"aria-label": T.changeStoreLang, disabled: !!S.busy.language, onchange: e => act("config", {game_language: e.target.value}, () => S.busy.language ? T.langApplying : T.saved)()},
+    Object.entries({english: "en", french: "fr", ukrainian: "uk", russian: "ru"}).map(([id, code]) => el("option", {value: id, selected: S.store_language === id}, langName(code)))),
+  soft(T.langDefaultNote)];
+
+const accounts = () => [h("Steam"), el("button", {disabled: !S.steam_running, onclick: act("stop_steam", {}, () => T.steamStopped)}, T.stopSteam),
+  h("Epic"), S.epic_signed_in ? el("p", {}, T.epicOk) : el("div", {}, el("p", {}, T.epicHow),
+    el("div", {className: "row"}, link("https://legendary.gl/epiclogin", T.epicOpen)),
+    el("div", {className: "row"}, el("input", {id: "code", placeholder: "authorizationCode", autocomplete: "off", size: 36}),
+      el("button", {className: "main", onclick: ev => act("epic_login", {code: $("code").value}, () => T.epicDone)(ev)}, T.signIn)))];
+
+function data() {
+  const failed = Object.keys(S.refresh.errors || {});
+  return [h(T.base), el("p", {}, T.baseNote), failed.length > 0 && el("p", {className: "issues"}, T.baseFailed(failed.join(", "))),
+    el("button", {disabled: !!S.busy.refresh, onclick: act("refresh", {}, () => T.refreshStarted)}, T.refreshNow)];
+}
+
+const mac = () => [h(T.mac), el("p", {}, T.macInfo(S.hardware)),
+  el("p", {}, `${T.translators}: ` + Object.entries(S.hardware.backends).map(([k, v]) => `${translator(k)} ${v ? T.yes : T.nope}`).join(", ") + ".")];
+
+function support() {
+  const d = S.support, copy = text => async () => { await navigator.clipboard.writeText(text); say(T.copied); };
+  return [h(T.support), el("p", {}, T.supportNote),
+    el("div", {className: "row"}, d.repository && link(d.repository, T.repository), d.links.map(x => link(x.url, x.name))),
+    d.wallets.map(x => el("div", {className: "wallet"}, el("b", {}, x.name), el("code", {}, x.address), el("button", {onclick: copy(x.address)}, T.copy)))];
+}

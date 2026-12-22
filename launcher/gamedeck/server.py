@@ -7,40 +7,42 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from . import steam_client
 from .paths import WEB
 from .store import event
 
 TYPES = {".ttf": "font/ttf", ".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 KNOWN = {"not_installed", "other_game", "steam_did_not_start", "game_is_running", "epic_sign_in", "bad_code", "bad_settings",
          "language_loading", "epic_busy", "component_missing", "kill_failed", "rockstar_failed",
-         "windows_running", "setup_missing"}
+         "windows_running", "setup_missing", "uninstall_incomplete"}
 
 
 def actions(svc):
     return {
-        "launch": lambda b: svc.launch(b["key"], bool(b.get("replace"))),
-        "install": lambda b: svc.install(b["key"]),
-        "stop": lambda b: svc.stop_game(b.get("key")),
-        "display": lambda b: svc.set_display(b["key"], b["display"]),
-        "kill_all": lambda b: svc.kill_all(),
-        "moved": lambda b: svc.window_moved(b["key"], b["display"]),
-        "stop_steam": lambda b: svc.stop_steam(),
-        "files": lambda b: svc.show_files(b["key"]),
+        "launch": lambda b: svc.player.launch(b["key"], bool(b.get("replace"))),
+        "display": lambda b: svc.player.set_display(b["key"], b["display"]),
+        "moved": lambda b: svc.player.window_moved(b["key"], b["display"]),
+        "stop": lambda b: svc.running.stop(b.get("key")),
+        "kill_all": lambda b: svc.running.kill_all(),
+        "install": lambda b: svc.games.install(b["key"]),
+        "uninstall": lambda b: svc.games.uninstall(b["key"]),
+        "install_components": lambda b: svc.components.install(b["key"]),
+        "setup": lambda b: svc.parts.install(),
+        "profile": lambda b: svc.profiles.set_backend(b["key"], b["graphicsBackend"]),
+        "level": lambda b: svc.profiles.set_level(b["key"], b["level"]),
+        "language": lambda b: svc.languages.choose(b["key"], b["language"]),
+        "suggestion": lambda b: svc.learning.decide(b["id"], bool(b["accept"])),
+        "feedback": lambda b: svc.learning.give_feedback(b["session"], b["rating"], b.get("problems", [])),
         "overlay": lambda b: svc.set_overlay(b["key"], bool(b["on"])),
         "hud": lambda b: svc.toggle_overlay(),
-        "refresh": lambda b: svc.refresh(),
-        "config": lambda b: svc.set_config(**b),
-        "profile": lambda b: svc.set_user(b["key"], {"graphicsBackend": b["graphicsBackend"]}),
-        "suggestion": lambda b: svc.decide(b["id"], bool(b["accept"])),
-        "language": lambda b: svc.set_language(b["key"], b["language"]),
-        "level": lambda b: svc.set_level(b["key"], b["level"]),
-        "feedback": lambda b: svc.give_feedback(b["session"], b["rating"], b.get("problems", [])),
-        "install_components": lambda b: svc.install_components(b["key"]),
         "vibration": lambda b: svc.set_vibration(b["key"], bool(b["on"])),
-        "setup": lambda b: svc.install_setup(),
-        "open_steam": lambda b: svc.open_steam(),
+        "files": lambda b: svc.show_files(b["key"]),
+        "config": lambda b: svc.set_config(**b),
+        "refresh": lambda b: svc.refresh(),
         "mic": lambda b: svc.set_mic(b["status"]),
         "mic_settings": lambda b: svc.open_mic_settings(),
+        "stop_steam": lambda b: svc.stop_steam(),
+        "open_steam": lambda b: steam_client.open_window(),
         "epic_login": lambda b: svc.epic_login(b["code"]),
     }
 
@@ -75,16 +77,16 @@ def make(svc, port=0):
                 return self.reply(200, f.read_bytes(), TYPES.get(f.suffix, "application/octet-stream"))
             if not self.allowed():
                 return self.reply(403, {"error": "forbidden"})
-            if u.path == "/api/state":
-                return self.reply(200, svc.state())
-            if u.path == "/api/live":
-                return self.reply(200, svc.live())
-            if u.path == "/api/game":
-                try:
-                    return self.reply(200, svc.game(parse_qs(u.query)["key"][0]))
-                except KeyError:
-                    return self.reply(404, {"error": "not_found"})
-            self.reply(404, {"error": "not_found"})
+            pages = {"/api/state": lambda: svc.state(), "/api/live": lambda: svc.live(), "/api/game": lambda: svc.game(parse_qs(u.query)["key"][0])}
+            if u.path not in pages:
+                return self.reply(404, {"error": "not_found"})
+            try:
+                self.reply(200, pages[u.path]())
+            except KeyError:
+                self.reply(404, {"error": "not_found"})
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+                # A store may be rewriting its file at this moment; the next poll reads it.
+                self.reply(503, {"error": "failed", "detail": str(e)[:300]})
 
         def do_POST(self):
             if not self.allowed():

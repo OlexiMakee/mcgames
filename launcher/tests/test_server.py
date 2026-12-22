@@ -10,6 +10,7 @@ from gamedeck import server
 class Fake:
     def __init__(self):
         self.calls = []
+        self.player = self
 
     def live(self):
         return {"ok": 1}
@@ -53,3 +54,27 @@ def test_static_files_stay_inside_web(api):
     req = api[2]
     assert req("GET", "/")[0] == 200
     assert req("GET", "/../data/config.json")[0] == 404
+
+
+def test_a_failed_reading_is_an_answer_not_a_broken_connection(api):
+    svc, token, req = api
+
+    def broken():
+        raise OSError("busy")
+    svc.live = broken
+    assert req("GET", "/api/live", **{"X-Token": token})[0] == 503
+
+
+def test_page_asks_only_for_actions_that_exist():
+    import re
+    from gamedeck.paths import WEB
+    code = "".join(p.read_text("utf-8") for p in WEB.glob("*.js"))
+    asked = set(re.findall(r'\b(?:act|call)\("([a-z_]+)"', code)) - {"live", "state"}
+    assert len(asked) > 15 and asked <= set(server.actions(None))
+
+
+def test_every_page_module_is_served(api):
+    import re
+    req = api[2]
+    names = re.findall(r'from "\./(\w+\.js)"', "".join(p.read_text("utf-8") for p in server.WEB.glob("*.js")))
+    assert names and all(req("GET", "/" + n)[0] == 200 for n in set(names))

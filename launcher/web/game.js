@@ -1,0 +1,160 @@
+// The menu of one game on the right.
+import {el} from "./dom.js";
+import {S, T, act, details, redraw, ui} from "./state.js";
+import {art, day, download, gb, isRunning, langName, loading, progress, shortName, time, translator} from "./format.js";
+import {confirm} from "./confirm.js";
+import {fade, glide} from "./motion.js";
+import {tip} from "./library.js";
+
+export async function show(key) {
+  const was = ui.open;
+  if (was === key) return close();
+  ui.open = key;
+  const d = await details(key);
+  if (ui.open !== key) return;  // Another card was pressed meanwhile.
+  ui.detail = d;
+  const panel = document.getElementById("panel");
+  if (document.body.classList.contains("panel-open")) redraw();
+  else glide(() => { document.body.classList.add("panel-open"); redraw(); }, key);
+  panel.scrollTop = 0;
+  if (was) fade(panel.firstElementChild);
+}
+
+// The content stays until the menu has slid away.
+export function close() {
+  const key = ui.open;
+  if (!key) return;
+  ui.open = null;
+  glide(() => { document.body.classList.remove("panel-open"); redraw(); }, key);
+  setTimeout(() => { if (!ui.open) { ui.detail = null; redraw(); } }, 300);
+}
+
+const setupName = r => [r.level && (T.level[r.level] || T.customLevel), r.resolution, r.fps_cap ? T.fpsLimit(r.fps_cap) : T.noLimit, r.translator && translator(r.translator)]
+  .filter(Boolean).join(", ");
+
+function report(r) {
+  const head = [r.chip.replace("BASE", "").trim(), r.ram, r.backend && translator({DXVK: "dxvk", DXMT: "dxmt", D3D_METAL: "d3dMetal"}[r.backend]),
+    r.graphics && T.level[{ULTRA: "high"}[r.graphics] || r.graphics.toLowerCase()], r.resolution, r.fps && `${r.fps} FPS`].filter(Boolean).join(", ");
+  return el("li", {}, el("b", {}, T.players_rating[r.rating]), `: ${head}`, r.note && el("div", {className: "soft", lang: "en"}, r.note));
+}
+
+// A Mac game needs no translators or Windows ratings, so its page shows Mac facts only.
+function macPart(d) {
+  const f = d.facts, yes = x => x === "true";
+  const arch = yes(f.arch.mac_arm) ? T.arm : yes(f.arch.mac64) ? T.intel : yes(f.arch.mac32) ? T.bit32 : T.archUnknown;
+  const wiki = T.rating[f.native] || T.rating[f.rosetta];
+  return [el("h3", {}, T.macTitle), el("p", {}, arch), wiki && el("p", {}, `${T.macRating}: ${wiki}.`)];
+}
+
+// Extra launchers and Apple's toolkit. One button installs every missing launcher.
+function needs(d) {
+  const list = Object.entries(d.apps), missing = list.filter(x => !x[1]).map(x => x[0]), todo = d.profile.todo;
+  const must = todo.includes("gptk"), gptk = must || todo.includes("gptk_optional"), c = S.component;
+  if (!list.length && !gptk && !d.setup.length) return [];
+  return [el("h3", {}, T.needs),
+    gptk && el("div", {}, el("p", {}, must ? T.gptk : T.gptkBetter), el("ol", {}, T.gptkHow.map(x => el("li", {}, x))),
+      el("p", {}, el("a", {href: "https://developer.apple.com/games/game-porting-toolkit/", target: "_blank"}, T.gptkLink))),
+    el("ul", {}, list.map(([id, have]) => el("li", {}, have ? T.appReady(T.app[id]) : T.appMissing(T.app[id]))),
+      d.setup.map(([id, done]) => el("li", {}, T.setup[id] + ": " + (done ? T.setupDone : id === "epic_account" ? T.setupSignIn : T.setupLater)))),
+    c && c.stage !== "failed" ? componentBar() : missing.length > 0 && el("div", {}, c && el("p", {className: "bad"}, T.appFailed(T.app[c.app])),
+      el("button", {className: "main", onclick: act("install_components", {key: d.key})}, T.appInstall(missing.length)))];
+}
+
+function componentBar() {
+  const c = S.component, mb = n => Math.round(n / 1e6), p = c.total ? 100 * c.done / c.total : 0;
+  // The vendor's installer does not report its progress, so its bar only moves.
+  return c.stage === "install" ? progress(T.needs, null, T.appInstalling(T.app[c.app])) : progress(T.needs, p, T.appLoading(T.app[c.app], Math.floor(p), mb(c.done), mb(c.total)));
+}
+
+function windowsPart(d) {
+  const pr = d.profile, f = d.facts, g = d.graphics, own = pr.reasons.includes("user_choice");
+  const seen = [["Whisky", f.whisky], ["Wine", f.wine], ["CrossOver", f.crossover], ["Bridgeplay", f.bridgeplay]].filter(x => T.rating[x[1]]);
+  return [
+    el("h3", {}, T.how), el("ul", {}, pr.reasons.map(r => el("li", {}, T.reason[r]))),
+    el("h3", {}, T.translator),
+    pr.locked ? el("p", {}, translator(pr.settings.graphicsBackend)) : el("select", {"aria-label": T.translator, onchange: e => act("profile", {key: d.key, graphicsBackend: e.target.value || null}, () => T.saved)()},
+      el("option", {value: ""}, T.recommended(translator(pr.recommended.backend), pr.recommended.source)),
+      Object.entries(S.hardware.backends).filter(x => x[1]).map(([k]) => el("option", {value: k, selected: own && pr.settings.graphicsBackend === k}, translator(k)))),
+    g && el("h3", {}, T.graphics),
+    g && el("select", {"aria-label": T.graphics, onchange: e => act("level", {key: d.key, level: e.target.value || null}, () => T.saved)()},
+      el("option", {value: ""}, T.recommended(T.level[g.recommended], g.source)), Object.entries(T.level).map(([k, name]) => el("option", {value: k, selected: g.level === k}, name))),
+    g && el("p", {className: "soft"}, T.graphicsNote),
+    d.vibration != null && el("h3", {}, T.vibration), d.vibration != null && el("p", {}, T.vibrationNote),
+    d.vibration != null && el("button", {disabled: !!S.running, onclick: act("vibration", {key: d.key, on: !d.vibration}, () => d.vibration ? T.vibOff : T.vibOn)}, d.vibration ? T.off : T.on),
+    seen.length > 0 && el("h3", {}, T.wikis), seen.length > 0 && el("p", {}, seen.map(([k, v]) => `${k}: ${T.rating[v]}`).join(", ") + "."),
+    f.agw_notes && el("p", {className: "soft", lang: "en"}, f.agw_notes),
+  ];
+}
+
+function gameLanguage(d) {
+  const l = d.language;
+  return [el("h3", {}, T.changeLang),
+    el("select", {"aria-label": T.changeLang, disabled: !!S.busy.language, onchange: e => act("language", {key: d.key, language: e.target.value}, () => S.busy.language ? T.langApplying : T.saved)()},
+      l.options.map(x => el("option", {value: x.id, selected: l.now === x.id}, langName(x.code) + (x.audio ? T.voiced : "")))),
+    !l.known && el("p", {className: "soft"}, T.langUnknown)];
+}
+
+// Offered only when there is a choice. A monitor that is not connected now falls back to the main one.
+function monitor(d) {
+  const now = S.displays.find(x => x.id === d.display) || S.displays.find(x => x.main);
+  return [el("h3", {}, T.display), el("div", {className: "row", role: "group", "aria-label": T.display}, S.displays.map(x =>
+    el("button", {"aria-pressed": x === now, disabled: isRunning(d) && !(d.moves_live && S.running_games.includes(d.key)), onclick: act("display", {key: d.key, display: x.id})}, T.displayName(x) + (x.main ? ` (${T.displayMain})` : ""))))];
+}
+
+async function uninstall(d) {
+  const steam = d.store === "steam";
+  if (await confirm(T.uninstallAsk(d.name), T.uninstallNote(gb(d.installed.size), steam), T.uninstall))
+    await act("uninstall", {key: d.key}, () => steam ? T.uninstallSteam : T.uninstalled(shortName(d.key)))();
+}
+
+function files(d) {
+  const mine = isRunning(d), gone = S.removing === d.key;
+  return el("div", {className: "row"}, d.installed.size > 0 && el("span", {}, T.takes(gb(d.installed.size))),
+    el("button", {onclick: act("files", {key: d.key})}, T.openFiles),
+    el("button", {className: "danger", disabled: mine || !!S.removing, title: mine ? T.error.game_is_running : "", onclick: () => uninstall(d)}, gone ? T.removing : T.uninstall));
+}
+
+function mainButton(d, busy) {
+  const ready = d.installed?.ready, pr = d.profile;
+  if (S.running_games.includes(d.key)) return el("button", {onclick: act("stop", {key: d.key}, () => T.stopping)}, T.stopGame);
+  if (d.installed) return el("button", {className: "main", disabled: !ready || !!S.starting || S.removing === d.key, onclick: act("launch", {key: d.key, replace: !!busy}, () => T.starting(d.name))},
+    S.starting === d.key ? T.isStarting : !ready ? T.stillLoading : busy ? T.replaceGame(shortName(busy)) : T.play);
+  return el("button", {className: "main", onclick: act("install", {key: d.key}, () => d.store !== "steam" ? T.epicInstall : pr.branch ? T.branchInstall : T.steamInstall)},
+    S.downloads[d.key] ? T.dlResume : pr.where === "windows" ? T.install : T.installMac);
+}
+
+export function panel() {
+  const d = ui.detail;
+  if (!d) return null;
+  const busy = S.starting || S.running_games[0];
+  const pr = d.profile, f = d.facts, win = pr.where === "windows", ready = d.installed?.ready;
+  const wiki = (name, host, page) => page && el("a", {href: `https://www.${host}/wiki/${encodeURIComponent(page.replaceAll(" ", "_"))}`, target: "_blank"}, name);
+  const links = [d.store === "steam" && f.players.length > 0 && el("a", {href: "https://macgamingdb.app/games/" + d.appid, target: "_blank"}, "MacGamingDB"),
+    wiki("PCGamingWiki", "pcgamingwiki.com", f.pages.pcgw), wiki("AppleGamingWiki", "applegamingwiki.com", f.pages.agw)].filter(Boolean);
+  const basis = Object.entries(pr.basis).map(([k, n]) => T.basis[k](n)).join(", ");
+  return el("div", {key: d.key},
+    el("button", {className: "x", "aria-label": T.close, onclick: close}, "×"), art(d),
+    el("h2", {}, d.name),
+    el("p", {className: "v " + pr.verdict}, T.verdict[pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : "")),
+    el("p", {}, pr.score == null ? T.noScore : el("b", {}, T.score(pr.score)), basis && el("span", {className: "soft"}, ` (${basis})`)),
+    S.downloads[d.key] && download(d.key),
+    !loading(d.key) && el("div", {className: "row"}, mainButton(d, busy)),
+    ready && busy && busy !== d.key && el("p", {className: "soft"}, S.starting ? T.waitStart(shortName(busy)) : T.unsaved),
+    win && needs(d),
+    ready && d.picks_monitor && S.displays.length > 1 && monitor(d),
+    d.installed && files(d),
+    el("label", {}, el("input", {type: "checkbox", checked: d.overlay, onchange: e => act("overlay", {key: d.key, on: e.target.checked})()}), T.ovGame),
+    gameLanguage(d),
+    d.suggestions.filter(s => s.status === "open").map(s => tip(s)),
+    win ? windowsPart(d) : macPart(d),
+    d.fps.length > 0 && el("h3", {}, T.fpsBySettings),
+    d.fps.length > 0 && el("table", {}, el("tr", {}, T.fpsCols.map(h => el("th", {}, h))),
+      d.fps.map(r => el("tr", {}, [setupName(r), r.fps_avg, r.fps_low, r.gpu == null ? "?" : r.gpu + "%"].map(v => el("td", {}, String(v)))))),
+    d.sessions.length > 0 && el("h3", {}, T.sessions),
+    d.sessions.length > 0 && el("table", {}, el("tr", {}, T.cols.map(h => el("th", {}, h))),
+      d.sessions.slice().reverse().map(s => el("tr", {}, [day(s.start), time(s.seconds), T.fb[s.feedback?.rating] || ""].map(v => el("td", {}, String(v)))))),
+    el("h3", {}, T.players), f.players.length ? el("ul", {}, f.players.map(report)) : el("p", {className: "soft"}, T.playersNone),
+    links.length > 0 && el("p", {}, links.flatMap((l, i) => i ? [", ", l] : [l])),
+  );
+}
+

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import advisor, bottle, graphics, hud
 from .paths import DATA, SENSORS, WHISKY_LOGS
-from .store import append_jsonl
+from .store import append_jsonl, event
 
 INTERVAL = 1.0
 # Installers and store launchers live in game folders too, but nobody plays them.
@@ -73,7 +73,10 @@ class Sensors:
 
     def _read(self, proc):
         for line in proc.stdout:
-            self.now = json.loads(line)
+            try:
+                self.now = json.loads(line)
+            except ValueError:
+                continue  # A line cut short by the end of the program.
 
     def stop(self):
         if self.proc:
@@ -143,9 +146,14 @@ class Monitor(threading.Thread):
 
     def run(self):
         while True:
-            found = find_game(processes(), self.installed())
-            if found:
-                self.record(*found)
+            # One bad reading must not end the recording and the numbers over the game until the next restart.
+            try:
+                found = find_game(processes(), self.installed())
+                if found:
+                    self.record(*found)
+            except Exception as e:
+                event("error", action="monitor", error="%s: %s" % (type(e).__name__, str(e)[:300]))
+                self.current, self.live = None, {}
             time.sleep(3)
 
     def setup(self, key, inst):

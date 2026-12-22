@@ -1,0 +1,42 @@
+// Names, numbers and small questions about a game that several parts of the page share.
+import {BACKENDS} from "./i18n.js";
+import {el} from "./dom.js";
+import {S, T} from "./state.js";
+
+export const time = s => s < 60 ? `${s} ${T.sec}` : s < 3600 ? `${Math.round(s / 60)} ${T.min}` : `${(s / 3600).toLocaleString(T.locale, {maximumFractionDigits: 1})} ${T.hour}`;
+export const day = t => new Date(t * 1000).toLocaleString(T.locale, {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+export const gb = n => (n / 1e9).toLocaleString(T.locale, {maximumFractionDigits: 1});
+export const translator = n => BACKENDS[n] || T.standard;
+export const isRunning = g => S.running_games.includes(g.key) || S.starting === g.key;
+export const loading = key => !!S.downloads[key] && !S.downloads[key].stopped;
+export const nameOf = key => S.games.find(g => g.key === key)?.name || key;
+export const shortName = key => nameOf(key).split(/: | [—–-] /)[0];
+
+const LANG_CODE = {"zh-CN": "zh-Hans", "zh-TW": "zh-Hant", "es-MX": "es-419"};
+export const langName = code => {
+  const n = new Intl.DisplayNames(T.locale, {type: "language"}).of(LANG_CODE[code] || code);
+  return n[0].toLocaleUpperCase(T.locale) + n.slice(1);
+};
+
+const missing = new Set();  // Pictures that did not load, so they are not asked for again on every change.
+export function art(g) {
+  const src = g.store === "steam" ? `https://shared.steamstatic.com/store_item_assets/steam/apps/${g.appid}/header.jpg`
+    : g.art ? g.art + "?h=270&w=480&resize=1" : "";
+  if (!src || missing.has(src)) return el("div", {className: "art"});
+  return el("img", {className: "art", loading: "lazy", alt: "", draggable: false, src,
+    onerror: e => { missing.add(src); e.target.replaceWith(el("div", {className: "art"})); }});
+}
+
+// `now` null = the length is unknown, so the bar only moves.
+export function progress(label, now, text, thin) {
+  const fill = el("i", now == null ? {} : {style: `width:${now}%`});
+  const track = el("i", {className: now == null ? "moving" : "", role: "progressbar", "aria-label": label}, fill);
+  if (now != null) track.setAttribute("aria-valuenow", Math.floor(now));
+  return el("div", {className: thin ? "dl" : "dl full"}, track, text && el("span", {}, text));
+}
+
+export function download(key, thin) {
+  const d = S.downloads[key], p = Math.min(100, d.percent || 0);
+  return progress(T.loading, p, !thin && (d.stopped ? T.dlStopped(Math.floor(p)) : !d.total || !d.done ? T.dlPreparing
+    : [`${Math.floor(p)}%`, T.dlOf(gb(d.done), gb(d.total)), d.speed && T.dlSpeed(Math.round(d.speed / 1e6)), d.eta && T.dlLeft(time(d.eta))].filter(Boolean).join(", ")), thin);
+}

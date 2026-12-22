@@ -1,7 +1,6 @@
-"use strict";
 // Every user-facing sentence, in both languages. Python sends codes; the same keys must exist in uk and en.
-const BACKENDS = {dxvk: "DXVK", dxmt: "DXMT", d3dMetal: "D3DMetal", wined3d: "WineD3D"};
-const I18N = {
+export const BACKENDS = {dxvk: "DXVK", dxmt: "DXMT", d3dMetal: "D3DMetal", wined3d: "WineD3D"};
+export const I18N = {
   en: {
     locale: "en-GB", name: "English",
     views: {installed: "Installed", favorite: "Favourites", all: "All games", native: "Mac native"},
@@ -17,6 +16,9 @@ const I18N = {
     score: n => `Score ${n} out of 100`, noScore: "No score yet",
     basis: {players: n => `Mac owner reports: ${n}`, wikis: n => `compatibility databases: ${n}`, sessions: n => `your sessions: ${n}`, feedback: () => "your feedback"},
     played: t => `${t} played`, lastPlayed: t => `Last played: ${t}`, details: "Details", count: n => n === 1 ? "1 game" : `${n} games`,
+    uninstall: "Uninstall", cancel: "Cancel", removing: "removing", uninstallAsk: n => `Uninstall ${n}?`, uninstalled: n => `${n} is removed.`, uninstallSteam: "Confirm once more in the Steam window.",
+    uninstallNote: (n, steam) => (n === "0" ? "" : `This frees ${n} GB. `) + (steam ? "Saves in Steam Cloud stay. Saves without a cloud copy may be lost." : "Saves in the Epic cloud stay. Saves without a cloud copy may be lost."),
+    sideToggle: "Show or hide the side menu",
     play: "Play", stillLoading: "Still downloading", install: "Install", installMac: "Install on Mac", close: "Close",
     starting: n => `Starting ${n}`,
     steamInstall: "Opening Steam, confirm the installation there.", branchInstall: "Adding the game to Steam's download queue.", epicInstall: "Epic is downloading the game in the background.",
@@ -103,7 +105,7 @@ const I18N = {
     steamSignIn: "Sign in to Steam", steamOk: "Signed in to Steam", steamOpening: "Steam is opening. The first time it updates itself for a few minutes.", epicSignIn: "Sign in to Epic",
     mic: "Microphone", micState: {allowed: "Allowed. Games can use it for voice chat.", denied: "Off. Games run without it.", ask: "macOS has no answer yet."}, micChange: "Change in macOS settings",
     support: "Support the project", supportNote: "Mc'Games is free. If it helped you, you can thank the author.", repository: "GitHub page", copy: "Copy", copied: "Copied.",
-    error: {windows_running: "Close Windows Steam and games first.", setup_missing: "Install the components first.", kill_failed: "Some programs did not close. Restart the Mac if it stays stuck.", rockstar_failed: "The Rockstar launcher failed to load twice. Check the internet connection and press Play again.", component_missing: "Install the required component in the game menu first.", not_installed: "The game isn't installed yet.", steam_did_not_start: "Steam didn't respond. Try again.", game_is_running: "Close the game first.", other_game: "Another game is open or starting. Close it first.",
+    error: {uninstall_incomplete: "Some files were not deleted. Open the folder in Finder and check it.", windows_running: "Close Windows Steam and games first.", setup_missing: "Install the components first.", kill_failed: "Some programs did not close. Restart the Mac if it stays stuck.", rockstar_failed: "The Rockstar launcher failed to load twice. Check the internet connection and press Play again.", component_missing: "Install the required component in the game menu first.", not_installed: "The game isn't installed yet.", steam_did_not_start: "Steam didn't respond. Try again.", game_is_running: "Close the game first.", other_game: "Another game is open or starting. Close it first.",
       epic_sign_in: "Sign in to Epic in settings first.", bad_code: "That doesn't look like the code. It has 32 characters, from the authorizationCode field.",
       epic_busy: "Epic is already downloading a game. Wait until it finishes.", language_loading: "Steam is downloading the game language. Start when it finishes.",
       bad_settings: "That value isn't supported.", failed: "That didn't work. Details are in launcher/data/events.jsonl."},
@@ -123,6 +125,9 @@ const I18N = {
     score: n => `Оцінка ${n} зі 100`, noScore: "Оцінки ще немає",
     basis: {players: n => `відгуки власників Mac: ${n}`, wikis: n => `бази сумісності: ${n}`, sessions: n => `твої запуски: ${n}`, feedback: () => "твій відгук"},
     played: t => `награно ${t}`, lastPlayed: t => `Востаннє: ${t}`, details: "Докладніше", count: n => `Ігор: ${n}`,
+    uninstall: "Видалити", cancel: "Скасувати", removing: "видаляється", uninstallAsk: n => `Видалити ${n}?`, uninstalled: n => `${n} видалено.`, uninstallSteam: "Підтвердь ще раз у вікні Steam.",
+    uninstallNote: (n, steam) => (n === "0" ? "" : `Звільниться ${n} ГБ. `) + (steam ? "Збереження в Steam Cloud залишаться. Ті, яких немає в хмарі, можуть зникнути." : "Збереження в хмарі Epic залишаться. Ті, яких немає в хмарі, можуть зникнути."),
+    sideToggle: "Показати або сховати бічне меню",
     play: "Грати", stillLoading: "Ще завантажується", install: "Встановити", installMac: "Встановити на Mac", close: "Закрити",
     starting: n => `Запускаю: ${n}`,
     steamInstall: "Відкриваю Steam, підтвердь встановлення там.", branchInstall: "Додаю гру в чергу завантажень Steam.", epicInstall: "Epic завантажує гру у фоні.",
@@ -209,7 +214,7 @@ const I18N = {
     steamSignIn: "Увійти в Steam", steamOk: "Вхід у Steam виконано", steamOpening: "Steam відкривається. Першого разу він кілька хвилин оновлюється.", epicSignIn: "Увійти в Epic",
     mic: "Мікрофон", micState: {allowed: "Дозволено. Ігри можуть використовувати його для голосового чату.", denied: "Вимкнено. Ігри працюють без нього.", ask: "macOS ще не має відповіді."}, micChange: "Змінити в налаштуваннях macOS",
     support: "Підтримати проєкт", supportNote: "Mc'Games безкоштовний. Якщо він допоміг, можна подякувати автору.", repository: "Сторінка на GitHub", copy: "Копіювати", copied: "Скопійовано.",
-    error: {windows_running: "Спершу закрий Windows Steam та ігри.", setup_missing: "Спершу встанови компоненти.", kill_failed: "Деякі програми не закрилися. Якщо не допоможе, перезавантаж Mac.", rockstar_failed: "Лаунчер Rockstar двічі не завантажився. Перевір інтернет і натисни \"Грати\" ще раз.", component_missing: "Спершу встанови необхідний компонент у меню гри.", not_installed: "Гра ще не встановлена.", steam_did_not_start: "Steam не відповів. Спробуй ще раз.", game_is_running: "Спершу закрий гру.", other_game: "Уже відкрита або запускається інша гра. Спершу закрий її.",
+    error: {uninstall_incomplete: "Частину файлів не видалено. Відкрий теку у Finder і перевір.", windows_running: "Спершу закрий Windows Steam та ігри.", setup_missing: "Спершу встанови компоненти.", kill_failed: "Деякі програми не закрилися. Якщо не допоможе, перезавантаж Mac.", rockstar_failed: "Лаунчер Rockstar двічі не завантажився. Перевір інтернет і натисни \"Грати\" ще раз.", component_missing: "Спершу встанови необхідний компонент у меню гри.", not_installed: "Гра ще не встановлена.", steam_did_not_start: "Steam не відповів. Спробуй ще раз.", game_is_running: "Спершу закрий гру.", other_game: "Уже відкрита або запускається інша гра. Спершу закрий її.",
       epic_sign_in: "Спершу увійди в Epic у налаштуваннях.", bad_code: "Це не схоже на код. Потрібні 32 символи з поля authorizationCode.",
       epic_busy: "Epic уже завантажує іншу гру. Дочекайся завершення.", language_loading: "Steam завантажує мову гри. Запусти, коли завершить.",
       bad_settings: "Таке значення не підтримується.", failed: "Не вийшло. Подробиці записано в launcher/data/events.jsonl."},

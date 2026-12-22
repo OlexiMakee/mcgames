@@ -1,0 +1,30 @@
+"""Programs that must outlive the launcher window, and waiting for them."""
+import os
+import re
+import subprocess
+import time
+
+from .paths import CACHE
+
+MAX_LOG = 5_000_000
+
+
+def log_file(tag):
+    return CACHE / "run" / (re.sub(r"\W+", "-", tag) + ".log")
+
+
+def spawn(cmd, tag, **env):
+    """Run detached, output to a file. The file starts over once it is big, so logs never fill the disk."""
+    log = log_file(tag)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("wb" if log.exists() and log.stat().st_size > MAX_LOG else "ab") as f:
+        subprocess.Popen(cmd, stdout=f, stderr=f, stdin=subprocess.DEVNULL, start_new_session=True,
+                         env={**os.environ, **env})
+
+
+def wait_until(done, seconds=40, error="steam_did_not_start"):
+    for _ in range(seconds):
+        if done():
+            return
+        time.sleep(1)
+    raise RuntimeError(error)

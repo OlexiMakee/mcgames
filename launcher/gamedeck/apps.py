@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 
+from . import bottle
 from .net import fetch
 from .paths import CACHE, ROOT
 
@@ -17,8 +18,8 @@ APPS = {
 }
 
 
-def installed(bottle):
-    return {k: (bottle / a["exe"]).exists() for k, a in APPS.items()}
+def installed(prefix):
+    return {k: (prefix / a["exe"]).exists() for k, a in APPS.items()}
 
 
 # The Rockstar launcher fails to initialize with DXVK and D3DMetal.
@@ -27,16 +28,16 @@ ROCKSTAR = "drive_c/Program Files/Rockstar Games"
 ROCKSTAR_SHIM = ROOT / "native/bin/rockstar-helper.exe"
 
 
-def programs(name, bottle):
+def programs(name, prefix):
     """Everything that needs SETTINGS: the launcher is started by its installer, by itself and by its updater."""
-    return [installer(name)] + [bottle / ROCKSTAR / "Launcher" / n for n in ("Launcher.exe", "LauncherPatcher.exe")]
+    return [installer(name)] + [prefix / ROCKSTAR / "Launcher" / n for n in ("Launcher.exe", "LauncherPatcher.exe")]
 
 
-def fix_rockstar(bottle):
+def fix_rockstar(prefix):
     """Its pages are drawn from another process, which stays white here. The shim starts the original with
     --in-process-gpu. Called before every start, because a Rockstar update brings the original back.
     -> True when the shim is in place."""
-    exe = bottle / ROCKSTAR / "Social Club/SocialClubHelper.exe"
+    exe = prefix / ROCKSTAR / "Social Club/SocialClubHelper.exe"
     if not exe.exists():
         return False
     shim = ROCKSTAR_SHIM.read_bytes()
@@ -49,8 +50,15 @@ def fix_rockstar(bottle):
     return True
 
 
-def rockstar_fixed(bottle):
-    exe = bottle / ROCKSTAR / "Social Club/SocialClubHelper.exe"
+def prepare(name):
+    """What an extra launcher needs to work in Wine. -> True when nothing is left to do."""
+    for exe in programs(name, bottle.bottle_path()) if name in SETTINGS else []:
+        bottle.write_settings(exe, overrides=SETTINGS[name])
+    return fix_rockstar(bottle.bottle_path()) if name == "rockstar" else True
+
+
+def rockstar_fixed(prefix):
+    exe = prefix / ROCKSTAR / "Social Club/SocialClubHelper.exe"
     return exe.exists() and exe.read_bytes() == ROCKSTAR_SHIM.read_bytes()
 
 
@@ -60,9 +68,9 @@ def rockstar_programs(rows):
             and not r[3].lower().endswith("service.exe")]
 
 
-def rockstar_failed(bottle, since=0):
+def rockstar_failed(prefix, since=0):
     """True when the launcher's newest log, written after `since`, ends in an error: its pages did not load."""
-    logs = list(bottle.glob("drive_c/users/*/Documents/Rockstar Games/Launcher/launcher.log"))
+    logs = list(prefix.glob("drive_c/users/*/Documents/Rockstar Games/Launcher/launcher.log"))
     return any(p.stat().st_mtime >= since and "Setting error condition" in p.read_text("utf-8", "replace") for p in logs)
 
 

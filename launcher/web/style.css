@@ -18,9 +18,9 @@
 html[lang=en] body{font-family:var(--name)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;height:100vh;display:grid;grid-template:1fr auto/240px 1fr auto;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,system-ui,sans-serif}
+body{--l:0px;--r:0px;margin:0;height:100vh;overflow:hidden;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 14px;transition:border-color .15s,background .15s}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 14px;transition:border-color .15s,background .15s}
 button:hover{border-color:var(--soft)}
 button:disabled{opacity:.5;cursor:default}
 button.main{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
@@ -39,9 +39,9 @@ button.main:hover:enabled{opacity:.88}
 #side .foot p{margin:10px 10px 0}
 #machine{margin:8px 10px 0}#machine dt{margin-top:8px;font-weight:600;color:var(--text)}#machine dd{margin:0;overflow-wrap:anywhere}
 #machine .meter{margin-top:5px}.meter>i{display:block;height:6px;border-radius:3px;overflow:hidden;background:var(--line)}.meter>i>i{display:block;height:100%;background:var(--accent)}.meter.low>i>i{background:var(--bad)}
-main{overflow:auto;padding:0 20px 24px;min-width:0}
+main{grid-area:1/1;overflow:auto;padding:0 20px 24px;min-width:0;margin:0 var(--r) 0 var(--l)}
 header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--bg);padding:16px 0 12px}
-header input{flex:1;min-width:190px;max-width:420px}
+header input{flex:0 1 300px;min-width:190px}
 input,select{max-width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 10px}
 #count{color:var(--soft)}
 #ask{border:1px solid var(--accent);background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:14px}
@@ -61,11 +61,11 @@ button.plain{border-color:transparent;background:none;color:var(--soft)}
 .card.on{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
 .live{color:var(--good);font-weight:600}
 .empty{grid-column:1/-1;color:var(--soft);padding:40px 0;max-width:52ch}
-#panel{width:372px;border-left:1px solid var(--line);overflow:auto;padding:16px 18px 28px}
+#panel{grid-area:1/1;justify-self:end;width:372px;border-left:1px solid var(--line);overflow:auto;padding:16px 18px 28px}
 #panel .art{border-radius:10px;margin-bottom:12px}
 #panel h2{margin:0 0 2px;font-size:19px;line-height:1.25;text-wrap:balance}
 #panel h3{margin:20px 0 6px;font-size:13px}
-#panel p{margin:6px 0}
+#panel p{margin:6px 0}#panel li,#panel p{overflow-wrap:anywhere}
 #panel .row{display:flex;align-items:center;gap:8px;margin:14px 0;flex-wrap:wrap}
 #panel ul,#panel ol{margin:0;padding-left:18px}
 #panel li{margin:4px 0}
@@ -75,7 +75,7 @@ button.plain{border-color:transparent;background:none;color:var(--soft)}
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 td,th{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);font-weight:400}
 th{color:var(--soft)}
-#run{grid-column:1/-1;border-top:1px solid var(--line);background:var(--card);padding:10px 20px;display:flex;gap:22px;align-items:center}
+#run{position:relative;z-index:3;border-top:1px solid var(--line);background:var(--card);padding:10px 20px;display:flex;gap:22px;align-items:center}
 #run b{font-size:15px}
 #run span{font-variant-numeric:tabular-nums}
 #run .gap{flex:1}
@@ -84,7 +84,6 @@ th{color:var(--soft)}
 .form label{display:flex;gap:10px;align-items:center;margin:8px 0}
 .form .sub{margin-left:26px}
 .form .row{display:flex;gap:8px;margin:10px 0}
-@media(max-width:900px){#panel{position:fixed;inset:0 0 0 auto;background:var(--bg);z-index:2;box-shadow:0 0 40px #0006}}
 .card div.dl{padding:0}.dl>i{display:block;height:4px;background:var(--line)}.dl>i>i{display:block;height:100%;background:var(--accent);transition:width .5s}
 .dl.full{margin:14px 0}.dl.full>i{height:8px;border-radius:4px;overflow:hidden;margin-bottom:6px}
 .dl>i.moving>i{width:30%;animation:move 1.4s ease-in-out infinite alternate}@keyframes move{to{transform:translateX(233%)}}
@@ -94,10 +93,10 @@ th{color:var(--soft)}
 
 .icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #brand{margin:0 -12px 12px;padding:22px 22px 20px;border-bottom:1px solid var(--line);font:700 24px/1 var(--name)}
-#title{padding:22px 0 0}#title h1{margin:0;font-size:24px;line-height:1.2}#title p{margin:3px 0 0;color:var(--soft)}
+#title{display:flex;align-items:flex-start;gap:8px;padding:22px 0 0}#title button{padding:5px;margin-left:-6px;line-height:0}#title h1{margin:0;font-size:24px;line-height:1.2}#title p{margin:3px 0 0;color:var(--soft)}
 header{padding:14px 0}
 #hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:0 0 18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-#hero .art{width:200px;border-radius:8px}
+#hero .cover{width:200px}#hero .art{border-radius:8px}
 #hero .text{flex:1;min-width:180px}
 #hero h2{margin:0;font:700 19px/1.25 var(--name);text-wrap:balance}
 #hero p{margin:3px 0 0;color:var(--soft)}
@@ -115,3 +114,31 @@ header{padding:14px 0}
 .parts{list-style:none;padding:0;margin:8px 0}.parts li{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid var(--line)}.parts .bad{max-width:55%;text-align:right;overflow-wrap:anywhere}
 .guide{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:4px 18px 14px;margin-bottom:14px}.guide .row{flex-wrap:wrap}
 .wallet{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.wallet code{overflow-wrap:anywhere;user-select:all}
+
+/* A program, not a web page: text is not selected by accident, nothing bounces, the arrow stays an arrow. */
+html{overscroll-behavior:none}
+body{cursor:default;-webkit-user-select:none;user-select:none}
+main,#side,#panel{overscroll-behavior:contain}
+input,code,[lang=en].soft{-webkit-user-select:text;user-select:text}
+img,a{-webkit-user-drag:none}
+
+/* Both menus lie over the middle and slide; motion.js moves the cards. While they move, the middle keeps the full width
+   and gets the same room from padding, so cards are not cut off at the menu's future edge. */
+#side{grid-area:1/1;justify-self:start;width:240px}
+#side,#panel{z-index:2;visibility:hidden}
+.ready #side,.ready #panel{transition:transform .26s cubic-bezier(.25,.8,.25,1),visibility .26s}
+#side{transform:translateX(-100%)}#panel{transform:translateX(100%)}
+.side-open{--l:240px}.panel-open{--r:372px}
+.side-open #side,.panel-open #panel{transform:none;visibility:visible}
+.moving main{margin:0;padding-left:calc(20px + var(--l));padding-right:calc(20px + var(--r));overflow-x:hidden}
+.card,#hero{transform-origin:0 0}.moving .card{will-change:transform}
+.moving header{z-index:0;background:none}
+@media(prefers-reduced-motion:reduce){.ready #side,.ready #panel{transition:none}}
+
+button.danger{color:var(--bad)}button.danger:hover:enabled{border-color:var(--bad)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);padding:0;width:400px;box-shadow:0 20px 60px #0008;animation:rise .18s ease-out}
+dialog>div{padding:20px 22px}dialog h2{margin:0;font:700 18px/1.3 var(--name)}dialog p{margin:8px 0 18px;color:var(--soft)}dialog .row{display:flex;justify-content:flex-end;gap:8px}
+dialog .danger{background:#b91c1c;border-color:#b91c1c;color:#fff;font-weight:600}
+dialog::backdrop{background:#0007;animation:dim .18s}
+@keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}}@keyframes dim{from{opacity:0}}
+@media(max-width:1240px){.side-open.panel-open header input{flex-basis:100%;max-width:none}.side-open.panel-open header select{flex:1 1 80px;min-width:0}}

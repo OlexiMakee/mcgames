@@ -1,0 +1,63 @@
+"""The Windows Steam client in the bottle: is it up, start, stop, hand it a command."""
+import time
+
+from . import bottle, hud, steam
+from .monitor import processes
+from .paths import STEAM_IN_BOTTLE, WHISKY_CMD
+from .proc import spawn
+from .store import config
+
+
+def folder():
+    return bottle.bottle_path() / STEAM_IN_BOTTLE
+
+
+def exe():
+    return folder() / "steam.exe"
+
+
+def running(rows=None):
+    return any(r[3].lower().endswith("\\steam.exe") for r in (processes() if rows is None else rows))
+
+
+def signed_in():
+    """Someone has signed in to this Steam."""
+    return (folder() / "config/loginusers.vdf").exists()
+
+
+def tell(*args):
+    """Hand arguments to the client: a second steam.exe passes them on to the running one."""
+    spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe()), "--", *args], "steam")
+
+
+def start():
+    """Start it with the hidden HUD; games inherit it. False when it was already up."""
+    if running():
+        return False
+    bottle.ensure_registered()
+    bottle.write_settings(exe(), environment=hud.ENVIRONMENT)
+    log = folder() / "logs/console_log.txt"
+    size = log.stat().st_size if log.exists() else 0
+    tell("-silent")
+    for _ in range(90):
+        time.sleep(1)
+        if steam.is_ready(log, size):
+            # Its window helper loads the bottle's DLLs last; the game's may replace them only after that.
+            time.sleep(3)
+            return True
+    raise RuntimeError("steam_did_not_start")
+
+
+def stop():
+    """Ask it to close. The caller makes sure that no game is running."""
+    if running():
+        tell("-shutdown")
+
+
+def open_window():
+    """Its own window, for signing in. Steam updates itself first, so nothing here waits for it."""
+    if not exe().exists():
+        raise RuntimeError("setup_missing")
+    bottle.ensure_registered()
+    bottle.write_settings(exe(), environment=hud.ENVIRONMENT)
+    tell("steam://open/main")

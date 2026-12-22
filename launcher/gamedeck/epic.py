@@ -1,10 +1,12 @@
 """Epic library: Epic launcher cache offline, legendary once the user signs in."""
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
 
 from .paths import EPIC_CACHE, EPIC_IN_BOTTLE, EPIC_MAC, LEGENDARY, ROOT
+from .store import event
 
 NOT_GAMES = re.compile(
     r"\b(DLC|Soundtrack|Artbook|Season Pass|Skin Pack|Starter Pack|Redistributable|Unreal Engine)\b", re.I)
@@ -74,12 +76,37 @@ def online_library():
     return out
 
 
+CONFIG = Path(os.environ.get("LEGENDARY_CONFIG_PATH") or Path.home() / ".config/legendary")
+_installed = {"stamp": None, "games": {}}
+
+
+def has_account():
+    # The signed-in flag lives in one file; asking legendary on every poll would start a process.
+    return (CONFIG / "user.json").exists()
+
+
 def installed():
-    if not LEGENDARY.exists():
+    """Read from legendary's own list. It is asked for every second, and starting legendary takes a fifth of one."""
+    path = CONFIG / "installed.json"
+    try:
+        stamp = path.stat().st_mtime_ns
+        if stamp != _installed["stamp"]:
+            games = {k: {"ready": True, "dir": g["install_path"], "size": g["install_size"], "platform": g["platform"],
+                         "exe": g["executable"]} for k, g in _load(path).items() if not g.get("is_dlc")}
+            _installed.update(stamp=stamp, games=games)
+    except FileNotFoundError:
         return {}
-    return {g["app_name"]: {"ready": True, "dir": g["install_path"], "size": g["install_size"],
-                            "platform": g["platform"], "exe": g["executable"]}
-            for g in json.loads(legendary("list-installed", "--json"))}
+    except (ValueError, KeyError):
+        pass  # legendary is writing the file right now; the last good list stays.
+    return dict(_installed["games"])
+
+
+def uninstall(app):
+    """legendary drops the game from its list even when files could not be deleted, and only its log says so."""
+    r = subprocess.run([str(LEGENDARY), "-y", "uninstall", app], capture_output=True, text=True, timeout=900)
+    if r.returncode or "manually" in r.stderr or app in installed():
+        event("error", action="uninstall", app=app, error=r.stderr.strip()[-300:])
+        raise RuntimeError("uninstall_incomplete")
 
 
 def login(code):
@@ -123,7 +150,7 @@ def progress(log):
 
 
 def interrupted(app):
-    return (Path.home() / ".config/legendary/tmp" / (app + ".resume")).exists()
+    return (CONFIG / "tmp" / (app + ".resume")).exists()
 
 
 def launch_command(app, mac):

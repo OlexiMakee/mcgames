@@ -312,45 +312,48 @@ def test_missing_monitor_falls_back_to_main():
     assert displays.choose([], "tv") is None
 
 
+def player(monkeypatch, games):
+    from gamedeck import play, running
+    run = running.Running()
+    monkeypatch.setattr(run, "games", games)
+    return play.Player(run, None, None, {}), run
+
+
 def test_second_game_is_refused(monkeypatch):
-    from gamedeck import service
-    svc = service.Service(watch=False)
-    started = []
-    monkeypatch.setattr(svc, "start_game", started.append)
-    monkeypatch.setattr(service, "find_games", lambda rows, inst: {})
-    svc.launch("a")
+    now, started = {}, []
+    p, run = player(monkeypatch, lambda: now)
+    monkeypatch.setattr(p, "start", started.append)
+    p.launch("a")
     with pytest.raises(RuntimeError, match="other_game"):
-        svc.launch("b")
-    svc.starting = None
-    monkeypatch.setattr(service, "find_games", lambda rows, inst: {"a": (1, 0, 0, "")})
+        p.launch("b")
+    run.starting = None
+    now["a"] = (1, 0, 0, "")
     with pytest.raises(RuntimeError, match="other_game"):
-        svc.launch("b")
+        p.launch("b")
     assert started == ["a"]
 
 
 def test_replacing_closes_the_running_game_first(monkeypatch):
-    from gamedeck import service
-    svc, log, running = service.Service(watch=False), [], {"a": (1, 0, 0, "")}
-    monkeypatch.setattr(svc, "start_game", lambda key: log.append("start " + key))
-    monkeypatch.setattr(svc, "stop_game", lambda key: (log.append("stop " + key), running.clear()))
-    monkeypatch.setattr(service, "find_games", lambda rows, inst: dict(running))
-    monkeypatch.setattr(service.library, "installed", lambda: {"b": {"ready": False}})
+    from gamedeck import library
+    log, now = [], {"a": (1, 0, 0, "")}
+    p, run = player(monkeypatch, lambda: dict(now))
+    monkeypatch.setattr(p, "start", lambda key: log.append("start " + key))
+    monkeypatch.setattr(run, "stop", lambda key: (log.append("stop " + key), now.clear()))
+    monkeypatch.setattr(library, "installed", lambda: {"b": {"ready": False}})
     with pytest.raises(RuntimeError, match="other_game"):
-        svc.launch("b", replace=True)  # A game that can't start must not close the open one.
+        p.launch("b", replace=True)  # A game that can't start must not close the open one.
     assert log == []
-    monkeypatch.setattr(service.library, "installed", lambda: {"b": {"ready": True}})
-    svc.launch("b", replace=True)
+    monkeypatch.setattr(library, "installed", lambda: {"b": {"ready": True}})
+    p.launch("b", replace=True)
     assert log == ["stop a", "start b"]
 
 
 def test_failed_start_does_not_block_the_next_one(monkeypatch):
-    from gamedeck import service
-    svc = service.Service(watch=False)
-    monkeypatch.setattr(service, "find_games", lambda rows, inst: {})
-    monkeypatch.setattr(svc, "start_game", lambda key: 1 / 0)
+    p, _ = player(monkeypatch, dict)
+    monkeypatch.setattr(p, "start", lambda key: 1 / 0)
     for _ in range(2):
         with pytest.raises(ZeroDivisionError):
-            svc.launch("a")
+            p.launch("a")
 
 
 def test_resolution_follows_the_monitor(tmp_path):
@@ -477,17 +480,13 @@ def test_client_language(tmp_path):
 
 
 def test_overlay_choice_of_a_game_beats_the_common_one(tmp_path, monkeypatch):
-    from gamedeck import service
-    users, common = {}, {"overlay": True}
-    s = service.Service.__new__(service.Service)
-    monkeypatch.setattr(service, "read_json", lambda p, d=None: users)
-    monkeypatch.setattr(service, "config", lambda: common)
-    monkeypatch.setattr(service.library, "load", lambda: {"games": {"a": {}, "b": {}}})
-    s.save_user = lambda key, **c: users.setdefault(key, {}).update(c)
-    s.set_overlay("a", False)
-    assert (s.overlay_on("a"), s.overlay_on("b"), s.overlay_on()) == (False, True, True)
-    s.set_overlay("a", True)
-    assert users["a"]["overlay"] is None
+    from gamedeck import choices
+    monkeypatch.setattr(choices, "FILE", tmp_path / "u.json")
+    monkeypatch.setattr(choices, "config", lambda: {"overlay": True})
+    choices.set_overlay("a", False)
+    assert (choices.overlay_on("a"), choices.overlay_on("b"), choices.overlay_on()) == (False, True, True)
+    choices.set_overlay("a", True)
+    assert choices.of("a")["overlay"] is None
 
 
 def test_epic_download_progress(tmp_path):
@@ -517,21 +516,23 @@ def test_open_installer_is_found():
 
 
 def test_failed_component_can_be_tried_again(monkeypatch):
-    from gamedeck import service
-    svc, calls = service.Service(watch=False), []
+    from types import SimpleNamespace
+    from gamedeck import installs
+    calls = []
+
     def fail(name, progress):
         calls.append(name)
         raise OSError("offline")
-    monkeypatch.setattr(service.library, "load", lambda: {"games": {"k": {}}})
-    monkeypatch.setattr(svc, "profile_for", lambda *a: {"todo": ["app:rockstar"]})
-    monkeypatch.setattr(service, "event", lambda *a, **k: None)
-    monkeypatch.setattr(service, "processes", lambda: [])
-    monkeypatch.setattr(service.apps, "installed", lambda b: {"rockstar": False})
-    monkeypatch.setattr(service.apps, "download", fail)
-    monkeypatch.setattr(service.threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda self: target()})())
+    parts = installs.Components(SimpleNamespace(profile=lambda *a: {"todo": ["app:rockstar"]}))
+    monkeypatch.setattr(installs.library, "load", lambda: {"games": {"k": {}}})
+    monkeypatch.setattr(installs, "event", lambda *a, **k: None)
+    monkeypatch.setattr(installs, "processes", lambda: [])
+    monkeypatch.setattr(installs.apps, "installed", lambda b: {"rockstar": False})
+    monkeypatch.setattr(installs.apps, "download", fail)
+    monkeypatch.setattr(installs.threading, "Thread", lambda target, args, daemon: SimpleNamespace(start=lambda: target(*args)))
     for n in (1, 2):
-        svc.install_components("k")
-        assert svc.component["stage"] == "failed" and calls == ["rockstar"] * n
+        parts.install("k")
+        assert parts.job["stage"] == "failed" and calls == ["rockstar"] * n
 
 
 def test_rockstar_shim_keeps_the_original_and_survives_updates(tmp_path):
@@ -668,35 +669,34 @@ def test_app_explains_the_microphone():
     assert "NSMicrophoneUsageDescription" in (ROOT / "native/build.sh").read_text()
 
 
-def test_dragged_window_becomes_the_choice(tmp_path, monkeypatch):
-    from gamedeck import displays, graphics, service
+def test_dragged_window_becomes_the_choice(monkeypatch):
+    from gamedeck import displays, graphics, play
     saved, monitors = {}, [{"id": "mac", "main": True}, {"id": "tv", "main": False}]
-    svc = service.Service.__new__(service.Service)
-    svc.save_user = lambda key, **c: saved.update(c)
+    p, _ = player(monkeypatch, dict)
+    monkeypatch.setattr(play.choices, "save", lambda key, **c: saved.update(c))
+    monkeypatch.setattr(play.choices, "of", lambda key: {"display": "tv"})
     monkeypatch.setattr(displays, "connected", lambda max_age=5: monitors)
     monkeypatch.setattr(graphics, "picks_monitor", lambda key: True)
-    monkeypatch.setattr(service, "event", lambda *a, **k: None)
-    monkeypatch.setattr(service, "read_json", lambda p, d: {"g": {"display": "tv"}})
-    svc.window_moved("g", "mac")
+    monkeypatch.setattr(play, "event", lambda *a, **k: None)
+    p.window_moved("g", "mac")
     assert saved == {"display": "mac"}
     saved.clear()
     monitors.pop()  # The cable was pulled out: the TV stays chosen.
-    svc.window_moved("g", "mac")
+    p.window_moved("g", "mac")
     assert saved == {}
 
 
 def test_failed_rockstar_start_is_cleaned_and_repeated_once(tmp_path, monkeypatch):
-    from gamedeck import apps, service
-    svc = service.Service.__new__(service.Service)
-    svc.starting, svc.start_error, done = {"key": "g", "at": 0}, None, []
-    svc.running_games = lambda: {}
-    svc.close_rockstar = lambda: done.append("clean")
-    monkeypatch.setattr(service, "event", lambda *a, **k: None)
-    monkeypatch.setattr(service.bottle, "bottle_path", lambda: tmp_path)
+    from gamedeck import apps, play
+    p, run = player(monkeypatch, dict)
+    run.starting, done = {"key": "g", "at": 0}, []
+    p.close_rockstar = lambda: done.append("clean")
+    monkeypatch.setattr(play, "event", lambda *a, **k: None)
+    monkeypatch.setattr(play.bottle, "bottle_path", lambda: tmp_path)
     monkeypatch.setattr(apps, "rockstar_failed", lambda b, since=0: True)
-    svc.watch_rockstar("g", lambda: done.append("start"), pause=0)
+    p.watch_rockstar("g", lambda: done.append("start"), pause=0)
     assert done == ["clean", "start", "clean"]
-    assert svc.starting is None and svc.start_error == {"key": "g", "code": "rockstar_failed"}
+    assert run.starting is None and run.start_error == {"key": "g", "code": "rockstar_failed"}
 
 
 def test_rockstar_error_and_programs(tmp_path):
@@ -715,60 +715,59 @@ def test_rockstar_error_and_programs(tmp_path):
 
 def test_kill_all_finds_only_what_came_from_here(monkeypatch):
     from types import SimpleNamespace
-    from gamedeck import epic, service
-    svc = service.Service.__new__(service.Service)
-    svc.running_games = lambda rows=None: {"steam:1": (7, "x")}
-    lines = ["11 %s launch 1 --bottle Steam" % service.WHISKY_CMD, "12 /x/Python.app/Contents/MacOS/Python %s -y install abc" % epic.LEGENDARY,
-             "13 vim %s x" % epic.LEGENDARY, "14 grep %s x" % service.WHISKY_CMD]
-    monkeypatch.setattr(service.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines)))
+    from gamedeck import epic, running
+    run = running.Running()
+    run.games = lambda rows=None: {"steam:1": (7, "x")}
+    lines = ["11 %s launch 1 --bottle Steam" % running.WHISKY_CMD, "12 /x/Python.app/Contents/MacOS/Python %s -y install abc" % epic.LEGENDARY,
+             "13 vim %s x" % epic.LEGENDARY, "14 grep %s x" % running.WHISKY_CMD]
+    monkeypatch.setattr(running.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines)))
     rows = [(1, 0, 0, "C:\\windows\\explorer.exe"), (2, 0, 0, "/Applications/Safari.app/Safari")]
-    assert set(svc.launched(rows)) == {1, 7, 11, 12}
+    assert set(run.launched(rows)) == {1, 7, 11, 12}
 
 
 def test_kill_all_forces_what_stays_open(monkeypatch):
-    from gamedeck import service
-    svc = service.Service.__new__(service.Service)
-    svc.monitor, svc.starting, svc.start_error, alive, killed = None, {"key": "g"}, None, {5: "a", 6: "b"}, []
-    svc.launched = lambda rows=None: dict(alive)
-    monkeypatch.setattr(service, "event", lambda *a, **k: None)
-    monkeypatch.setattr(service.time, "sleep", lambda s: None)
-    monkeypatch.setattr(service.bottle, "kill", lambda: alive.pop(5))
-    monkeypatch.setattr(service.os, "kill", lambda p, sig: (killed.append(p), alive.pop(p)))
-    assert svc.kill_all() == 2 and killed == [6] and svc.starting is None
+    from gamedeck import running
+    run, alive, killed = running.Running(), {5: "a", 6: "b"}, []
+    run.starting = {"key": "g"}
+    run.launched = lambda rows=None: dict(alive)
+    monkeypatch.setattr(running, "event", lambda *a, **k: None)
+    monkeypatch.setattr(running.time, "sleep", lambda s: None)
+    monkeypatch.setattr(running.bottle, "kill", lambda: alive.pop(5))
+    monkeypatch.setattr(running.os, "kill", lambda p, sig: (killed.append(p), alive.pop(p)))
+    assert run.kill_all() == 2 and killed == [6] and run.starting is None
 
 
 def test_window_helper_starts_on_the_chosen_monitor(tmp_path, monkeypatch):
-    from gamedeck import displays, graphics, service
+    from gamedeck import displays, graphics, play
     exe = tmp_path / "window-follow.exe"
     exe.touch()
-    svc = service.Service.__new__(service.Service)
+    p, _ = player(monkeypatch, dict)
     calls, killed = [], []
-    svc.spawn = lambda cmd, tag, **env: calls.append(cmd[-3:])
-    monkeypatch.setattr(service, "FOLLOW", exe)
-    monkeypatch.setattr(service, "processes", lambda: [(9, 0, 0, "Z:\\x\\window-follow.exe"), (8, 0, 0, "C:\\GTA5.exe")])
-    monkeypatch.setattr(service.os, "kill", lambda pid, sig: killed.append(pid))
+    monkeypatch.setattr(play, "spawn", lambda cmd, tag, **env: calls.append(cmd[-3:]))
+    monkeypatch.setattr(play, "FOLLOW", exe)
+    monkeypatch.setattr(play, "processes", lambda: [(9, 0, 0, "Z:\\x\\window-follow.exe"), (8, 0, 0, "C:\\GTA5.exe")])
+    monkeypatch.setattr(play.os, "kill", lambda pid, sig: killed.append(pid))
     monkeypatch.setattr(graphics, "followed", lambda key: "grcWindow" if key == "gta" else None)
-    monkeypatch.setattr(service, "read_json", lambda p, d: {"gta": {"display": "tv"}})
+    monkeypatch.setattr(play.choices, "of", lambda key: {"display": "tv"} if key == "gta" else {})
     monkeypatch.setattr(displays, "connected", lambda max_age=5: [
         {"id": "mac", "main": True, "x": 0, "y": 0, "width": 1800, "height": 1169},
         {"id": "tv", "main": False, "x": -1920, "y": 89, "width": 1920, "height": 1080}])
-    svc.follow_window("other")
+    p.follow_window("other")
     assert calls == []
-    svc.follow_window("gta")
+    p.follow_window("gta")
     assert calls == [["grcWindow", "-960", "629"]] and killed == [9]
 
 
 def test_same_as_macos_remembers_the_last_light_and_dark_theme(tmp_path, monkeypatch):
     from gamedeck import service, store
     monkeypatch.setattr(store, "DATA", tmp_path)
-    svc = service.Service.__new__(service.Service)
     for name in ("light-warm", "black", "auto"):
-        svc.set_config(theme=name)
+        service.change_config(theme=name)
     c = store.config()
     assert (c["theme"], c["theme_light"], c["theme_dark"]) == ("auto", "light-warm", "black")
-    for bad in ({"theme": "pink"}, {"theme_dark": "light"}):
+    for bad in ({"theme": "pink"}, {"theme_dark": "light"}, {"sidebar": "x"}):
         with pytest.raises(ValueError):
-            svc.set_config(**bad)
+            service.change_config(**bad)
 
 
 def test_swap_arrow_only_while_swap_grows():
@@ -801,7 +800,7 @@ def test_support_page_takes_only_web_links(tmp_path, monkeypatch):
     from gamedeck import service
     monkeypatch.setattr(service, "RECIPES", tmp_path)
     (tmp_path / "support.json").write_text('{"links": [{"name": "a", "url": "javascript:1"}, {"name": "b", "url": "https://x"}], "wallets": [{"name": "c"}]}')
-    got = service.Service.__new__(service.Service).support()
+    got = service.support()
     assert [x["name"] for x in got["links"]] == ["b"] and got["wallets"] == []
 
 
@@ -812,3 +811,79 @@ def test_a_changed_download_is_not_kept(tmp_path):
     with pytest.raises(OSError):
         fetch(src.as_uri(), tmp_path / "out/a.bin", sha256="0" * 64)
     assert list((tmp_path / "out").iterdir()) == []
+
+
+@pytest.fixture
+def epic_home(tmp_path, monkeypatch):
+    """legendary's own list with one game, away from the real one."""
+    from gamedeck import epic
+    monkeypatch.setattr(epic, "CONFIG", tmp_path)
+    monkeypatch.setattr(epic, "event", lambda *a, **k: None)
+    monkeypatch.setitem(epic._installed, "stamp", None)
+    row = {"install_path": "/g/A", "install_size": 5, "platform": "Windows", "executable": "a.exe"}
+    (tmp_path / "installed.json").write_text(json.dumps({"A": row, "D": {**row, "is_dlc": True}}))
+    return tmp_path
+
+
+def test_epic_list_survives_a_half_written_file(epic_home):
+    from gamedeck import epic
+    assert set(epic.installed()) == {"A"} and epic.installed()["A"]["size"] == 5
+    (epic_home / "installed.json").write_text('{"A": {"inst')
+    assert set(epic.installed()) == {"A"}
+
+
+def test_uninstall_that_leaves_files_is_reported(epic_home, monkeypatch):
+    from types import SimpleNamespace
+    from gamedeck import epic
+
+    def fake(cmd, **k):
+        (epic_home / "installed.json").write_text("{}")
+        return SimpleNamespace(returncode=0, stderr=said)
+    monkeypatch.setattr(epic.subprocess, "run", fake)
+    said = "Game has been uninstalled."
+    epic.uninstall("A")
+    said = "Deleting failed, please remove /g/A manually."
+    with pytest.raises(RuntimeError, match="uninstall_incomplete"):
+        epic.uninstall("A")
+
+
+def test_a_running_game_is_not_removed(monkeypatch):
+    from types import SimpleNamespace
+    from gamedeck import installs
+    removed, now = [], {"epic:a": 1}
+    run = SimpleNamespace(starting=None, games=lambda: now)
+    store = SimpleNamespace(uninstall=lambda key, g, inst: removed.append(key))
+    monkeypatch.setattr(installs.library, "load", lambda: {"games": {k: {"store": "epic"} for k in ("epic:a", "epic:b")}})
+    monkeypatch.setattr(installs.library, "installed", lambda: {"epic:a": {"where": "mac"}})
+    monkeypatch.setattr(installs, "event", lambda *a, **k: None)
+    g = installs.Games(run, None, None, {"epic": store})
+    for key, code in (("epic:a", "game_is_running"), ("epic:b", "not_installed")):
+        with pytest.raises(RuntimeError, match=code):
+            g.uninstall(key)
+    now.clear()
+    g.uninstall("epic:a")
+    assert removed == ["epic:a"] and g.removing is None
+
+
+def test_every_store_can_do_the_same():
+    from gamedeck.stores import STORES
+    for s in STORES.values():
+        assert all(callable(getattr(s, m)) for m in ("launch_mac", "launch_windows", "install", "uninstall"))
+
+
+def test_one_bad_reading_does_not_stop_the_recording(monkeypatch):
+    seen = []
+
+    class Stop(BaseException):
+        pass
+
+    def installed():
+        seen.append(1)
+        if len(seen) == 3:
+            raise Stop
+        raise OSError("busy")
+    monkeypatch.setattr(monitor, "event", lambda *a, **k: None)
+    monkeypatch.setattr(monitor.time, "sleep", lambda s: None)
+    with pytest.raises(Stop):
+        monitor.Monitor(installed, None, None).run()
+    assert len(seen) == 3

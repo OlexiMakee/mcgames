@@ -57,6 +57,7 @@ DEFAULT_CONFIG = {
     "theme_light": "light-cool",
     "theme_dark": "dark-cool",
     "sort": "hours",
+    "sidebar": True,
     "game_language": None,
     "ask_feedback": True,
     "overlay": True,

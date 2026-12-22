@@ -44,8 +44,8 @@ def main(argv=None):
         return 0
     try:
         out = {"state": svc.state, "refresh": lambda: svc.refresh(background=False), "hud": svc.toggle_overlay,
-               "game": lambda: svc.game(a.key), "launch": lambda: svc.launch(a.key),
-               "apply": lambda: svc.apply_profile(a.key)}[a.cmd]()
+               "game": lambda: svc.game(a.key), "launch": lambda: svc.player.launch(a.key),
+               "apply": lambda: svc.profiles.write(a.key)}[a.cmd]()
     except (RuntimeError, KeyError) as e:
         print(json.dumps({"error": str(e)}))
         return 1

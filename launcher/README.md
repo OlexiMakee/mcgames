@@ -6,7 +6,7 @@ Inside of Mc'Games. UI: `../Mc'Games.app`. A new Mac is prepared by `../Install.
 |---|---|
 | gamedeck/ | Python core. `rules.py` and `advisor.py` hold every decision |
 | web/ | Window content; `i18n.js` holds all text, Ukrainian and English |
-| native/ | App source (`build.sh` rebuilds it), Epic wrapper, optional rumble booster |
+| native/ | `app/` is the window (`build.sh` rebuilds it); also the Epic wrapper, optional rumble booster |
 | data/ | Personal, never published: games, sessions, suggestions, user choices, events, backups |
 | recipes/curated.json | Hand-checked per-game facts: Steam branch, arguments, fixed file edits |
 | recipes/graphics.json | Graphics levels per game; Unreal games need no entry. `tools/witcher3_presets.py` rebuilds Witcher 3 |
@@ -15,11 +15,21 @@ Inside of Mc'Games. UI: `../Mc'Games.app`. A new Mac is prepared by `../Install.
 | cache/ | Re-downloadable evidence and run logs |
 | bottles/Steam | Whisky bottle with Windows Steam and its games. Deleting it deletes the games |
 
+How it is built. Three layers that talk only through a local JSON API (`gamedeck/server.py`: `state`, `live`, `game`, actions), so each can be rewritten alone, in another language too:
+
+- `gamedeck/`, Python, standard library plus legendary. `service.py` only puts the parts together: `profiles` (settings for a game), `game_languages`, `running` (what runs, stop, Kill all), `play` (Play), `installs` (install, remove, components), `learning` (advice), `stores` (Steam and Epic behind the same methods; a new store is one class there). `steam_client`, `choices`, `history`, `proc` are small tools for them.
+- `web/`, plain JavaScript modules, no packages. Every part of the page is a function "state -> elements"; `dom.js` (`patch`) changes only the differences, `motion.js` moves the cards when a menu slides. `state.js` is the only file that talks to the server.
+- `native/app/`, Swift: window, menu bar, shortcut, numbers over the game (`Overlay`), monitors, the server process (`Server`).
+
+`live` is asked for every second, so nothing in it may start a slow program: `epic.installed` reads legendary's file instead of running it.
+
+Tests: `.venv/bin/python -m pytest tests -q`.
+
 Traps:
 
 - system32 is shared by the bottle: the last program Whisky prepared decides which translator all games get. Prepare Steam first, the game second (`bottle.applaunch`).
 - DXMT has no `SwapDeviceContextState`, so Steam's overlay kills the game: it is off for DXMT games (`bottle.without_steam_overlay`).
-- Games rewrite their settings on the first run on a new computer: `service.check_graphics` writes the level once more.
+- Games rewrite their settings on the first run on a new computer: `Profiles.check_graphics` writes the level once more.
 - Games open on the macOS main monitor unless their own settings name another: `output` in `recipes/graphics.json` (GTA V, Witcher 3). The monitor choice is offered only for those; the launcher never changes the main monitor.
 - GTA V freezes on a black screen while another window has the focus, so `PauseOnFocusLoss` is written as 0.
 - The running app reads `data/*.json` and `recipes/*.json` live but keeps its old code: restart it after changing the format of those files.
@@ -55,7 +65,7 @@ itself `local.gamedeck` would get the same answer.
 In borderless mode GTA V puts its window back on the monitor from its settings every frame, whatever moves it. So it runs in its
 windowed mode (`Windowed` 1) and `native/window-follow.c` makes that window borderless and full-screen on whichever monitor it is on.
 It starts once GTA5.exe runs, aims at the chosen monitor first, then follows the player; a window outside every monitor goes to the
-main one. `Main.swift` (`follow`) reports the monitor after 5 seconds of rest and `window_moved` saves it, unless the chosen one is
+main one. `App.swift` (`follow`) reports the monitor after 5 seconds of rest and `window_moved` saves it, unless the chosen one is
 unplugged. The monitor buttons also work during the game. For another game with this habit add `follow` (window class) to
 `recipes/graphics.json`. Not tested with a real cable pull and a real drag in Mission Control, only by moving the window from Windows.
 

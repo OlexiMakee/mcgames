@@ -5,16 +5,14 @@
 <body>
 <nav id="side"></nav>
 <main>
-  <div id="title"><h1></h1><p></p></div>
-  <header><input id="q" type="search" >
-    <select id="store"><option value=""></option><option value="steam">Steam</option><option value="epic">Epic</option></select>
-    <select id="sort"></select></header>
+  <div id="title"></div>
+  <header id="bar" hidden><input id="q" type="search"><select id="store"></select><select id="sort"></select></header>
   <div id="note" role="status" hidden></div>
   <div id="ask" role="region" hidden></div>
   <section id="hero" hidden></section>
   <section id="grid"></section>
 </main>
-<aside id="panel" hidden></aside>
+<aside id="panel"></aside>
 <footer id="run" hidden></footer>
-<script src="i18n.js"></script><script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body></html>

@@ -24,7 +24,7 @@ helpers() {
 if [ "${1:-}" = helpers ]; then helpers; exit; fi
 helpers & side=$!
 mkdir -p "$tmp/app/Contents/MacOS" "$tmp/app/Contents/Resources"
-swiftc -O "$here/Main.swift" -o "$tmp/app/Contents/MacOS/Games" & main=$!
+swiftc -O "$here"/app/*.swift -o "$tmp/app/Contents/MacOS/Games" & main=$!
 swiftc "$here/icon.swift" -o "$tmp/icon" && "$tmp/icon" "$tmp/i.iconset" "$here/../web/Quantico-Bold.ttf" && iconutil -c icns "$tmp/i.iconset" -o "$tmp/app/Contents/Resources/icon.icns"
 swiftc -O "$here/sensors.swift" -o "$here/bin/sensors"
 swiftc -O "$here/displays.swift" -o "$here/bin/displays"
@@ -39,7 +39,7 @@ cat > "$tmp/app/Contents/Info.plist" <<P
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.1</string>
+<key>CFBundleShortVersionString</key><string>0.2.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSMicrophoneUsageDescription</key><string>Games use the microphone only for voice chat. They also run without it.</string>
