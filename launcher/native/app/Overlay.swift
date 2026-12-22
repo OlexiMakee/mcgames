@@ -1,11 +1,33 @@
 import Cocoa
 
+/// The notch's own outline: round corners below, and above the sides flow outwards into the edge of the screen.
+final class NotchShape: NSView {
+    /// How far each side flows out at the top; 0 where the shape ends behind the notch itself.
+    var flare: (left: CGFloat, right: CGFloat) = (0, 0) { didSet { needsDisplay = true } }
+    let radius: CGFloat = 12
+
+    override func draw(_ dirtyRect: NSRect) {
+        let w = bounds.width, h = bounds.height, (l, r) = flare, path = CGMutablePath()
+        path.move(to: CGPoint(x: 0, y: h))
+        path.addArc(tangent1End: CGPoint(x: l, y: h), tangent2End: CGPoint(x: l, y: 0), radius: l)
+        path.addArc(tangent1End: CGPoint(x: l, y: 0), tangent2End: CGPoint(x: w - r, y: 0), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: w - r, y: 0), tangent2End: CGPoint(x: w - r, y: h), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: w - r, y: h), tangent2End: CGPoint(x: w, y: h), radius: r)
+        path.addLine(to: CGPoint(x: w, y: h))
+        path.closeSubpath()
+        guard let c = NSGraphicsContext.current?.cgContext else { return }
+        c.setFillColor(.black)
+        c.addPath(path)
+        c.fillPath()
+    }
+}
+
 /// Numbers over the game: click-through, never takes focus, follows into full-screen spaces.
 /// One black shape around the MacBook's notch, whichever monitor the game is on: speed and load on its left, memory on its
 /// right, both sides equally wide. Without a notch (lid closed) one line at the top centre of the game's monitor.
 final class Overlay {
     let labels = [NSTextField(labelWithString: ""), NSTextField(labelWithString: "")]
-    let box = NSView()
+    let box = NotchShape()
     let pad: CGFloat = 20
     lazy var panel: NSPanel = {
         let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -17,10 +39,6 @@ final class Overlay {
         p.isOpaque = false
         p.backgroundColor = .clear
         p.hasShadow = false
-        box.wantsLayer = true
-        box.layer?.cornerRadius = 12
-        box.layer?.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-        box.layer?.backgroundColor = NSColor.black.cgColor
         for l in labels { l.maximumNumberOfLines = 1; box.addSubview(l) }
         p.contentView = box
         return p
@@ -65,7 +83,7 @@ final class Overlay {
         var left = NSRect.zero, right = NSRect.zero
         if let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea, l.width > 0 { (left, right) = (l, r) }
         let notch = left.width > 0, groups = notch ? [["FPS", "GPU", "CPU"], ["RAM", "VRAM", "SWAP"]] : [["FPS", "GPU", "CPU", "RAM", "VRAM", "SWAP"], []]
-        let room = (notch ? left.width : screen.frame.width) - 2 * pad, high = notch ? left.height : 32
+        let room = (notch ? left.width : screen.frame.width) - 3 * pad, high = notch ? left.height : 32
         var size: CGFloat = 14, sizes: [NSSize] = []
         repeat {
             for (l, g) in zip(labels, groups) { l.attributedStringValue = line(j, live, size, g) }
@@ -77,10 +95,12 @@ final class Overlay {
         // A side with every number switched off shrinks to nothing behind the notch.
         let side = sizes.map { $0.width > 0 ? widest + 2 * pad : 0 }
         let from = notch ? left.maxX - side[0] : screen.frame.midX - side[0] / 2, to = notch ? right.minX + side[1] : from + side[0]
+        let out = (high * 0.2).rounded(), flare = (left: side[0] > 0 ? out : 0, right: side[1] > 0 || !notch ? out : 0)
+        box.flare = flare
         for (i, start) in [0, to - from - side[1]].enumerated() {
-            labels[i].frame = NSRect(x: start + (side[i] - sizes[i].width) / 2, y: (high - sizes[i].height) / 2, width: sizes[i].width, height: sizes[i].height)
+            labels[i].frame = NSRect(x: flare.left + start + (side[i] - sizes[i].width) / 2, y: (high - sizes[i].height) / 2, width: sizes[i].width, height: sizes[i].height)
         }
-        panel.setFrame(NSRect(x: from, y: screen.frame.maxY - high, width: to - from, height: high), display: true)
+        panel.setFrame(NSRect(x: from - flare.left, y: screen.frame.maxY - high, width: to - from + flare.left + flare.right, height: high), display: true)
         panel.orderFrontRegardless()
     }
 }
