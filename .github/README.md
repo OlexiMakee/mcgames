@@ -63,7 +63,12 @@ library. Sign-ins happen on the Steam and Epic side; the launcher never sees you
 
 ## Support
 
-If it helped you, you can thank the author: see **Settings, Support the project** in the app.
+If it helped you, you can thank the author. The same links are in the app under **Settings, Support the project**.
+
+- [Monobank](https://send.monobank.ua/jar/7QxQpkhNNP)
+- Bitcoin (BTC): `15x9GNpPsuVoiyo8y5rCyzRG9yGwZX7ENo`
+- Ethereum (ETH): `0x0eba725177d283d9ee4538856e7b95f7bc92e481`
+- USDT (Ethereum, ERC-20): `0x0eba725177d283d9ee4538856e7b95f7bc92e481`
 
 ## Licence
 

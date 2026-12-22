@@ -1,5 +1,23 @@
 {
   "repository": "https://github.com/OlexiMakee/mcgames",
-  "links": [],
-  "wallets": []
+  "links": [
+    {
+      "name": "Monobank",
+      "url": "https://send.monobank.ua/jar/7QxQpkhNNP"
+    }
+  ],
+  "wallets": [
+    {
+      "name": "Bitcoin (BTC)",
+      "address": "15x9GNpPsuVoiyo8y5rCyzRG9yGwZX7ENo"
+    },
+    {
+      "name": "Ethereum (ETH)",
+      "address": "0x0eba725177d283d9ee4538856e7b95f7bc92e481"
+    },
+    {
+      "name": "USDT (Ethereum, ERC-20)",
+      "address": "0x0eba725177d283d9ee4538856e7b95f7bc92e481"
+    }
+  ]
 }
