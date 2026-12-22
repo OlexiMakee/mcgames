@@ -111,7 +111,7 @@ def make(svc, port=0):
 def serve(svc):
     httpd, token = make(svc)
     print(json.dumps({"port": httpd.server_address[1], "token": token}), flush=True)
-    svc.refresh_if_stale()
+    svc.refresh()  # Every start, in the background; pages about single games stay cached for two weeks
 
     # The window holds our stdin; when it quits or crashes, stdin closes and we follow.
     threading.Thread(target=lambda: (sys.stdin.read(), httpd.shutdown()), daemon=True).start()

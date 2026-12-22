@@ -51,13 +51,13 @@ def event(kind, **fields):
 
 DEFAULT_CONFIG = {
     "bottle": "Steam",
-    "refresh_hours": 24,
     "lang": "en",
     "theme": "auto",  # or one of THEMES; "auto" follows macOS with the two below
     "theme_light": "light-cool",
     "theme_dark": "dark-cool",
-    "sort": "hours",
-    "sidebar": True,
+    "sort": "recent",
+    "sidebar": True,  # False = only icons
+    "mac_info": True,  # False = only the chip and the memory
     "game_language": None,
     "ask_feedback": True,
     "overlay": True,

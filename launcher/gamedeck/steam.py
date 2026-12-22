@@ -18,6 +18,7 @@ def _account_dirs(bottle):
 
 
 def playtime(localconfig_text):
+    """{appid: (minutes, time of the last start or 0)}"""
     m = re.search(r'"apps"\s*\{', localconfig_text, re.I)
     if not m:
         return {}
@@ -27,8 +28,8 @@ def playtime(localconfig_text):
         end += 1
     out = {}
     for app, body in re.findall(r'"(\d+)"\s*\{((?:[^{}]|\{[^{}]*\})*)\}', rest[:end]):
-        t = re.search(r'"Playtime"\s*"(\d+)"', body)
-        out[int(app)] = int(t[1]) if t else 0
+        t, last = (re.search(r'"%s"\s*"(\d+)"' % k, body) for k in ("Playtime", "LastPlayed"))
+        out[int(app)] = (int(t[1]) if t else 0, int(last[1]) if last else 0)
     return out
 
 
@@ -84,8 +85,8 @@ def owned_ids(bottle):
     for d in _account_dirs(bottle):
         p = d / "config/localconfig.vdf"
         if p.exists():
-            for a, minutes in playtime(p.read_text("utf-8", "replace")).items():
-                pt[a] = max(minutes, pt.get(a, 0))
+            for a, now in playtime(p.read_text("utf-8", "replace")).items():
+                pt[a] = tuple(map(max, now, pt.get(a, (0, 0))))
     lib = MAC_STEAM / "appcache/librarycache"
     ids = set(pt) | favorites(bottle)
     if lib.exists():

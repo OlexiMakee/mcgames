@@ -1,12 +1,11 @@
 // Puts the parts of the page together and keeps them up to date.
-import {patch, el, icon} from "./dom.js";
+import {patch, el} from "./dom.js";
 import {$, S, T, act, call, load, onChange, put, redraw, say, ui} from "./state.js";
-import {VIEWS, side, strip} from "./side.js";
-import {hero, isPage, library} from "./library.js";
+import {VIEWS, flip, side, strip} from "./side.js";
+import {isPage, library} from "./library.js";
 import {close, panel} from "./game.js";
 import {ask} from "./ask.js";
 import {setupLeft} from "./setup.js";
-import {glide} from "./motion.js";
 
 const night = matchMedia("(prefers-color-scheme: dark)");
 
@@ -39,18 +38,11 @@ function draw() {
   look(); bar();
   const page = library();
   patch($("side"), side());
-  patch($("title"), el("button", {className: "plain", title: T.sideToggle, "aria-label": T.sideToggle, onclick: toggleSide}, icon("side")),
-    el("div", {}, el("h1", {}, page.name), page.count && el("p", {}, page.count)));
-  fill("ask", ask()); fill("hero", hero());
+  patch($("title"), el("h1", {}, page.name), page.count && el("p", {}, page.count));
+  fill("ask", ask());
   patch($("grid"), page.content);
   patch($("panel"), panel());
   fill("run", strip());
-}
-
-function toggleSide() {
-  const on = !S.sidebar;
-  glide(() => { put({sidebar: on}); look(); });
-  call("config", {sidebar: on}).catch(() => {});
 }
 
 // Only what changed is asked for again, and a window behind a game does nothing at all.
@@ -76,7 +68,7 @@ night.onchange = () => S && look();
 document.addEventListener("visibilitychange", poll);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.querySelector("dialog")) close(); });
 document.addEventListener("contextmenu", e => { if (!e.target.closest("input")) e.preventDefault(); });
-document.addEventListener("toggle-side", toggleSide);  // From the app's View menu
+document.addEventListener("toggle-side", () => flip("sidebar", true));  // From the app's View menu
 
 onChange(draw);
 await load();

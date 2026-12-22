@@ -18,7 +18,7 @@ def scan():
     """Ownership and names. Network only for Steam ids never seen before."""
     bottle = bottle_path()
     names = read_json(CACHE / "steam_store.json", {})
-    ids, minutes = steam.owned_ids(bottle)
+    ids, played = steam.owned_ids(bottle)
     new = [i for i in ids if str(i) not in names]
     if new:
         got = steam.store_items(new)
@@ -30,7 +30,8 @@ def scan():
         x = names.get(str(i))
         if x:
             games["steam:%d" % i] = {"store": "steam", "appid": i, "name": compat.clean_title(x["name"]),
-                                     "mac": x["mac"], "minutes": minutes.get(i, 0), "favorite": i in fav}
+                                     "mac": x["mac"], "minutes": played.get(i, (0, 0))[0],
+                                     "played_at": played.get(i, (0, 0))[1], "favorite": i in fav}
     known = read_json(languages.CACHE_FILE, {})
     fresh = [g["appid"] for k, g in games.items() if k not in known]
     if fresh:

@@ -1,7 +1,7 @@
 // The menu of one game on the right.
 import {el} from "./dom.js";
 import {S, T, act, details, redraw, ui} from "./state.js";
-import {art, day, download, gb, isRunning, langName, loading, progress, shortName, time, translator} from "./format.js";
+import {art, day, download, gb, isRunning, langName, lastPlayed, loading, progress, shortName, time, translator} from "./format.js";
 import {confirm} from "./confirm.js";
 import {fade, glide} from "./motion.js";
 import {tip} from "./library.js";
@@ -136,6 +136,7 @@ export function panel() {
     el("button", {className: "x", "aria-label": T.close, onclick: close}, "×"), art(d),
     el("h2", {}, d.name),
     el("p", {className: "v " + pr.verdict}, T.verdict[pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : "")),
+    d.played_at > 0 && el("p", {className: "soft"}, lastPlayed(d)),
     el("p", {}, pr.score == null ? T.noScore : el("b", {}, T.score(pr.score)), basis && el("span", {className: "soft"}, ` (${basis})`)),
     S.downloads[d.key] && download(d.key),
     !loading(d.key) && el("div", {className: "row"}, mainButton(d, busy)),

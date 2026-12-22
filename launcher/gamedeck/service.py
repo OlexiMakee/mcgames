@@ -34,10 +34,15 @@ def support():
             "wallets": [x for x in d.get("wallets", []) if x.get("address")]}
 
 
+def played_at(game, sessions):
+    """The last start that Steam or this launcher knows of; 0 = unknown. Epic does not tell."""
+    return max(game.get("played_at", 0), sessions[-1]["start"] if sessions else 0)
+
+
 def change_config(**c):
     if not set(c.get("overlay_items", [])) <= set(OVERLAY_ITEMS):
         raise ValueError("bad_settings")
-    if c.get("sort", "hours") not in ("hours", "name", "score"):
+    if c.get("sort", "recent") not in ("recent", "hours", "name", "score"):
         raise ValueError("bad_settings")
     # The last light and the last dark choice are remembered for "same as macOS".
     kind = next((k for k, names in THEMES.items() if c.get("theme") in names), None)
@@ -45,7 +50,7 @@ def change_config(**c):
         raise ValueError("bad_settings")
     if kind:
         c[kind] = c["theme"]
-    if c.get("lang", "en") not in ("en", "uk") or not isinstance(c.get("sidebar", True), bool):
+    if c.get("lang", "en") not in ("en", "uk") or not all(isinstance(c.get(k, True), bool) for k in ("sidebar", "mac_info")):
         raise ValueError("bad_settings")
     if c.get("game_language") not in (None, *languages.MAIN):
         raise ValueError("bad_settings")
@@ -81,7 +86,7 @@ class Service:
                 "ask": self.learning.ask, "busy": dict(self.busy), "steam_running": steam_client.running(rows), "mic": self.mic,
                 "displays": displays.connected(), "gamepads": hardware.gamepads(), "disk": hardware.disk(),
                 "ram_gb": self.profiles.hw["ram_gb"], "overlay": choices.overlay_on(cur and cur["key"]),
-                **{k: c[k] for k in ("lang", "overlay_items", "theme", "theme_light", "theme_dark", "sidebar")},
+                **{k: c[k] for k in ("lang", "overlay_items", "theme", "theme_light", "theme_dark", "sidebar", "mac_info")},
                 "stamp": "%x" % (hash((files, tuple(sorted((k, v["ready"]) for k, v in inst.items())))) & 0xffffffffffff)}
 
     def state(self):
@@ -89,9 +94,9 @@ class Service:
         curated, users, games = self.profiles.curated(), choices.everything(), []
         for key, g in lib["games"].items():
             own = past.get(key, [])
-            p, last = self.profiles.profile(key, g, inst, curated, users, own), own[-1] if own else None
+            p = self.profiles.profile(key, g, inst, curated, users, own)
             games.append({"key": key, **g, "verdict": p["verdict"], "score": p["score"], "where": p["where"], "installed": inst.get(key),
-                          "last": last and {"start": last["start"], "seconds": last["seconds"]}})
+                          "played_at": played_at(g, own)})
         return {"games": games, "hardware": self.profiles.hw, "config": config(), "refreshed": lib["at"],
                 "refresh": read_json(CACHE / "refresh.json", {}), "epic_signed_in": epic.has_account(),
                 "suggestions": self.learning.open(), "store_language": self.languages.of_store(), "setup": setup.state(),
@@ -102,7 +107,7 @@ class Service:
         mine, own = inst.get(key), history.by_game().get(key, [])
         p = self.profiles.profile(key, g, inst, own=own, engine=mine and graphics.engine(mine["dir"]))
         have = apps.installed(bottle.bottle_path())
-        return {"key": key, **g, "installed": mine, "profile": p,
+        return {"key": key, **g, "played_at": played_at(g, own), "installed": mine, "profile": p,
                 "apps": {x[4:]: have[x[4:]] for x in p["todo"] if x.startswith("app:")},
                 "graphics": self.profiles.graphics_state(key, mine, p), "setup": setup_state(key, mine, p),
                 "display": choices.of(key).get("display"), "moves_live": bool(graphics.followed(key)),
@@ -140,10 +145,6 @@ class Service:
             threading.Thread(target=work, daemon=True).start()
         else:
             work()
-
-    def refresh_if_stale(self):
-        if time.time() - library.load()["at"] > config()["refresh_hours"] * 3600:
-            self.refresh()
 
     def parts_ready(self):
         self.profiles.reload()

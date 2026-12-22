@@ -5,6 +5,13 @@ import {S, T} from "./state.js";
 
 export const time = s => s < 60 ? `${s} ${T.sec}` : s < 3600 ? `${Math.round(s / 60)} ${T.min}` : `${(s / 3600).toLocaleString(T.locale, {maximumFractionDigits: 1})} ${T.hour}`;
 export const day = t => new Date(t * 1000).toLocaleString(T.locale, {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+// The date; without one the hours, which Epic does count.
+export function lastPlayed(g) {
+  if (!g.played_at) return g.minutes ? T.played(time(g.minutes * 60)) : T.neverPlayed;
+  const d = new Date(g.played_at * 1000), now = new Date();
+  if (d.toDateString() === now.toDateString()) return T.lastPlayed(d.toLocaleTimeString(T.locale, {hour: "2-digit", minute: "2-digit"}));
+  return T.lastPlayed(d.toLocaleDateString(T.locale, {day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric"}));
+}
 export const gb = n => (n / 1e9).toLocaleString(T.locale, {maximumFractionDigits: 1});
 export const translator = n => BACKENDS[n] || T.standard;
 export const isRunning = g => S.running_games.includes(g.key) || S.starting === g.key;

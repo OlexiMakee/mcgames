@@ -125,7 +125,7 @@ def test_wiki_parsing():
 
 def test_steam_playtime():
     t = '"UserLocalConfigStore" { "Software" { "apps" { "10" { "Playtime" "90" "x" { "y" "1" } } "20" { } } } }'
-    assert steam.playtime(t) == {10: 90, 20: 0}
+    assert steam.playtime(t) == {10: (90, 0), 20: (0, 0)}
 
 
 def test_torn_jsonl_line(tmp_path):
@@ -887,3 +887,12 @@ def test_one_bad_reading_does_not_stop_the_recording(monkeypatch):
     with pytest.raises(Stop):
         monitor.Monitor(installed, None, None).run()
     assert len(seen) == 3
+
+
+def test_last_start_comes_from_steam_or_from_our_own_history():
+    from gamedeck import service
+    t = '"Software"\n{\n"apps"\n{\n"10"\n{\n"LastPlayed"\t\t"500"\n"Playtime"\t\t"90"\n}\n}\n}'
+    assert steam.playtime(t) == {10: (90, 500)}
+    assert service.played_at({"played_at": 500}, [{"start": 700}]) == 700
+    assert service.played_at({"played_at": 500}, []) == 500
+    assert service.played_at({}, []) == 0
