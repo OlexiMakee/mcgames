@@ -35,6 +35,7 @@ final class App: NSObject, NSApplicationDelegate {
         paint("auto", "light-cool", "dark-cool")
         window.contentMinSize = smallest
         window.contentView = web
+        window.makeFirstResponder(web)  // WebKit gives the controller only to the page that has the keyboard.
         window.isReleasedWhenClosed = false
         window.center()
         window.setFrameAutosaveName("main")

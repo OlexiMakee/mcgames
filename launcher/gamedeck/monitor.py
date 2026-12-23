@@ -208,10 +208,10 @@ def stay_awake():
 
 
 class Monitor(threading.Thread):
-    def __init__(self, installed, settings_for, on_end, setup_for=lambda key, inst: {}):
+    def __init__(self, installed, settings_for, on_end, setup_for=lambda key, inst: {}, on_start=lambda key, exe: None):
         super().__init__(daemon=True)
         self.installed, self.settings_for, self.on_end = installed, settings_for, on_end
-        self.setup_for = setup_for
+        self.setup_for, self.on_start = setup_for, on_start
         self.current, self.live, self.stopped_by_user = None, {}, False
 
     def run(self):
@@ -249,6 +249,8 @@ class Monitor(threading.Thread):
         }
         fps.start()
         sensors.start()
+        if wine:
+            threading.Thread(target=self.on_start, args=(key, row[3]), daemon=True).start()
         awake = stay_awake() if config()["keep_awake"] else None
         samples, missing, last, hidden, setup = [], 0, start, False, None
         try:

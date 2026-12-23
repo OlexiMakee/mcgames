@@ -17,3 +17,9 @@ Loads the whole state and draws the page again.
 ## state.js act: A handler that sends the action, loads the result and says how it went
 
 A handler that sends the action, loads the result and says how it went. `done`: words, or a function of the answer.
+
+## state.js flip: Remembered between starts
+
+Remembered between starts. The page changes at once and does not wait for the answer.
+
+- Actions: `config`

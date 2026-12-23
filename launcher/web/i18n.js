@@ -71,10 +71,13 @@ export const I18N = {
     padCable: "cable",
     padAir: n => "Bluetooth" + (n == null ? "" : `, battery ${n}%`),
     padNote: "Games see a DualSense as an Xbox controller.",
+    padHere:
+      "McGames itself: arrows or left stick to move, Cross to press, Circle to go back, L1 and R1 to change the view, right stick to scroll.",
     playing: "During and after play",
     awake: "Keep the screen on while a game runs",
-    displayAuto: "Main monitor",
-    displayNote: "For games that can choose a monitor. A game's own menu overrides it.",
+    displayAuto: "Wherever the game opens",
+    displayNote:
+      "For Windows games. A game opens on this monitor, or McGames moves its window there after the start. macOS places Mac games itself.",
     report: {
       title: "Message to the developer",
       bug: "Report a bug",
@@ -147,6 +150,13 @@ export const I18N = {
     display: "Monitor",
     displayName: d => (d.builtin ? "MacBook screen" : d.name || "Monitor") + `, ${d.width}x${d.height}`,
     displayMain: "main",
+    displayCommon: name => (name ? `as in settings, ${name}` : "wherever the game opens"),
+    displayAway: "another monitor (not connected)",
+    displayMac: "macOS places Mac games itself. Move the game to another monitor with its own menu or with the mouse.",
+    tune: "Settings",
+    tuneWindows: "monitor, language, sound, microphone, graphics",
+    tuneMac: "monitor, language, readings",
+    padMenu: "Choose",
     setup: {
       engine: "Wine fix for the black screen",
       rockstar_pages: "Rockstar Launcher windows",
@@ -574,10 +584,13 @@ export const I18N = {
     padCable: "кабель",
     padAir: n => "Bluetooth" + (n == null ? "" : `, заряд ${n}%`),
     padNote: "Ігри бачать DualSense як контролер Xbox.",
+    padHere:
+      "Сам McGames: стрілки або лівий стік - рух, хрестик - натиснути, кружечок - назад, L1 і R1 - інший розділ, правий стік - гортання.",
     playing: "Під час гри і після",
     awake: "Не гасити екран, поки йде гра",
-    displayAuto: "Головний монітор",
-    displayNote: "Для ігор, які вміють обирати монітор. Вибір у меню гри важливіший.",
+    displayAuto: "Де відкриється сама",
+    displayNote:
+      "Для Windows-ігор. Гра відкриється на цьому екрані або McGames перенесе її вікно туди після запуску. Ігри для Mac розміщує сама macOS.",
     report: {
       title: "Повідомлення розробнику",
       bug: "Повідомити про баг",
@@ -647,9 +660,16 @@ export const I18N = {
     replaceGame: n => `Завершити: ${n} та грати`,
     unsaved: "Незбережений прогрес буде втрачено.",
     waitStart: n => `Запускається ${n}.`,
-    display: "На якому моніторі",
+    display: "Екран",
     displayName: d => (d.builtin ? "Екран MacBook" : d.name || "Монітор") + `, ${d.width}x${d.height}`,
     displayMain: "головний",
+    displayCommon: name => (name ? `як у налаштуваннях, ${name}` : "де гра відкриється сама"),
+    displayAway: "інший екран (не підключено)",
+    displayMac: "Ігри для Mac розміщує сама macOS. Перенести гру на інший екран можна в її меню або мишкою.",
+    tune: "Налаштування",
+    tuneWindows: "екран, мова, звук, мікрофон, графіка",
+    tuneMac: "екран, мова, показники",
+    padMenu: "Вибір",
     setup: {
       engine: "Виправлення Wine проти чорного екрана",
       rockstar_pages: "Вікна Rockstar Launcher",

@@ -91,6 +91,25 @@ def test_window_helper_starts_on_the_chosen_monitor(tmp_path, monkeypatch):
     assert calls == [["grcWindow", "-960", "629"]] and killed == [9]
 
 
+def test_a_game_without_a_monitor_setting_gets_its_window_moved(tmp_path, monkeypatch):
+    exe = tmp_path / "window-place.exe"
+    exe.touch()
+    p, _ = player(monkeypatch, dict)
+    calls, wanted = [], {"plain": "tv", "own": "tv", "free": None}
+    monkeypatch.setattr(p, "profiles", type("P", (), {"settings_for": lambda self, key: {"graphicsBackend": "dxvk"}})())
+    monkeypatch.setattr(play.engine, "start", lambda tag, exe, *args: calls.append([*args]))
+    monkeypatch.setattr(play.engine, "write_settings", lambda exe, overrides: calls.append(overrides))
+    monkeypatch.setattr(play, "PLACE", exe)
+    monkeypatch.setattr(play, "processes", list)
+    monkeypatch.setattr(graphics, "picks_monitor", lambda key: key == "own")
+    monkeypatch.setattr(play.choices, "display", wanted.get)
+    tv = {"id": "tv", "main": False, "x": -1920, "y": 0, "width": 1920, "height": 1080}
+    monkeypatch.setattr(displays, "connected", lambda max_age=5: [tv])
+    for key in wanted:
+        p.begun(key, "S:\\common\\Game\\bin\\Game.exe")
+    assert calls == [{"graphicsBackend": "dxvk"}, ["Game.exe", "-960", "540"]]
+
+
 def test_start_killed_by_the_mac_sound_library_is_repeated(monkeypatch):
     p, run = player(monkeypatch, dict)
     done, logs = [], iter([[SOUND], [SOUND], [], []])

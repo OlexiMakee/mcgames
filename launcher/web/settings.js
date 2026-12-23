@@ -186,6 +186,7 @@ const controllers = () =>
         )
       : el("p", {}, T.noGamepad),
     soft(T.padNote),
+    soft(T.padHere),
   );
 
 // What happens while a game runs and after it.

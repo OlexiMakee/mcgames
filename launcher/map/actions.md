@@ -26,9 +26,9 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/launch`. [web/game.js](../web/game.js)
 
-## Action display: player.set_display, used in game.js
+## Action display: player.set_display, used in tune.js
 
-`POST /api/display`. [web/game.js](../web/game.js)
+`POST /api/display`. [web/tune.js](../web/tune.js)
 
 ## Action moved: player.window_moved, used in App.swift
 
@@ -58,25 +58,25 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/setup`. [web/setup.js](../web/setup.js)
 
-## Action profile: profiles.set_backend, used in game.js
+## Action profile: profiles.set_backend, used in tune.js
 
-`POST /api/profile`. [web/game.js](../web/game.js)
+`POST /api/profile`. [web/tune.js](../web/tune.js)
 
-## Action category: set_category, used in game.js
+## Action category: set_category, used in tune.js
 
-`POST /api/category`. [web/game.js](../web/game.js)
+`POST /api/category`. [web/tune.js](../web/tune.js)
 
 ## Action favorite: favorites.set, used in game.js
 
 `POST /api/favorite`. [web/game.js](../web/game.js)
 
-## Action level: profiles.set_level, used in game.js
+## Action level: profiles.set_level, used in tune.js
 
-`POST /api/level`. [web/game.js](../web/game.js)
+`POST /api/level`. [web/tune.js](../web/tune.js)
 
-## Action language: languages.choose, used in game.js
+## Action language: languages.choose, used in tune.js
 
-`POST /api/language`. [web/game.js](../web/game.js)
+`POST /api/language`. [web/tune.js](../web/tune.js)
 
 ## Action suggestion: learning.decide, used in tip.js
 
@@ -86,21 +86,21 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/feedback`. [web/ask.js](../web/ask.js)
 
-## Action overlay: set_overlay, used in game.js
+## Action overlay: set_overlay, used in tune.js
 
-`POST /api/overlay`. [web/game.js](../web/game.js)
+`POST /api/overlay`. [web/tune.js](../web/tune.js)
 
 ## Action hud: toggle_overlay, used in strip.js, App.swift
 
 `POST /api/hud`. [web/strip.js](../web/strip.js), [native/app/App.swift](../native/app/App.swift)
 
-## Action vibration: set_vibration, used in game.js
+## Action vibration: set_vibration, used in tune.js
 
-`POST /api/vibration`. [web/game.js](../web/game.js)
+`POST /api/vibration`. [web/tune.js](../web/tune.js)
 
-## Action sound: set_sound, used in game.js
+## Action sound: set_sound, used in tune.js
 
-`POST /api/sound`. [web/game.js](../web/game.js)
+`POST /api/sound`. [web/tune.js](../web/tune.js)
 
 ## Action sound_test: test_sound, used in settings.js
 
@@ -110,9 +110,9 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/files`. [web/game.js](../web/game.js)
 
-## Action config: set_config, used in app.js, settings.js, side.js
+## Action config: set_config, used in app.js, settings.js, state.js
 
-`POST /api/config`. [web/app.js](../web/app.js), [web/settings.js](../web/settings.js), [web/side.js](../web/side.js)
+`POST /api/config`. [web/app.js](../web/app.js), [web/settings.js](../web/settings.js), [web/state.js](../web/state.js)
 
 ## Action refresh: refresh, used in settings.js, setup.js
 

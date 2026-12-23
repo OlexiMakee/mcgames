@@ -148,6 +148,10 @@ Written by `tools/map.py`, not by hand.
 
 [native/window-follow.c](../native/window-follow.c)
 
+## window-place.c: window-place.exe <program.exe> <x> <y>: puts the window of that running game on the monitor at x, y and leaves
+
+[native/window-place.c](../native/window-place.c)
+
 ## build.sh: Builds McGames.app from source and puts it into Applications
 
 [native/build.sh](../native/build.sh)

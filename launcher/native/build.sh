@@ -23,6 +23,7 @@ win() {
 helpers() {
   zig() { "$tools/build/bin/python" -m ziglang "$@"; }
   win window-follow.exe -municode -Wl,--subsystem,windows "$here/window-follow.c"
+  win window-place.exe -municode -Wl,--subsystem,windows "$here/window-place.c"
   win rockstar-helper.exe -municode -Wl,--subsystem,windows "$here/rockstar-helper.c"
   win EpicGamesLauncher.exe -municode -Wl,--subsystem,windows "$here/epic-parent.c"
   win booster.dll -shared "$here/vibration/p.c" "$here/vibration/p.def"

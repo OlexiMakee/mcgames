@@ -77,7 +77,8 @@ def change_config(**c):
     if kind:
         c[kind] = c["theme"]
     if c.get("lang", "en") not in ("en", "uk") or not all(
-        isinstance(c.get(k, True), bool) for k in ("sidebar", "mac_info", "keep_awake", "ask_feedback", "overlay")
+        isinstance(c.get(k, True), bool)
+        for k in ("sidebar", "mac_info", "game_settings", "keep_awake", "ask_feedback", "overlay")
     ):
         raise ValueError("bad_settings")
     if c.get("game_language") not in (None, *languages.MAIN):
@@ -106,7 +107,11 @@ class Service:
         self.clients = Clients(self.running, self.profiles, self.player.lock)
         if watch:
             self.running.monitor = Monitor(
-                library.installed, self.profiles.settings_for, self.learning.session_ended, self.profiles.graphics_now
+                library.installed,
+                self.profiles.settings_for,
+                self.learning.session_ended,
+                self.profiles.graphics_now,
+                self.player.begun,
             )
             self.running.monitor.start()
             self.keeper = Keeper(self.running, self.player.lock)
@@ -143,7 +148,19 @@ class Service:
             "disk": hardware.disk(),
             "ram_gb": self.profiles.hw["ram_gb"],
             "overlay": choices.overlay_on(cur and cur["key"]),
-            **{k: c[k] for k in ("lang", "overlay_items", "theme", "theme_light", "theme_dark", "sidebar", "mac_info")},
+            **{
+                k: c[k]
+                for k in (
+                    "lang",
+                    "overlay_items",
+                    "theme",
+                    "theme_light",
+                    "theme_dark",
+                    "sidebar",
+                    "mac_info",
+                    "game_settings",
+                )
+            },
             "stamp": "%x" % (hash((files, tuple(sorted((k, v["ready"]) for k, v in inst.items())))) & 0xFFFFFFFFFFFF),
         }
 
@@ -198,11 +215,9 @@ class Service:
             "apps": {x[4:]: have[x[4:]] for x in p["todo"] if x.startswith("app:")},
             "graphics": self.profiles.graphics_state(key, mine, p),
             "setup": setup_state(key, mine, p),
-            "display": choices.display(key),
+            "display": choices.of(key).get("display"),
             "sound": {k: choices.of(key).get("sound_" + k) for k in sound.KINDS},
             "category": choices.of(key).get("category"),
-            "moves_live": bool(graphics.followed(key)),
-            "picks_monitor": bool(mine and mine["where"] == "windows" and graphics.picks_monitor(key)),
             "language": self.languages.state(key, g, mine),
             "overlay": choices.overlay_on(key),
             "vibration": vibration.state(key, mine["dir"]) if mine and mine["ready"] else None,

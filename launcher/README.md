@@ -28,7 +28,7 @@ which launchers they need and their size comes from the stores and the databases
 How it is built. Three layers that talk only through a local JSON API (`gamedeck/server.py`: `state`, `live`, `game`, actions), so each can be rewritten alone, in another language too:
 
 - `gamedeck/`, Python, standard library plus legendary (Epic) and gogdl (GOG). `service.py` only puts the parts together: `profiles` (settings for a game), `game_languages`, `running` (what runs, stop, Kill all), `play` (Play), `installs` (install, remove, components), `learning` (advice), `stores` (Steam, Epic and GOG behind the same methods; a new store is one class there), `clients` (the stores' own programs: which are open, what for, open and close). `steam_client` (Windows Steam), `steam_keeper` (closes it), `one_steam` (only one of the two at a time), `mac_steam`, `choices`, `history`, `proc` are small tools for them. `engine` is the only door to Whisky and its Wine (`engine_fix`, `engine_dxmt` and `engine_setup` behind it); a test keeps every other module away from them, so another engine can take their place.
-- `web/`, plain JavaScript modules, no packages. Every part of the page is a function "state -> elements"; `dom.js` (`patch`) changes only the differences, `motion.js` moves the cards when a menu slides. `state.js` is the only file that talks to the server.
+- `web/`, plain JavaScript modules, no packages. Every part of the page is a function "state -> elements"; `dom.js` (`patch`) changes only the differences, `motion.js` moves the cards when a menu slides, `game.js` is a game's page and `tune.js` its foldable settings. `state.js` is the only file that talks to the server.
 - `native/app/`, Swift: window, menu bar, shortcut, numbers over the game (`Overlay`), monitors, the server process (`Server`).
 
 `live` is asked for every second, so nothing in it may start a slow program: `epic.installed` reads legendary's file instead of running it.
@@ -100,13 +100,25 @@ answer, and another program that only calls itself `local.gamedeck` does not get
 requirement of the build that asked: on a Mac that had 0.4 or older, `tccutil reset Microphone local.gamedeck` makes it ask once more
 and remember the stricter one.
 
+## The window from a controller
+
+`web/pad.js` reads the controller through the page's Gamepad API: arrows or the left stick walk to the nearest button, Cross presses,
+Circle goes back, L1 and R1 change the view, the right stick scrolls. A list opens as a dialog, because a page may not open the system's
+one without a click. WebKit gives the controller only to the window in front, so a game keeps it to itself. Checked with an imitated
+controller in the page and not yet with a real DualSense.
+
 ## Moving a game between monitors
+
+A game's monitor is chosen in Settings on its page. Three ways, in this order: the game's own file (`output` in
+`recipes/graphics.json`); `native/window-place.c`, which waits for the window of the running game, puts it on the monitor and leaves;
+nothing for Mac games, which only macOS may place. Without a choice nobody touches the window. The second way is checked with a test
+window (normal, full-screen, one that pulls itself back three times); a game that switches the monitor's mode itself may refuse.
 
 In borderless mode GTA V puts its window back on the monitor from its settings every frame, whatever moves it. So it runs in its
 windowed mode (`Windowed` 1) and `native/window-follow.c` makes that window borderless and full-screen on whichever monitor it is on.
 It starts once GTA5.exe runs, aims at the chosen monitor first, then follows the player; a window outside every monitor goes to the
 main one. `App.swift` (`follow`) reports the monitor after 5 seconds of rest and `window_moved` saves it, unless the chosen one is
-unplugged. The monitor buttons also work during the game. For another game with this habit add `follow` (window class) to
+unplugged. The choice also works during the game. For another game with this habit add `follow` (window class) to
 `recipes/graphics.json`. Not tested with a real cable pull and a real drag in Mission Control, only by moving the window from Windows.
 
 ## Kill all

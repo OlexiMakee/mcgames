@@ -1,9 +1,9 @@
 // The side menu: views, facts about this Mac, settings.
 import {el} from "./dom.js";
 import {icon} from "./icons.js";
-import {S, T, call, put, redraw, say, ui} from "./state.js";
+import {S, T, flip, redraw, say, ui} from "./state.js";
 import {day, loading} from "./format.js";
-import {fade, glide} from "./motion.js";
+import {fade} from "./motion.js";
 import {close} from "./game.js";
 
 export const VIEWS = {
@@ -66,17 +66,6 @@ export function side() {
     el("div", {className: "foot"}, machine()),
     el("div", {className: "stay"}, item("settings", T.settings)),
   ];
-}
-
-// Remembered between starts. The page changes at once and does not wait for the answer.
-export function flip(key, moves) {
-  const on = !S[key],
-    change = () => {
-      put({[key]: on});
-      redraw();
-    };
-  moves ? glide(change) : change();
-  call("config", {[key]: on}).catch(() => {});
 }
 
 // Facts about this Mac: two lines, and the rest on demand.

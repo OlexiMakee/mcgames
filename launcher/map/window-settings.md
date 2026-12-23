@@ -91,8 +91,8 @@ What happens while a game runs and after it.
 Language and monitor of games that have no choice of their own.
 
 - Actions: `config`
-- Words (`i18n.js`): `changeStoreLang`, `langApplying`, `saved`, `langDefaultNote`, `display`, `displayAuto`, `displayNote`
-- Shown: Change store language; Changing the language, Steam will restart.; Saved.; Also changes games that have it.; Monitor; Main monitor; For games that can choose a monitor. A game's own menu overrides it.
+- Words (`i18n.js`): `changeStoreLang`, `langApplying`, `saved`, `langDefaultNote`, `display`, `displayAuto`
+- Shown: Change store language; Changing the language, Steam will restart.; Saved.; Also changes games that have it.; Monitor; Wherever the game opens
 
 ## settings.js signIn: Sign-in with a code that the store shows in the browser
 

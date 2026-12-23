@@ -526,7 +526,9 @@ play.py. [gamedeck/play.py](../gamedeck/play.py)
 - `Player.start`
 - `Player.prepare`: The Windows side: the engine, extra launchers, the game's files and settings. -> the profile used
 - `Player.use_display`: Tell the game its monitor and match the resolution to it
+- `Player.begun`: The game's program runs now, however it was started
 - `Player.follow_window`: Put the running game on the chosen monitor and let its window follow the player from there on
+- `Player.aim`: A helper started before goes first: two would pull the window apart
 - `Player.window_moved`: The player dragged the game to another monitor
 - `Player.set_display`
 - `Player.watch_question`: Steam runs hidden, and a question it asks before the start (about the controller, the cloud) stays unseen

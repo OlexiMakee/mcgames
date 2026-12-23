@@ -1,5 +1,6 @@
 // What the server said last, what the person opened, and the way to ask the server for something.
 import {I18N} from "./i18n.js";
+import {glide} from "./motion.js";
 
 export const $ = id => document.getElementById(id);
 export let S = null,
@@ -65,3 +66,14 @@ export const act = (path, body, done) => async ev => {
     if (b) b.disabled = !!b.props?.disabled;
   }
 };
+
+// Remembered between starts. The page changes at once and does not wait for the answer.
+export function flip(key, moves) {
+  const on = !S[key],
+    change = () => {
+      put({[key]: on});
+      redraw();
+    };
+  moves ? glide(change) : change();
+  call("config", {[key]: on}).catch(() => {});
+}

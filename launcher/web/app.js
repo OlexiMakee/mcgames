@@ -1,13 +1,14 @@
 // Puts the parts of the page together and keeps them up to date.
 import {patch, el} from "./dom.js";
-import {$, S, T, act, call, load, onChange, put, redraw, say, ui} from "./state.js";
-import {VIEWS, flip, side} from "./side.js";
+import {$, S, T, act, call, flip, load, onChange, put, redraw, say, ui} from "./state.js";
+import {VIEWS, side} from "./side.js";
 import {strip} from "./strip.js";
 import {isPage, library} from "./library.js";
 import {close, panel} from "./game.js";
 import {ask} from "./ask.js";
 import {listen} from "./report.js";
 import {setupLeft} from "./setup.js";
+import {pad} from "./pad.js";
 import {STORES} from "./i18n.js";
 
 const night = matchMedia("(prefers-color-scheme: dark)");
@@ -110,6 +111,7 @@ document.addEventListener("toggle-side", () => flip("sidebar", true)); // From t
 
 onChange(draw);
 listen();
+pad(close);
 await load();
 if (!S.games.some(VIEWS.installed)) {
   ui.view = "all";

@@ -28,3 +28,40 @@ export const confirm = (title, text, yes) =>
     document.body.append(box);
     box.showModal();
   });
+
+// One of several options as a list of buttons, for a controller. -> the chosen value, or null
+export const choice = (title, options, now) =>
+  new Promise(done => {
+    const end = value => {
+      box.remove();
+      done(value);
+    };
+    const box = el(
+      "dialog",
+      {
+        className: "choice",
+        "aria-label": title,
+        onclick: e => e.target === box && end(null),
+        oncancel: () => end(null),
+      },
+      el(
+        "div",
+        {},
+        el("h2", {}, title),
+        options.map(o =>
+          el(
+            "button",
+            {
+              "aria-pressed": o.value === now,
+              autofocus: o.value === now,
+              disabled: o.disabled,
+              onclick: () => end(o.value),
+            },
+            o.textContent,
+          ),
+        ),
+      ),
+    );
+    document.body.append(box);
+    box.showModal();
+  });

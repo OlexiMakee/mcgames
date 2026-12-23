@@ -29,6 +29,7 @@ from .store import event
 
 SAVES_BEGIN = 8  # Seconds until Steam starts to upload the saves of a game that has just closed
 FOLLOW = ROOT / "native/bin/window-follow.exe"
+PLACE = ROOT / "native/bin/window-place.exe"
 
 
 def setup_state(key, inst, profile):
@@ -123,16 +124,15 @@ class Player:
     # ---- monitors
 
     def use_display(self, key, inst):
-        """Tell the game its monitor and match the resolution to it. Games without such a setting open on the main
-        one."""
+        """Tell the game its monitor and match the resolution to it. Games without such a setting open where they like,
+        and `begun` moves their window."""
         if inst["where"] != "windows":
             return
         monitors, user = displays.connected(max_age=0), choices.of(key)
-        picks = graphics.picks_monitor(key)
-        d = displays.choose(monitors, choices.display(key) if picks else None)
+        d = displays.choose(monitors, choices.display(key))
         if not d:
             return
-        if picks:
+        if graphics.picks_monitor(key):
             graphics.set_output(key, bottle.users_dir(), displays.number(monitors, d))
         size, seen = "%dx%d" % (d["width"], d["height"]), user.get("fitted")
         # Otherwise only when the monitor changed, so a resolution picked inside the game stays.
@@ -141,19 +141,30 @@ class Player:
         if size != seen:
             choices.save(key, fitted=size)
 
+    def begun(self, key, exe):
+        """The game's program runs now, however it was started. Without a chosen monitor nobody touches its window, and
+        a game that reads the monitor from its own file needs no help."""
+        if not graphics.picks_monitor(key) and choices.display(key):
+            # Whisky lays out the DLLs of whatever it starts, so the helper asks for the same ones as the game.
+            engine.write_settings(PLACE, overrides=self.profiles.settings_for(key))
+            self.aim(PLACE, exe.replace("\\", "/").rsplit("/", 1)[-1], key)
+
     def follow_window(self, key):
-        """Put the running game on the chosen monitor and let its window follow the player from there on.
-        A helper started before goes first: two would pull the window apart."""
-        name = graphics.followed(key)
+        """Put the running game on the chosen monitor and let its window follow the player from there on."""
+        if name := graphics.followed(key):
+            self.aim(FOLLOW, name, key)
+
+    def aim(self, helper, name, key):
+        """A helper started before goes first: two would pull the window apart."""
         d = displays.choose(displays.connected(max_age=0), choices.display(key))
-        if not name or not d or not FOLLOW.exists():
+        if not d or not helper.exists():
             return
         for row in processes():
-            if row[3].lower().endswith("\\" + FOLLOW.name):
+            if row[3].lower().endswith("\\" + helper.name):
                 os.kill(row[0], signal.SIGTERM)
         engine.start(
             "window",
-            FOLLOW,
+            helper,
             name,
             str(d["x"] + d["width"] // 2),
             str(d["y"] + d["height"] // 2),
@@ -172,8 +183,10 @@ class Player:
         if key not in library.load()["games"]:
             raise KeyError(key)
         choices.save(key, display=display)
-        if key in self.running.games():
+        row = self.running.games().get(key)
+        if row and library.installed()[key]["where"] == "windows":
             self.follow_window(key)
+            self.begun(key, row[3])
 
     # ---- trouble at the start
 

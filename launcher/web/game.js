@@ -8,7 +8,6 @@ import {
   download,
   gb,
   isRunning,
-  langName,
   lastPlayed,
   loading,
   marks,
@@ -21,6 +20,7 @@ import {confirm} from "./confirm.js";
 import {icon} from "./icons.js";
 import {fade, glide} from "./motion.js";
 import {tip} from "./tip.js";
+import {tune} from "./tune.js";
 
 export async function show(key) {
   const was = ui.open;
@@ -179,12 +179,10 @@ function needs(d) {
   ];
 }
 
-// How a Windows game runs here: translator, graphics level, reports of other players, past sessions.
+// How a Windows game runs here, and what the wikis say.
 function windowsPart(d) {
   const pr = d.profile,
-    f = d.facts,
-    g = d.graphics,
-    own = pr.reasons.includes("user_choice");
+    f = d.facts;
   const seen = [
     ["Whisky", f.whisky],
     ["Wine", f.wine],
@@ -200,43 +198,6 @@ function windowsPart(d) {
       pr.reasons.map(r => el("li", {}, T.reason[r])),
       pr.bits32 && el("li", {}, T.bits32),
     ),
-    el("h3", {}, T.translator),
-    pr.locked
-      ? el("p", {}, translator(pr.settings.graphicsBackend))
-      : el(
-          "select",
-          {
-            "aria-label": T.translator,
-            onchange: e => act("profile", {key: d.key, graphicsBackend: e.target.value || null}, () => T.saved)(),
-          },
-          el("option", {value: ""}, T.recommended(translator(pr.recommended.backend), pr.recommended.source)),
-          Object.entries(S.hardware.backends)
-            .filter(x => x[1] && !(pr.bits32 && x[0] === "d3dMetal"))
-            .map(([k]) => el("option", {value: k, selected: own && pr.settings.graphicsBackend === k}, translator(k))),
-        ),
-    g && el("h3", {}, T.graphics),
-    g &&
-      el(
-        "select",
-        {
-          "aria-label": T.graphics,
-          onchange: e => act("level", {key: d.key, level: e.target.value || null}, () => T.saved)(),
-        },
-        el("option", {value: ""}, T.recommended(T.level[g.recommended], g.source)),
-        Object.entries(T.level).map(([k, name]) => el("option", {value: k, selected: g.level === k}, name)),
-      ),
-    g && el("p", {className: "soft"}, T.graphicsNote),
-    d.vibration != null && el("h3", {}, T.vibration),
-    d.vibration != null && el("p", {}, T.vibrationNote),
-    d.vibration != null &&
-      el(
-        "button",
-        {
-          disabled: !!S.running,
-          onclick: act("vibration", {key: d.key, on: !d.vibration}, () => (d.vibration ? T.vibOff : T.vibOn)),
-        },
-        d.vibration ? T.off : T.on,
-      ),
     seen.length > 0 && el("h3", {}, T.wikis),
     seen.length > 0 && el("p", {}, seen.map(([k, v]) => `${k}: ${T.rating[v]}`).join(", ") + "."),
     [f.highball?.note, f.agw_notes]
@@ -246,92 +207,6 @@ function windowsPart(d) {
       ),
     f.odds && el("p", {className: "soft"}, T.odds(f.odds.tier, f.odds.n)),
   ];
-}
-
-// The player may disagree with the rules; "automatic" gives the choice back to them.
-function category(d) {
-  const pr = d.profile,
-    mine = pr.verdict !== pr.auto || d.category;
-  return [
-    el("h3", {}, T.category),
-    el(
-      "select",
-      {
-        "aria-label": T.category,
-        onchange: e => act("category", {key: d.key, category: e.target.value || null}, () => T.saved)(),
-      },
-      el("option", {value: ""}, T.autoCategory(T.verdict[pr.auto])),
-      Object.keys(T.windowsViews).map(k =>
-        el("option", {value: k, selected: !!mine && pr.verdict === k}, T.verdict[k]),
-      ),
-    ),
-  ];
-}
-
-// Choice of the language of one game.
-function gameLanguage(d) {
-  const l = d.language;
-  return [
-    el("h3", {}, T.changeLang),
-    el(
-      "select",
-      {
-        "aria-label": T.changeLang,
-        disabled: !!S.busy.language,
-        onchange: e =>
-          act("language", {key: d.key, language: e.target.value}, () => (S.busy.language ? T.langApplying : T.saved))(),
-      },
-      l.options.map(x =>
-        el("option", {value: x.id, selected: l.now === x.id}, langName(x.code) + (x.audio ? T.voiced : "")),
-      ),
-    ),
-    !l.known && el("p", {className: "soft"}, T.langUnknown),
-  ];
-}
-
-// Offered only when there is a choice. A monitor that is not connected now falls back to the main one.
-function monitor(d) {
-  const now = S.displays.find(x => x.id === d.display) || S.displays.find(x => x.main);
-  return [
-    el("h3", {}, T.display),
-    el(
-      "div",
-      {className: "row", role: "group", "aria-label": T.display},
-      S.displays.map(x =>
-        el(
-          "button",
-          {
-            "aria-pressed": x === now,
-            disabled: isRunning(d) && !(d.moves_live && S.running_games.includes(d.key)),
-            onclick: act("display", {key: d.key, display: x.id}),
-          },
-          T.displayName(x) + (x.main ? ` (${T.displayMain})` : ""),
-        ),
-      ),
-    ),
-  ];
-}
-
-// Sound devices of this game. Empty = the common choice from the settings.
-function sound(d) {
-  const row = kind => {
-    const own = d.sound[kind],
-      common = S.config["sound_" + kind],
-      list = S.sounds.filter(x => x[kind]),
-      away = own?.id && !list.some(x => x.id === own.id);
-    return el(
-      "select",
-      {
-        "aria-label": T.sound[kind],
-        onchange: e => act("sound", {key: d.key, kind, device: e.target.value || null}, () => T.applied)(),
-      },
-      el("option", {value: "", selected: !own}, `${T.soundShort[kind]}: ${T.soundCommon(common?.name)}`),
-      el("option", {value: "auto", selected: own === "auto"}, T.soundAuto()),
-      away && el("option", {value: own.id, selected: true, disabled: true}, T.soundAway(own.name)),
-      list.map(x => el("option", {value: x.id, selected: own?.id === x.id}, x.name)),
-    );
-  };
-  return [el("h3", {}, T.tabs.sound), el("div", {className: "pair"}, row("output"), row("input"))];
 }
 
 // Removal of a game, after a question.
@@ -486,21 +361,8 @@ export function panel() {
       el("p", {className: "soft"}, S.starting ? T.waitStart(shortName(busy)) : T.unsaved),
     d.suggestions.filter(s => s.status === "open").map(tip),
     win && needs(d),
-    ready && d.picks_monitor && S.displays.length > 1 && monitor(d),
     d.installed && files(d),
-    el(
-      "label",
-      {},
-      el("input", {
-        type: "checkbox",
-        checked: d.overlay,
-        onchange: e => act("overlay", {key: d.key, on: e.target.checked})(),
-      }),
-      T.ovGame,
-    ),
-    gameLanguage(d),
-    win && ready && S.sounds.length > 0 && sound(d),
-    win && category(d),
+    tune(d),
     win ? windowsPart(d) : macPart(d),
     d.fps.length > 0 && el("h3", {}, T.fpsBySettings),
     d.fps.length > 0 &&

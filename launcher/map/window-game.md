@@ -46,45 +46,12 @@ Extra launchers and Apple's toolkit. One button installs every missing launcher.
 - Words (`i18n.js`): `needs`, `gptk`, `gptkBetter`, `gptkLink`, `appReady`, `appMissing`, `setupDone`, `setupSignIn`, `setupLater`, `appFailed`
 - Shown: What it needs; Component required: Game Porting Toolkit; Component recommended: Game Porting Toolkit; Apple's page; … is installed.; …: the game won't start without it.; ready; sign in from settings; the launcher does this when the game starts; Couldn't install …. Try again.
 
-## game.js windowsPart: How a Windows game runs here: translator, graphics level, reports of other players, past sessions
+## game.js windowsPart: How a Windows game runs here, and what the wikis say
 
-How a Windows game runs here: translator, graphics level, reports of other players, past sessions.
+How a Windows game runs here, and what the wikis say.
 
-- Actions: `level`, `profile`, `vibration`
-- Words (`i18n.js`): `how`, `bits32`, `translator`, `saved`, `recommended`, `graphics`, `graphicsNote`, `vibration`, `vibOff`, `vibOn`, `off`, `on`, `wikis`, `odds`
-- Shown: How it runs; The game is 32-bit. Wine runs it on current macOS too.; DirectX translator; Saved.; Recommended: …, …[by]}; Game graphics; Applies from the next start.; Stronger DualSense vibration; Off, the original file is back.; On. Play offline.; Turn off; Turn on; Compatibility databases; On Linux, which also uses Wine: … (ProtonDB, reports: …). For a Mac it is only a hint.
-
-## game.js category: The player may disagree with the rules; "automatic" gives the choice back to them
-
-The player may disagree with the rules; "automatic" gives the choice back to them.
-
-- Actions: `category`
-- Words (`i18n.js`): `category`, `saved`, `autoCategory`
-- Shown: Category; Saved.; Automatic: …
-
-## game.js gameLanguage: Choice of the language of one game
-
-Choice of the language of one game.
-
-- Actions: `language`
-- Words (`i18n.js`): `changeLang`, `langApplying`, `saved`, `voiced`, `langUnknown`
-- Shown: Change language; Changing the language, Steam will restart.; Saved.; , voiced; Available languages unknown.
-
-## game.js monitor: Offered only when there is a choice
-
-Offered only when there is a choice. A monitor that is not connected now falls back to the main one.
-
-- Actions: `display`
-- Words (`i18n.js`): `display`, `displayMain`
-- Shown: Monitor; main
-
-## game.js sound: Sound devices of this game
-
-Sound devices of this game. Empty = the common choice from the settings.
-
-- Actions: `sound`
-- Words (`i18n.js`): `applied`, `soundAway`
-- Shown: Changed. Takes effect at the next start.; … (not connected)
+- Words (`i18n.js`): `how`, `bits32`, `wikis`, `odds`
+- Shown: How it runs; The game is 32-bit. Wine runs it on current macOS too.; Compatibility databases; On Linux, which also uses Wine: … (ProtonDB, reports: …). For a Mac it is only a hint.
 
 ## game.js uninstall: Removal of a game, after a question
 
@@ -122,6 +89,5 @@ The big button of a game: Install, Play, Stop, Resume.
 
 The side page of one game, from its picture to its history.
 
-- Actions: `overlay`
-- Words (`i18n.js`): `close`, `played`, `more`, `noScore`, `score`, `waitStart`, `unsaved`, `ovGame`, `fpsBySettings`, `sessions`, `players`, `playersNone`
-- Shown: Close; … played; More; No score yet; Score … out of 100; … is starting.; Unsaved progress will be lost.; Show FPS and readings in the game; FPS by settings; Recent sessions; Mac owner reports; No reports from Macs found yet.
+- Words (`i18n.js`): `close`, `played`, `more`, `noScore`, `score`, `waitStart`, `unsaved`, `fpsBySettings`, `sessions`, `players`, `playersNone`
+- Shown: Close; … played; More; No score yet; Score … out of 100; … is starting.; Unsaved progress will be lost.; FPS by settings; Recent sessions; Mac owner reports; No reports from Macs found yet.

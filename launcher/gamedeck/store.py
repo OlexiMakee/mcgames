@@ -59,6 +59,7 @@ DEFAULT_CONFIG = {
     "sort": "recent",
     "sidebar": True,  # False = only icons
     "mac_info": True,  # False = only the chip and the memory
+    "game_settings": False,  # True = the settings on a game's page are unfolded
     "game_language": None,
     "ask_feedback": True,
     "keep_awake": True,  # The screen stays on while a game runs
