@@ -8,14 +8,14 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from .paths import DATA, ROOT, WHISKY_CMD, WHISKY_LIBS, WHISKY_REGISTRY
+from .paths import BOTTLES, DATA, WHISKY_CMD, WHISKY_LIBS, WHISKY_REGISTRY
 from .store import config
 
 OVERRIDE_KEYS = {"graphicsBackend", "dxvk"}
 
 
 def bottle_path():
-    return ROOT / "bottles" / config()["bottle"]
+    return BOTTLES / config()["bottle"]
 
 
 WINESERVER = WHISKY_LIBS / "Wine/bin/wineserver"

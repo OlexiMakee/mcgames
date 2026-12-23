@@ -80,7 +80,7 @@ def make(svc, port=0):
                 return self.reply(200, f.read_bytes(), TYPES.get(f.suffix, "application/octet-stream"))
             if not self.allowed():
                 return self.reply(403, {"error": "forbidden"})
-            pages = {"/api/state": lambda: svc.state(), "/api/live": lambda: svc.live(), "/api/game": lambda: svc.game(parse_qs(u.query)["key"][0])}
+            pages = {"/api/state": lambda: svc.state(), "/api/live": lambda: svc.live(), "/api/game": lambda: svc.game(parse_qs(u.query)["key"][0]), "/api/size": lambda: svc.size(parse_qs(u.query)["key"][0])}
             if u.path not in pages:
                 return self.reply(404, {"error": "not_found"})
             try:

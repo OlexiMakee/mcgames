@@ -5,8 +5,8 @@ import threading
 import time
 from pathlib import Path
 
-from . import advisor, apps, bottle, choices, displays, engine, epic, graphics, hud, library, mac_steam, steam_client
-from .monitor import game_programs, log_sizes, new_log_lines, processes
+from . import advisor, apps, bottle, choices, displays, engine, epic, graphics, hud, library, mac_steam, rockstar, steam_client
+from .monitor import log_sizes, new_log_lines, processes
 from .running import START_SECONDS
 from .paths import ROOT, WHISKY_CMD
 from .proc import spawn
@@ -22,9 +22,7 @@ def setup_state(key, inst, profile):
         return []
     steps = [("engine", engine.corrected())]
     if "app:rockstar" in profile["todo"]:
-        steps += [("rockstar_pages", apps.rockstar_fixed(bottle.bottle_path())),
-                  ("epic_parent", epic.PARENT.exists()),
-                  ("game_dxmt", bottle.dxmt_ready(game_programs(inst["dir"])))]
+        steps += rockstar.steps(inst["dir"])
     if key.startswith("epic:"):
         steps.append(("epic_account", epic.has_account()))
     return steps
@@ -80,12 +78,8 @@ class Player:
             threading.Thread(target=self.watch_sound, args=(key, begin, logs), daemon=True).start()
             if g["store"] == "steam":
                 threading.Thread(target=self.watch_question, args=(key, g["appid"], begin), daemon=True).start()
-        if "app:rockstar" in p["todo"] and again:
-            rows = processes()
-            if apps.rockstar_failed(bottle.bottle_path()) or not any(r[3].lower().endswith("\\launcher.exe") for r in apps.rockstar_programs(rows)):
-                self.close_rockstar()
-            again()
-            threading.Thread(target=self.watch_rockstar, args=(key, again), daemon=True).start()
+        if again:
+            rockstar.begin(key, again, self.running, self.follow_window)
 
     def prepare(self, key, g, inst):
         """The Windows side: the engine, extra launchers, the game's files and settings. -> the profile used"""
@@ -98,6 +92,8 @@ class Player:
             event("engine_unknown")
         for x in extra:
             apps.prepare(x)
+        if "rockstar" in extra:
+            rockstar.prepare_game(inst["dir"])
         bottle.no_crash_window()
         graphics.replace(inst["dir"], p["replace"])
         self.profiles.write_graphics(key, inst, p)
@@ -152,20 +148,7 @@ class Player:
         if key in self.running.games():
             self.follow_window(key)
 
-    # ---- the Rockstar launcher
-
-    def close_rockstar(self):
-        """A failed Rockstar launcher leaves programs behind, and every later start fails on them."""
-        for sig in (signal.SIGTERM, signal.SIGKILL):
-            for row in apps.rockstar_programs(processes()):
-                try:
-                    os.kill(row[0], sig)
-                except ProcessLookupError:
-                    pass
-            for _ in range(10):
-                if not apps.rockstar_programs(processes()):
-                    return
-                time.sleep(0.3)
+    # ---- trouble at the start
 
     def watch_question(self, key, appid, again, pause=1, patience=6):
         """Steam runs hidden, and a question it asks before the start (about the controller, the cloud) stays unseen.
@@ -213,25 +196,4 @@ class Player:
                 return
             logs, first, seen = log_sizes(), time.time(), None
             run.starting = {"key": key, "at": first}
-            again()
-
-    def watch_rockstar(self, key, again, tries=2, pause=1):
-        """Its pages sometimes fail to load in 30 seconds. Clean up and start once more, then tell the player."""
-        since = time.time()
-        while self.running.starting and self.running.starting["key"] == key:
-            time.sleep(pause)
-            if key in self.running.games():
-                return self.follow_window(key)
-            if not apps.rockstar_failed(bottle.bottle_path(), since):
-                continue
-            event("rockstar_failed", key=key, left=tries - 1)
-            self.close_rockstar()
-            if not self.running.starting:
-                return
-            tries -= 1
-            if not tries:
-                self.running.start_error, self.running.starting = {"key": key, "code": "rockstar_failed"}, None
-                return
-            since = time.time()
-            self.running.starting = {"key": key, "at": since}
             again()

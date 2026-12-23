@@ -536,15 +536,15 @@ def test_failed_component_can_be_tried_again(monkeypatch):
 
 
 def test_rockstar_shim_keeps_the_original_and_survives_updates(tmp_path):
-    from gamedeck import apps
-    d = tmp_path / apps.ROCKSTAR / "Social Club"
-    assert apps.fix_rockstar(tmp_path) is False
+    from gamedeck import rockstar
+    d = tmp_path / rockstar.FOLDER / "Social Club"
+    assert rockstar.fix(tmp_path) is False
     d.mkdir(parents=True)
-    exe, real, shim = d / "SocialClubHelper.exe", d / "SocialClubHelper_real.exe", apps.ROCKSTAR_SHIM.read_bytes()
+    exe, real, shim = d / "SocialClubHelper.exe", d / "SocialClubHelper_real.exe", rockstar.SHIM.read_bytes()
     for version in (b"one", b"two"):
         exe.write_bytes(version)
         for _ in range(2):
-            assert apps.fix_rockstar(tmp_path) and exe.read_bytes() == shim and real.read_bytes() == version
+            assert rockstar.fix(tmp_path) and exe.read_bytes() == shim and real.read_bytes() == version
 
 
 def test_rockstar_starter_is_not_the_running_game():
@@ -687,30 +687,30 @@ def test_dragged_window_becomes_the_choice(monkeypatch):
 
 
 def test_failed_rockstar_start_is_cleaned_and_repeated_once(tmp_path, monkeypatch):
-    from gamedeck import apps, play
+    from gamedeck import rockstar
     p, run = player(monkeypatch, dict)
     run.starting, done = {"key": "g", "at": 0}, []
-    p.close_rockstar = lambda: done.append("clean")
-    monkeypatch.setattr(play, "event", lambda *a, **k: None)
-    monkeypatch.setattr(play.bottle, "bottle_path", lambda: tmp_path)
-    monkeypatch.setattr(apps, "rockstar_failed", lambda b, since=0: True)
-    p.watch_rockstar("g", lambda: done.append("start"), pause=0)
+    monkeypatch.setattr(rockstar, "close", lambda: done.append("clean"))
+    monkeypatch.setattr(rockstar, "event", lambda *a, **k: None)
+    monkeypatch.setattr(rockstar.bottle, "bottle_path", lambda: tmp_path)
+    monkeypatch.setattr(rockstar, "failed", lambda b, since=0: True)
+    rockstar.watch("g", lambda: done.append("start"), run, None, pause=0)
     assert done == ["clean", "start", "clean"]
     assert run.starting is None and run.start_error == {"key": "g", "code": "rockstar_failed"}
 
 
 def test_rockstar_error_and_programs(tmp_path):
-    from gamedeck import apps
+    from gamedeck import rockstar
     log = tmp_path / "drive_c/users/me/Documents/Rockstar Games/Launcher/launcher.log"
     log.parent.mkdir(parents=True)
     log.write_text("fine")
-    assert not apps.rockstar_failed(tmp_path)
+    assert not rockstar.failed(tmp_path)
     log.write_text("* Setting error condition")
-    assert apps.rockstar_failed(tmp_path) and not apps.rockstar_failed(tmp_path, log.stat().st_mtime + 1)
+    assert rockstar.failed(tmp_path) and not rockstar.failed(tmp_path, log.stat().st_mtime + 1)
     base = "C:\\Program Files\\Rockstar Games\\"
     rows = [(i, 0, 0, x) for i, x in enumerate([base + "Social Club\\SocialClubHelper_real.exe", base + "Launcher\\Launcher.exe",
                                                 base + "Launcher\\RockstarService.exe", "C:\\Epic Games\\GTAV\\GTA5.exe"])]
-    assert [r[0] for r in apps.rockstar_programs(rows)] == [0, 1]
+    assert [r[0] for r in rockstar.programs(rows)] == [0, 1]
 
 
 def test_kill_all_finds_only_what_came_from_here(monkeypatch):
@@ -1028,9 +1028,9 @@ def test_cover_address_with_a_hash():
 
 
 def test_little_nightmares_keeps_what_the_player_found(tmp_path):
-    from gamedeck import graphics
+    from gamedeck import graphics, recipes
     key = "steam:2149010"
-    path = tmp_path / json.loads((graphics.RECIPES / "graphics.json").read_text())[key]["file"]
+    path = tmp_path / recipes.of("graphics", key)["file"]
     path.parent.mkdir(parents=True)
     path.write_text("[/Script/TarsierUtilities.TarGameUserSettings]\nFSRQuality=Off\nbUseVSync=False\nResolutionSizeX=1280\nResolutionSizeY=720\n")
     assert graphics.apply(key, tmp_path, tmp_path, "medium") and graphics.fit(key, tmp_path, tmp_path, 1800, 1169)
@@ -1393,3 +1393,86 @@ def test_a_program_started_by_a_relative_path_gets_its_full_one(monkeypatch):
     monkeypatch.setattr(monitor.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "%d 0 0 ./dosbox/dosbox\n999999 0 0 ./gone\n" % os.getpid()}))
     mine, gone = [r[3] for r in monitor.processes()]
     assert mine.startswith("/") and gone == "./gone"
+
+
+def test_marks_of_a_card_come_from_data():
+    ev = {**NONE, "pcgw": pcgw(d3d=[11], apps={"steam": ["ubisoft"], "epic": ["rockstar"]})}
+    marks = lambda game, ev=ev: rules.profile(game, ev, HW)["marks"]
+    assert marks({"name": "X", "mac": True, "store": "steam"}) == ["mac"]
+    assert marks({**WIN, "store": "steam"}) == ["windows", "steam", "ubisoft"]
+    assert marks({**WIN, "store": "epic"}) == ["windows", "epic", "rockstar"]
+    # Epic names the launcher itself, also for a game without a wiki page, and it is not shown twice.
+    p = rules.profile({**WIN, "store": "epic", "launchers": ["ubisoft"]}, NONE, HW)
+    assert p["marks"] == ["windows", "epic", "ubisoft"] and p["todo"] == ["app:ubisoft"]
+    assert marks({**WIN, "store": "epic", "launchers": ["rockstar"]}) == ["windows", "epic", "rockstar"]
+
+
+def test_epic_names_the_launcher():
+    from gamedeck import epic
+    said = lambda **k: {"customAttributes": {n: {"value": v} for n, v in k.items()}}
+    assert epic.launchers(said(ThirdPartyManagedProvider="UbisoftConnect")) == ["ubisoft"]
+    assert epic.launchers(said(ThirdPartyManagedApp="The EA App")) == ["ea"]
+    assert epic.launchers(said(FolderName="EAGames")) == [] == epic.launchers({})
+
+
+def test_steam_size_counts_only_what_this_system_gets():
+    part = lambda n, **c: {"config": c, "manifests": {"public": {"size": str(n), "download": str(n // 2)}}}
+    app = {"depots": {"1": part(100), "2": part(10, oslist="windows"), "3": part(20, oslist="macos"), "4": part(1, language="french"), "5": part(2, language="english"),
+                      "6": {**part(500), "dlcappid": "9"}, "7": {**part(500), "sharedinstall": "1"}, "8": part(500, osarch="32"), "branches": {"public": {}}, "baselanguages": ""}}
+    assert steam.depots_size(app, False, "english") == {"disk": 112, "download": 56, "about": False}
+    assert steam.depots_size(app, True, "french")["disk"] == 121
+    assert steam.depots_size({}, False, "english") is None
+    shop = {"pc_requirements": {"minimum": "<strong>Storage:</strong> 50 GB available space"}, "mac_requirements": []}
+    assert steam.shop_size(shop, False) == {"disk": 50 * 10**9, "download": None, "about": True} and steam.shop_size(shop, True) is None
+
+
+def test_gog_size_and_the_kept_answer(tmp_path):
+    from gamedeck import gog, sizes
+    d = {"size": {"*": {"download_size": 1, "disk_size": 2}, "en-US": {"download_size": 10, "disk_size": 20}, "fr-FR": {"download_size": 100, "disk_size": 200}}}
+    assert gog.download_size(d, "fr")["disk"] == 202 and gog.download_size(d, "uk")["disk"] == 22
+
+    class Store:
+        asked = 0
+
+        def size(self, game, profile, language):
+            Store.asked += 1
+            if Store.asked > 1:
+                raise OSError
+            return {"disk": 5}
+    ask = lambda now: sizes.of("k", {}, {"where": "windows"}, None, Store(), tmp_path / "s.json", now)
+    assert ask(100) == ask(200) == {"disk": 5} and Store.asked == 1
+    assert ask(100 + sizes.KEEP * 2) == {"disk": 5} and Store.asked == 2  # No answer: the old one stays.
+
+
+def test_one_recipe_for_a_game_bought_elsewhere():
+    from gamedeck import recipes
+    table = {"epic:a": {"args": ["x"]}, "steam:1": "epic:a"}
+    assert recipes.of("n", "steam:1", table) == {"args": ["x"]} and recipes.of("n", "steam:2", table) == {}
+
+
+def test_choosing_the_folder(tmp_path, monkeypatch):
+    from gamedeck import place
+    file, home = tmp_path / "s/place.json", tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(place, "suggested", lambda: home / place.NAME)
+    assert place.state(file) == {"state": "new", "folder": str(home / place.NAME)} and not file.exists()
+    (home / "photo").touch()
+    got = place.choose(home, file)  # A folder with other things in it gets one of ours inside.
+    assert got == home / place.NAME and place.state(file) == {"state": "chosen", "folder": str(got)}
+    assert place.choose(got, file) == got
+    got.rmdir()
+    assert place.state(file)["state"] == "missing" and not got.exists()
+    monkeypatch.setattr(place, "links", lambda p: False)
+    with pytest.raises(ValueError, match="no_links"):
+        place.choose(home / "usb", file)
+    assert not (home / "usb").exists()
+
+
+def test_a_folder_from_before_is_found_without_asking(tmp_path, monkeypatch):
+    from gamedeck import place
+    old = tmp_path / place.NAME
+    (old / "launcher/bottles").mkdir(parents=True)
+    monkeypatch.setattr(place, "suggested", lambda: old)
+    assert place.state(tmp_path / "p.json")["state"] == "chosen" and place.remembered(tmp_path / "p.json") == old
+    assert place.base(old) == old / "launcher" and place.base(tmp_path) == tmp_path
+    assert place.choose(old, tmp_path / "p.json") == old

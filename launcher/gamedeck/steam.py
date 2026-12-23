@@ -105,6 +105,43 @@ def store_languages(ids):
     return out
 
 
+DEPOTS = "https://api.steamcmd.net/v1/info/%d"  # Steam's own public record of a game, as SteamCMD prints it
+SHOP = "https://store.steampowered.com/api/appdetails?l=english&appids=%d"
+
+
+def depots_size(app, mac, language, branch="public"):
+    """Sum of the parts Steam would download: for this system and language, without DLCs and common Microsoft files."""
+    disk = down = 0
+    for d in app.get("depots", {}).values():
+        if not isinstance(d, dict) or d.get("dlcappid") or d.get("sharedinstall"):
+            continue
+        c, files = d.get("config") or {}, d.get("manifests") or {}
+        m = files.get(branch) or files.get("public")
+        if not isinstance(m, dict) or c.get("oslist") and ("macos" if mac else "windows") not in c["oslist"].split(","):
+            continue
+        if c.get("language") and c["language"] != language or c.get("osarch") == "32" or c.get("lowviolence") == "1":
+            continue
+        disk, down = disk + int(m.get("size", 0)), down + int(m.get("download", 0))
+    return {"disk": disk, "download": down, "about": False} if disk else None
+
+
+def shop_size(app, mac):
+    """The rounded figure of the system requirements."""
+    text = re.sub(r"<[^>]+>", " ", str((app.get("mac_requirements" if mac else "pc_requirements") or {})))
+    m = re.search(r"(?:Storage|Hard (?:Drive|Disk)(?: Space)?|Hard Disk Space)\W+(\d+(?:[.,]\d+)?)\s*(GB|MB)", text, re.I)
+    return m and {"disk": int(float(m[1].replace(",", ".")) * (1e9 if m[2].upper() == "GB" else 1e6)), "download": None, "about": True}
+
+
+def size(appid, mac, language=None, branch=None):
+    try:
+        got = depots_size(get_json(DEPOTS % appid, timeout=12, tries=1)["data"][str(appid)], mac, language or "english", branch or "public")
+        if got:
+            return got
+    except (OSError, ValueError, KeyError):
+        pass  # A free service of volunteers; the shop answers too, only less exactly.
+    return shop_size(get_json(SHOP % appid, timeout=12, tries=1)[str(appid)].get("data", {}), mac)
+
+
 def picture(assets):
     """Newer games keep the cover under a name with a hash, so the address cannot be guessed from the id."""
     path = assets.get("asset_url_format", "")

@@ -1,7 +1,7 @@
 // The menu of one game on the right.
 import {el} from "./dom.js";
-import {S, T, act, details, redraw, ui} from "./state.js";
-import {art, day, download, gb, isRunning, langName, lastPlayed, loading, progress, shortName, time, translator} from "./format.js";
+import {S, T, act, call, details, redraw, ui} from "./state.js";
+import {art, day, download, gb, isRunning, langName, lastPlayed, loading, marks, progress, shortName, time, translator} from "./format.js";
 import {confirm} from "./confirm.js";
 import {fade, glide} from "./motion.js";
 import {tip} from "./library.js";
@@ -18,6 +18,24 @@ export async function show(key) {
   else glide(() => { document.body.classList.add("panel-open"); redraw(); }, key);
   panel.scrollTop = 0;
   if (was) fade(panel.firstElementChild);
+  if (!d.installed && !(key in ui.sizes)) measure(key);
+}
+
+// The store is asked after the page is there: its answer can take a few seconds. An unknown size is asked for again next time.
+async function measure(key) {
+  ui.sizes[key] = "wait";
+  try { ui.sizes[key] = await call("size?key=" + encodeURIComponent(key)); } catch { ui.sizes[key] = null; }
+  redraw();
+  if (!ui.sizes[key]) setTimeout(() => delete ui.sizes[key], 0);
+}
+
+function need(d) {
+  const s = ui.sizes[d.key];
+  if (d.installed || S.downloads[d.key]) return null;
+  if (s === "wait") return el("p", {className: "soft"}, T.sizeWait);
+  if (!s) return el("p", {className: "soft"}, T.sizeUnknown);
+  return [el("p", {}, T.sizeNeeds(gb(s.disk)), s.download && s.download < s.disk * .97 && el("span", {className: "soft"}, " " + T.sizeLoads(gb(s.download)))),
+    s.disk > S.disk.free && el("p", {className: "bad"}, T.sizeShort(gb(S.disk.free)))];
 }
 
 // The content stays until the menu has slid away.
@@ -145,13 +163,14 @@ export function panel() {
   return el("div", {key: d.key},
     el("button", {className: "x", "aria-label": T.close, onclick: close}, "×"), art(d),
     el("h2", {}, d.name),
-    el("p", {className: "v " + pr.verdict}, T.verdict[pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : "")),
+    el("p", {className: "v " + pr.verdict}, marks({marks: pr.marks}), T.verdict[pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : "")),
     d.played_at > 0 && el("p", {className: "soft"}, lastPlayed(d)),
     win && f.hand && el("p", {}, f.hand[S.lang] || f.hand.en, " ", f.hand.url && el("a", {href: f.hand.url, target: "_blank"}, T.more)),
     win && pr.verdict === pr.auto && T.why[pr.verdict] && el("p", {className: "soft"}, T.why[pr.verdict]),
     el("p", {}, pr.score == null ? T.noScore : el("b", {}, T.score(pr.score)), basis && el("span", {className: "soft"}, ` (${basis})`)),
     S.downloads[d.key] && download(d.key),
     !loading(d.key) && el("div", {className: "row"}, mainButton(d, busy)),
+    need(d),
     ready && busy && busy !== d.key && el("p", {className: "soft"}, S.starting ? T.waitStart(shortName(busy)) : T.unsaved),
     d.suggestions.filter(s => s.status === "open").map(tip),
     win && needs(d),

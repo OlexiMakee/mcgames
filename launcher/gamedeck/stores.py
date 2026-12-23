@@ -4,13 +4,14 @@
     launch_windows(key, game, inst, profile, exe, language)  -> None when started; a function that starts it when the
                                                                 caller must first clean up the Rockstar launcher
     install(key, game, profile, language)
-    uninstall(key, game, inst)"""
+    uninstall(key, game, inst)
+    size(game, profile, language)  -> {disk, download, about} of what install would bring, None if unknown"""
+import json
 import re
 import subprocess
 from pathlib import Path
 
 from . import apps, bottle, epic, gog, hud, languages, steam, steam_client
-from .monitor import game_programs
 from .paths import WHISKY_CMD
 from .proc import log_file, spawn, wait_until
 from .store import config
@@ -31,6 +32,9 @@ class Steam:
             spawn(["/bin/sh", "-c", command], key)
         else:
             spawn([str(WHISKY_CMD), "launch", str(g["appid"]), "--bottle", config()["bottle"]], key)
+
+    def size(self, g, profile, language):
+        return steam.size(g["appid"], profile["where"] == "mac", language, profile.get("branch"))
 
     def install(self, key, g, profile, language):
         if profile["where"] == "mac":
@@ -81,10 +85,10 @@ class Epic:
         # them with the Rockstar launcher, which runs on nothing but DXMT.
         bottle.write_settings(epic.PARENT, overrides=apps.SETTINGS["rockstar"], environment=hud.ENVIRONMENT)
         env["GAMEDECK_PARENT"] = str(epic.PARENT)
-        for x in game_programs(inst["dir"]):
-            bottle.keep_off_d3dmetal(x)
-            bottle.use_dxmt(x)
         return lambda: spawn(command, key, **env)
+
+    def size(self, g, profile, language):
+        return epic.size(g["app"], profile["where"] == "mac") if epic.has_account() else None
 
     def install(self, key, g, profile, language):
         if not epic.has_account():
@@ -115,6 +119,12 @@ class Gog:
         bottle.write_settings(exe, environment=hud.ENVIRONMENT)
         args = [*inst.get("args", []), *profile["args"]]
         spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe), *(["--", *args] if args else [])], key)
+
+    def size(self, g, profile, language):
+        if not gog.has_account():
+            return None
+        mac = profile["where"] == "mac"
+        return gog.download_size(json.loads(gog.gogdl("info", g["app"], "--platform", "osx" if mac else "windows")), languages.CODE.get(language))
 
     def install(self, key, g, profile, language):
         if not gog.has_account():

@@ -1,29 +1,30 @@
-"""Optional rumble booster for Dark Souls: Remastered.
+"""Optional rumble booster for the games in recipes/vibration.json.
 
-It replaces a file in the game folder. The game's own start screen warns that mods can restrict
+It replaces a file in the game folder. Dark Souls warns on its start screen that mods can restrict
 online play, so it is off unless the player turns it on, and off restores the original byte for byte."""
 import shutil
 from pathlib import Path
 
-from . import bottle
+from . import bottle, recipes
 from .paths import DATA, ROOT
 from .store import event
 
 KIT = ROOT / "native/vibration"
 BOOSTER = ROOT / "native/bin/booster.dll"
-SUPPORTED = {"steam:570940": ("xinput1_3.dll", "DarkSoulsRemastered.exe", "DarkSoulsRemastered-xinput1_3.dll")}
 
 
 def state(key, folder):
     """True on, False off, None not supported."""
-    if key not in SUPPORTED:
+    r = recipes.of("vibration", key)
+    if not r:
         return None
-    dll = Path(folder) / SUPPORTED[key][0]
+    dll = Path(folder) / r["dll"]
     return BOOSTER.exists() and dll.exists() and dll.read_bytes() == BOOSTER.read_bytes()
 
 
 def switch(key, folder, on):
-    dll, exe, original = SUPPORTED[key]
+    r = recipes.of("vibration", key)
+    dll, exe, original = r["dll"], r["exe"], r["original"]
     folder, original = Path(folder), DATA / "backup" / original
     if on and not state(key, folder):
         original.parent.mkdir(parents=True, exist_ok=True)

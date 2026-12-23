@@ -2,9 +2,8 @@
 import re
 from pathlib import Path
 
-from . import bottle, choices, compat, graphics, hardware, history, library, rules
-from .paths import RECIPES
-from .store import event, read_json
+from . import bottle, choices, compat, graphics, hardware, history, library, recipes, rules
+from .store import event
 
 HELPER_EXE = re.compile(r"redist|setup|unins|crash|report|install|dxweb|dotnet|cleanup|launcher|touchup", re.I)
 
@@ -48,7 +47,7 @@ class Profiles:
         return {**self.evidence.for_game(key, game), "hand": curated.get(key, {}).get("report")}
 
     def curated(self):
-        return read_json(RECIPES / "curated.json", {})
+        return recipes.load("curated")
 
     def profile(self, key, game, installed, curated=None, users=None, own=None, engine=None):
         curated = self.curated() if curated is None else curated

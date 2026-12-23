@@ -44,7 +44,7 @@ def scan():
     for app, g in lib.items():
         games["epic:" + app] = {"store": "epic", "app": app, "name": compat.clean_title(g["name"]),
                                 "mac": g["mac"], "minutes": g["minutes"], "favorite": False,
-                                "art": g.get("art", "")}
+                                "art": g.get("art", ""), "launchers": g.get("launchers", [])}
     old = load()["games"]
     owned = gog.library()
     if owned is None:

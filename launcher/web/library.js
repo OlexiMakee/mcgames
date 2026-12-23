@@ -1,7 +1,7 @@
 // The middle of the window: the cards or the settings.
 import {el} from "./dom.js";
 import {S, T, act, ui} from "./state.js";
-import {art, download, lastPlayed, isRunning, loading, translator} from "./format.js";
+import {art, download, lastPlayed, marks, isRunning, loading, translator} from "./format.js";
 import {VIEWS} from "./side.js";
 import {settings} from "./settings.js";
 import {guide} from "./setup.js";
@@ -28,7 +28,7 @@ function status(g) {
 
 const card = g => el("button", {key: g.key, className: isRunning(g) ? "card on" : "card", onclick: () => show(g.key), "aria-pressed": ui.open === g.key},
   art(g), loading(g.key) && download(g.key, true),
-  el("div", {}, el("b", {title: g.name}, g.name), el("span", {className: "when"}, lastPlayed(g)),
+  el("div", {}, el("b", {title: g.name}, g.name), el("span", {className: "when"}, el("span", {}, lastPlayed(g)), marks(g)),
     el("span", {className: "meta"}, el("span", {className: "v " + g.verdict}, T.verdict[g.verdict]), el("span", {className: isRunning(g) ? "live" : ""}, status(g)))));
 
 // -> {name, count, content}

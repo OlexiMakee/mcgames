@@ -7,8 +7,8 @@ import shutil
 import time
 from pathlib import Path
 
-from .paths import DATA, RECIPES
-from .store import read_json
+from . import recipes
+from .paths import DATA
 
 LEVELS = ("low", "medium", "high")
 UNREAL_GROUPS = ("ViewDistanceQuality", "AntiAliasingQuality", "ShadowQuality", "PostProcessQuality",
@@ -117,9 +117,8 @@ def unreal_targets(folder, local):
 
 def plan(key, folder, users_dir, level, table=None):
     """-> [(file, {section: {key: value}})]; empty = this game is not supported."""
-    table = read_json(RECIPES / "graphics.json", {}) if table is None else table
-    if key in table:
-        t = table[key]
+    t = recipes.of("graphics", key, table)
+    if t:
         return [(users_dir / t["file"], {s: dict(kv) for s, kv in t["levels"][level].items()})]
     if engine(folder) == "unreal":
         n = LEVELS.index(level)
@@ -131,7 +130,7 @@ def plan(key, folder, users_dir, level, table=None):
 
 def fit(key, folder, users_dir, width, height, table=None):
     """Match the game's resolution to the monitor it opens on. Only existing files: a new one would lack the rest."""
-    t = (read_json(RECIPES / "graphics.json", {}) if table is None else table).get(key)
+    t = recipes.of("graphics", key, table)
     if t and t.get("resolution"):
         want = {s: {k: v.format(w=width, h=height) for k, v in kv.items()} for s, kv in t["resolution"].items()}
         paths = [users_dir / t["file"]]
@@ -150,22 +149,22 @@ def fit(key, folder, users_dir, width, height, table=None):
 
 def picks_monitor(key, table=None):
     """True if the game's own settings say which monitor it opens on."""
-    return bool((read_json(RECIPES / "graphics.json", {}) if table is None else table).get(key, {}).get("output"))
+    return bool(recipes.of("graphics", key, table).get("output"))
 
 
 def followed(key, table=None):
     """Window class of a game that native/window-follow.c keeps full-screen on the monitor the player drags it to."""
-    return (read_json(RECIPES / "graphics.json", {}) if table is None else table).get(key, {}).get("follow")
+    return recipes.of("graphics", key, table).get("follow")
 
 
 def always_fits(key, table=None):
     """Borderless games cover the monitor only at its exact size."""
-    return bool((read_json(RECIPES / "graphics.json", {}) if table is None else table).get(key, {}).get("always_fit"))
+    return bool(recipes.of("graphics", key, table).get("always_fit"))
 
 
 def on_auto(key, users_dir, table=None):
     """True if the game threw our level away and chose its own, as GTA V does when the graphics card's name changes."""
-    t = (read_json(RECIPES / "graphics.json", {}) if table is None else table).get(key, {})
+    t = recipes.of("graphics", key, table)
     p = users_dir / t["file"] if t.get("auto") else None
     have = values(p) if p and p.exists() else {}
     return bool(have) and all(have.get((s, k)) == v for s, kv in t["auto"].items() for k, v in kv.items())
@@ -173,7 +172,7 @@ def on_auto(key, users_dir, table=None):
 
 def set_output(key, users_dir, number, table=None):
     """Write the monitor number, 0 = main. The game creates the file on its first run."""
-    t = (read_json(RECIPES / "graphics.json", {}) if table is None else table)[key]
+    t = recipes.of("graphics", key, table)
     p = users_dir / t["file"]
     if not p.exists():
         return False
@@ -186,12 +185,12 @@ def set_output(key, users_dir, number, table=None):
 
 def crashed(key, users_dir, since, table=None):
     """True if the game wrote its own crash report after that moment. Such crashes never reach Wine's log."""
-    t = (read_json(RECIPES / "graphics.json", {}) if table is None else table).get(key, {})
+    t = recipes.of("graphics", key, table)
     return bool(t.get("crashes")) and any(p.stat().st_mtime >= since for p in users_dir.glob(t["crashes"]))
 
 
 def _language(key, table=None):
-    return (read_json(RECIPES / "graphics.json", {}) if table is None else table).get(key, {}).get("language")
+    return recipes.of("graphics", key, table).get("language")
 
 
 def has_language(key, folder, language, table=None):
@@ -206,7 +205,7 @@ def write_language(key, folder, users_dir, language, table=None):
     t = _language(key, table)
     if not t or not has_language(key, folder, language, table):
         return False
-    path = users_dir / (read_json(RECIPES / "graphics.json", {}) if table is None else table)[key]["file"]
+    path = users_dir / recipes.of("graphics", key, table)["file"]
     if not path.exists():
         return False
     code = t["codes"][language]
@@ -220,7 +219,7 @@ def write_language(key, folder, users_dir, language, table=None):
 
 def ready(key, users_dir, table=None):
     """Steam Cloud keeps some settings files: creating one before the first sync would raise a cloud conflict."""
-    t = (read_json(RECIPES / "graphics.json", {}) if table is None else table).get(key, {})
+    t = recipes.of("graphics", key, table)
     return not t.get("cloud") or (users_dir / t["file"]).exists()
 
 

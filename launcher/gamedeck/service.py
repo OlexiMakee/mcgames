@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import apps, bottle, choices, displays, epic, gog, graphics, hardware, history, languages, library, rules, setup, steam_client, vibration
+from . import apps, bottle, choices, displays, epic, gog, graphics, hardware, history, languages, library, rules, setup, sizes, steam_client, vibration
 from .clients import Clients
 from .game_languages import GameLanguages
 from .installs import CommonParts, Components, Games
@@ -102,7 +102,7 @@ class Service:
         for key, g in lib["games"].items():
             own = past.get(key, [])
             p = self.profiles.profile(key, g, inst, curated, users, own)
-            games.append({"key": key, **g, "verdict": p["verdict"], "bits32": p["bits32"], "score": p["score"], "where": p["where"], "installed": inst.get(key),
+            games.append({"key": key, **g, "verdict": p["verdict"], "bits32": p["bits32"], "score": p["score"], "where": p["where"], "marks": p["marks"], "installed": inst.get(key),
                           "played_at": played_at(g, own)})
         return {"games": games, "hardware": self.profiles.hw, "config": config(), "refreshed": lib["at"],
                 "refresh": read_json(CACHE / "refresh.json", {}), "epic_signed_in": epic.has_account(), "gog_signed_in": gog.has_account(), "gog_url": gog.SIGN_IN,
@@ -123,6 +123,12 @@ class Service:
                 "vibration": vibration.state(key, mine["dir"]) if mine and mine["ready"] else None,
                 "facts": self.facts(key, g, p["where"]), "fps": history.fps_table(own), "sessions": own[-10:],
                 "suggestions": self.learning.of(key)}
+
+    def size(self, key):
+        """What an installation would take, asked when the game's page is open. The first answer can take a few seconds."""
+        g, inst = library.load()["games"][key], library.installed()
+        p = self.profiles.profile(key, g, inst)
+        return sizes.of(key, g, p, self.languages.chosen(key), STORES[g["store"]])
 
     def facts(self, key, g, where):
         """What the wikis and other players say."""

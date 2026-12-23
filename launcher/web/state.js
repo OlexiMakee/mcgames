@@ -3,7 +3,7 @@ import {I18N} from "./i18n.js";
 
 export const $ = id => document.getElementById(id);
 export let S = null, T = I18N.en;
-export const ui = {view: "installed", open: null, detail: null, query: "", store: "", note: ""};
+export const ui = {view: "installed", open: null, detail: null, query: "", store: "", note: "", sizes: {}};
 export const put = part => { S = {...S, ...part}; T = I18N[S.lang] || I18N.en; };
 
 const token = location.hash.slice(1);

@@ -61,6 +61,18 @@ def signed_in():
     return json.loads(legendary("status", "--offline", "--json")).get("account") not in (None, "", "<not logged in>")
 
 
+def launchers(metadata):
+    """Epic says itself which games it hands over to another company's program."""
+    said = " ".join(str(v.get("value")) for k, v in (metadata.get("customAttributes") or {}).items() if k in ("ThirdPartyManagedApp", "ThirdPartyManagedProvider"))
+    return [name for name, rx in (("ea", r"\bEA\b|Origin"), ("ubisoft", r"Ubisoft|Uplay"), ("rockstar", r"Rockstar")) if re.search(rx, said)]
+
+
+def size(app, mac):
+    """{disk, download} from the list of files that Epic would send."""
+    m = json.loads(legendary("info", app, "--platform", "Mac" if mac else "Windows", "--json"))["manifest"]
+    return {"disk": m["disk_size"], "download": m["download_size"], "about": False}
+
+
 def online_library():
     out = {}
     for platform in ("Windows", "Mac"):
@@ -69,7 +81,7 @@ def online_library():
             if "games" not in {c.get("path") for c in g.get("metadata", {}).get("categories", [])} or (
                     NOT_GAMES.search(g["app_title"])):
                 continue
-            e = out.setdefault(g["app_name"], {"name": g["app_title"], "mac": False, "minutes": 0})
+            e = out.setdefault(g["app_name"], {"name": g["app_title"], "mac": False, "minutes": 0, "launchers": launchers(g.get("metadata", {}))})
             e["mac"] = e["mac"] or platform == "Mac"
             art = {i.get("type"): i.get("url") for i in g.get("metadata", {}).get("keyImages", [])}
             e["art"] = art.get("DieselGameBox") or art.get("DieselGameBoxTall") or ""

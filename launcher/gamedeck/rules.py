@@ -63,6 +63,12 @@ def only_32bit(ev, installed=None):
     return True
 
 
+def launchers(game, ev):
+    """The store programs this copy starts through, besides its own store: what the store says, and PCGamingWiki."""
+    wiki = ((ev["pcgw"] or {}).get("apps") or {}).get(game.get("store"), [])
+    return list(dict.fromkeys([*game.get("launchers", []), *wiki]))
+
+
 def reports(ev, where):
     native = where == "mac"
     return [r for r in ev.get("players") or [] if (r["method"] == "native") == native]
@@ -303,6 +309,11 @@ def arguments(ev, curated, hw, engine, where):
     return []
 
 
+def marks(game, ev, where):
+    """Icons of the card. A Mac game needs nothing else, so it has one; a Windows game shows its store and launchers."""
+    return ["mac"] if where == "mac" else ["windows", game.get("store"), *launchers(game, ev)]
+
+
 def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engine=None):
     """Full recommendation. `user` holds accepted suggestions and manual choices; they always win."""
     curated, user = dict(curated or {}), user or {}
@@ -310,7 +321,7 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
     if bits32:
         hw = {**hw, "backends": {**hw["backends"], "d3dMetal": False}}  # Apple ships it for 64-bit programs only.
     where, why = runner(game, ev, curated, installed)
-    out = {"where": where, "reasons": [why], "settings": {}, "todo": []}
+    out = {"where": where, "reasons": [why], "settings": {}, "todo": [], "marks": marks(game, ev, where)}
     if hw["backends"].get("d3dMetal") and not installed:
         # The alternative branch exists only to avoid DirectX 12.
         for k in ("branch", "d3d", "args", "replace"):
@@ -318,7 +329,7 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
     api_reason = None
     if where == "windows":
         name, api_reason = backend(ev, hw, curated, own)
-        apps = ((ev["pcgw"] or {}).get("apps") or {}).get(game.get("store"), [])
+        apps = launchers(game, ev)
         if "rockstar" in apps and hw["backends"].get("dxmt"):
             name, api_reason = "dxmt", "rockstar_dxmt"  # The game runs inside the launcher's session, and that needs DXMT.
             out["locked"] = True

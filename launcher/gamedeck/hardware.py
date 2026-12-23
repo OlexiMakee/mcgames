@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import time
 
-from .paths import ROOT, LEGENDARY, WHISKY_CMD, WHISKY_LIBS
+from .paths import BASE, LEGENDARY, WHISKY_CMD, WHISKY_LIBS
 
 
 def _out(*cmd):
@@ -47,7 +47,7 @@ def gamepads(max_age=5):
 
 
 def disk():
-    d = shutil.disk_usage(ROOT)
+    d = shutil.disk_usage(BASE)
     return {"free": d.free, "total": d.total}
 
 

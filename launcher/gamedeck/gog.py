@@ -191,6 +191,14 @@ def mac_app(folder):
 
 # ---- downloads
 
+def download_size(d, language=None):
+    """gogdl's answer: '*' is common to all languages, one more part is the language."""
+    parts = d["size"]
+    want = next((k for k in parts if language and k.lower().startswith(language.lower())), None) or next((k for k in parts if k.lower().startswith("en")), None)
+    mine = [parts[k] for k in {"*", want} if k in parts]
+    return {"disk": sum(x["disk_size"] for x in mine), "download": sum(x["download_size"] for x in mine), "about": False}
+
+
 def install_command(game, mac, bottle, language=None):
     base = GOG_MAC if mac else bottle / GOG_IN_BOTTLE
     base.mkdir(parents=True, exist_ok=True)

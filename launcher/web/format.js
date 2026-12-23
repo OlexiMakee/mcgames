@@ -1,6 +1,6 @@
 // Names, numbers and small questions about a game that several parts of the page share.
-import {BACKENDS} from "./i18n.js";
-import {el} from "./dom.js";
+import {BACKENDS, STORES} from "./i18n.js";
+import {el, icon} from "./dom.js";
 import {S, T} from "./state.js";
 
 export const time = s => s < 60 ? `${s} ${T.sec}` : s < 3600 ? `${Math.round(s / 60)} ${T.min}` : `${(s / 3600).toLocaleString(T.locale, {maximumFractionDigits: 1})} ${T.hour}`;
@@ -15,6 +15,10 @@ export function lastPlayed(g) {
 export const gb = n => (n / 1e9).toLocaleString(T.locale, {maximumFractionDigits: 1});
 export const translator = n => BACKENDS[n] || T.standard;
 export const isRunning = g => S.running_games.includes(g.key) || S.starting === g.key;
+// Where the game runs, where it was bought and which launcher it starts through. The list itself comes from the rules.
+const MARK = {mac: "native", windows: "panes"};
+const markName = id => ({mac: "Mac", windows: "Windows"}[id] || STORES[id] || T.app[id]);
+export const marks = g => el("span", {className: "marks", role: "img", "aria-label": g.marks.map(markName).join(", "), title: g.marks.map(markName).join(", ")}, g.marks.map(id => icon(MARK[id] || id)));
 export const loading = key => !!S.downloads[key] && !S.downloads[key].stopped;
 export const nameOf = key => S.games.find(g => g.key === key)?.name || key;
 export const shortName = key => nameOf(key).split(/: | [—–-] /)[0];
