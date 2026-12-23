@@ -34,19 +34,14 @@ apps.py. [gamedeck/apps.py](../gamedeck/apps.py)
 - `fix_galaxy`: Its pages stay blank when the graphics chip draws them
 - `prepare`: What an extra launcher needs to work in Wine. -> True when nothing is left to do
 - `installer`
-- `install_command`: What Whisky has to run; Windows opens an .msi with its own installer program
+- `install_command`: The program to run and its arguments; Windows opens an .msi with its own installer program
 - `installing`: The app whose installer window is open now, also after the launcher was restarted. msiexec serves many installers, so it counts only for the app that was `started` here
 - `download`
 
-## bottle.py: Whisky bottle: location, registration, per-program settings plists
+## bottle.py: What McGames writes inside the Windows folder: rules in its registry, and where the person's files are
 
 bottle.py. [gamedeck/bottle.py](../gamedeck/bottle.py)
 
-- `bottle_path`
-- `adopt`: Games kept from an earlier McGames: its settings are gone, but the only Windows in the folder is the right one
-- `kill`: End every Windows program of this bottle and nothing from other bottles: its own Wine server does it
-- `registered`
-- `ensure_registered`: Whisky's app can write back an old bottle list; re-adding is cheap and idempotent
 - `override_dll`: Per-game Wine DLL choice. "" switches the DLL off, "b" is Wine's own, "n,b" prefers the game's
 - `no_crash_window`: Wine's "Program Error" window keeps a crashed game alive until someone closes it
 - `keep_off_d3dmetal`: Whisky does this only for the program it starts itself, not for a game that a launcher starts
@@ -55,11 +50,6 @@ bottle.py. [gamedeck/bottle.py](../gamedeck/bottle.py)
 - `section`: This program's DLL rules in user.reg
 - `set_client_language`: Steam's own language in the bottle: the first key serves games, the second the client's windows
 - `without_steam_overlay`: Steam's overlay calls SwapDeviceContextState, which DXMT does not have: the game dies with its first frames
-- `prepare`: Whisky deploys the program's DLLs into the bottle and returns the shell command that starts it
-- `applaunch`: Steam command with the game's own DLLs in place
-- `settings_file`: Whisky names the file '<stem>-<first 4 bytes of sha256(bottle-relative path)>.plist'
-- `read_settings`
-- `write_settings`: Replace only the keys gamedeck manages; keep what the user set in Whisky
 - `users_dir`: Windows home folder of the bottle: the one with the freshest AppData
 
 ## choices.py: What the player chose for each game, and what the launcher has already written for it
@@ -123,9 +113,37 @@ displays.py. [gamedeck/displays.py](../gamedeck/displays.py)
 - `choose`: The wanted monitor if it is connected, else the main one
 - `number`: How Windows counts it: the main monitor is 0, the others follow in macOS order
 
-## dxmt.py: A newer DXMT inside Whisky's engine
+## engine.py: The Windows engine: the only door to the program that runs Windows programs on this Mac
 
-dxmt.py. [gamedeck/dxmt.py](../gamedeck/dxmt.py)
+engine.py. [gamedeck/engine.py](../gamedeck/engine.py)
+
+- `facts`: Versions and the DirectX translators that it has
+- `plist`
+- `folder`
+- `has_folder`
+- `adopt`: Games kept from an earlier McGames: its settings are gone, but the only Windows in the folder is the right one
+- `registered`
+- `ensure_registered`: Whisky's app can write back an old bottle list; re-adding is cheap and idempotent
+- `command`: `wait`: until the program ends; without it Whisky returns as soon as the program has started
+- `run`: A short job
+- `start`: A program that lives on by itself, its output in the log of `tag`
+- `start_steam_game`
+- `wrapper_environment`: For the program that calls WRAPPER
+- `prepare`: Whisky deploys the program's DLLs into the bottle and returns the shell command that starts it
+- `applaunch`: Steam command with the game's own DLLs in place
+- `is_command`: This line of `ps` is a start made here
+- `kill`: End every Windows program of this folder and nothing from other ones: its own Wine server does it
+- `settings_file`: Whisky names the file '<stem>-<first 4 bytes of sha256(bottle-relative path)>.plist'
+- `read_settings`
+- `write_settings`: Replace only the keys gamedeck manages; keep what the user set in Whisky
+- `log_sizes`
+- `new_log_lines`
+- `own_files`: What it put on this Mac
+- `forget_folders`: Off Whisky's list; the folders themselves stay
+
+## engine_dxmt.py: A newer DXMT inside Whisky's engine
+
+engine_dxmt.py. [gamedeck/engine_dxmt.py](../gamedeck/engine_dxmt.py)
 
 - `targets`: (source, path inside LIBS). winemetal is Wine's half and must match the DLLs
 - `like_original`: Whisky refuses D3D DLLs that carry Wine's builtin marker, and upstream releases do
@@ -133,9 +151,9 @@ dxmt.py. [gamedeck/dxmt.py](../gamedeck/dxmt.py)
 - `current`
 - `install`
 
-## engine.py: Corrections to Whisky's Wine engine, and a copy of the last engine that took them
+## engine_fix.py: Corrections to Whisky's Wine engine, and a copy of the last engine that took them
 
-engine.py. [gamedeck/engine.py](../gamedeck/engine.py)
+engine_fix.py. [gamedeck/engine_fix.py](../gamedeck/engine_fix.py)
 
 - `blocks`
 - `moved`: The same instructions `by` bytes further: addresses are relative to the place, so they change by the opposite
@@ -149,6 +167,18 @@ engine.py. [gamedeck/engine.py](../gamedeck/engine.py)
 - `keep`: Remember this engine if it is corrected
 - `restore`: The remembered engine instead of one that no correction fits
 - `ensure`: The engine with the correction, or the remembered one. idle(): no Windows program runs
+
+## engine_setup.py: Brings the engine to a new Mac
+
+engine_setup.py. [gamedeck/engine_setup.py](../gamedeck/engine_setup.py)
+
+- `has_engine`
+- `add_whisky`
+- `add_engine`
+- `add_dxmt`
+- `fix_engine`
+- `add_bottle`: Whisky makes the bottle in its own folder; the games are big, so it moves next to the launcher
+- `listed`
 
 ## epic.py: Epic library
 
@@ -382,8 +412,6 @@ monitor.py. [gamedeck/monitor.py](../gamedeck/monitor.py)
 - `Fps.stop`
 - `Fps.feed`
 - `Fps.get`
-- `log_sizes`
-- `new_log_lines`
 - class `WineFps`: FPS of an OpenGL game from Wine's log
 - `WineFps.get`
 - class `Monitor`:
@@ -399,6 +427,7 @@ net.py. [gamedeck/net.py](../gamedeck/net.py)
 - `get_json`
 - `query`
 - `fetch`: A file over HTTPS
+- `installer`: A pinned file: {url, sha256}
 
 ## one_steam.py: Only one Steam at a time, the Mac's or the Windows one: both use one account from one address, so the server signs out whichever came first, and that one loses cloud saves
 
@@ -458,6 +487,7 @@ proc.py. [gamedeck/proc.py](../gamedeck/proc.py)
 
 - `log_file`
 - `spawn`: Run detached, output to a file
+- `run`: Run to the end and return the output; a failure becomes an error with the program's own words
 - `wait_until`
 - `to_trash`
 
@@ -497,7 +527,6 @@ recipes.py. [gamedeck/recipes.py](../gamedeck/recipes.py)
 
 remove.py. [gamedeck/remove.py](../gamedeck/remove.py)
 
-- `whisky_is_ours`: Another bottle in Whisky means that the person uses it for something else
 - `paths`: {choice: what it takes away}, only what is there
 - `size`: du counts 200 GB of games in seconds; walking them in Python takes much longer
 - `choices`
@@ -545,24 +574,3 @@ rules.py. [gamedeck/rules.py](../gamedeck/rules.py)
 - `arguments`: Command line that keeps the game away from DirectX 12 when nothing here can run it
 - `marks`: Icons of the card
 - `profile`: Full recommendation
-
-## running.py: What runs now: the games, a start in progress, and how to end them
-
-running.py. [gamedeck/running.py](../gamedeck/running.py)
-
-- class `Running`:
-- `Running.current`
-- `Running.games`: {key: process} of every running library game, also those started without the launcher
-- `Running.refuse_while_playing`
-- `Running.stop`
-- `Running.close_others`: Close every other game and wait until its session is saved
-- `Running.launched`: {pid: name} of everything that came from here
-- `Running.kill_all`: For a hang: end everything at once, without asking the programs. -> how many were ended
-
-## server.py: Local JSON API for the window
-
-server.py. [gamedeck/server.py](../gamedeck/server.py)
-
-- `actions`
-- `make`
-- `serve`

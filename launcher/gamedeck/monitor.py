@@ -9,8 +9,9 @@ import threading
 import time
 from pathlib import Path
 
-from . import advisor, bottle, graphics, hud
-from .paths import DATA, SENSORS, WHISKY_LOGS
+from . import advisor, bottle, engine, graphics, hud
+from .engine import log_sizes, new_log_lines
+from .paths import DATA, SENSORS
 from .store import append_jsonl, event
 
 INTERVAL = 1.0
@@ -161,26 +162,14 @@ class Fps:
         return v if time.time() - at < 5 else None
 
 
-def log_sizes(folder=WHISKY_LOGS):
-    return {p: p.stat().st_size for p in folder.glob("*.log")} if folder.exists() else {}
-
-
-def new_log_lines(before, folder=WHISKY_LOGS):
-    for p in sorted(log_sizes(folder)):
-        with p.open("rb") as f:
-            f.seek(before.get(p, 0))
-            for raw in f:
-                yield raw.decode("utf-8", "replace")
-
-
 class WineFps:
     """FPS of an OpenGL game from Wine's log. Lines carry no process, but only one game runs at a time."""
 
-    def __init__(self, before, folder=WHISKY_LOGS):
-        self.at, self.folder, self.value = dict(before), folder, (0, None)
+    def __init__(self, before, logs=None):
+        self.at, self.logs, self.value = dict(before), logs or engine.LOGS, (0, None)
 
     def get(self):
-        for p, size in log_sizes(self.folder).items():
+        for p, size in log_sizes(self.logs).items():
             start = self.at.get(p, 0)
             if size <= start:
                 continue

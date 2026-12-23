@@ -7,22 +7,16 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from . import bottle, epic, place
-from .paths import BASE, BOTTLES, CACHE, DATA, WHISKY_CMD, WHISKY_LIBS
+from . import engine, epic, place
+from .paths import BASE, BOTTLES, CACHE, DATA
 from .proc import to_trash
 
 APP = os.environ.get("MCGAMES_APP")  # Set by the window; a copy started from the source folder has nothing to remove.
-WHISKY = (WHISKY_CMD.parent.parent.parent, WHISKY_LIBS.parent)
-
-
-def whisky_is_ours(registered=bottle.registered):
-    """Another bottle in Whisky means that the person uses it for something else."""
-    return all(p.is_relative_to(BOTTLES) or not p.exists() for p in registered())
 
 
 def paths():
     """{choice: what it takes away}, only what is there."""
-    out = {"games": [BOTTLES], "data": [DATA], "whisky": list(WHISKY) if whisky_is_ours() else []}
+    out = {"games": [BOTTLES], "data": [DATA], "whisky": engine.own_files()}
     return {k: have for k, v in out.items() if (have := [p for p in v if p.exists()])}
 
 
@@ -45,10 +39,8 @@ def remove(names, app=APP, trash=to_trash):
         raise ValueError("bad_settings")
     if "data" in names and epic.has_account():
         epic.logout()
-    if "games" in names and WHISKY_CMD.exists():
-        for p in bottle.registered():
-            if p.is_relative_to(BOTTLES):
-                subprocess.run([str(WHISKY_CMD), "remove", p.name], capture_output=True, timeout=60)
+    if "games" in names:
+        engine.forget_folders()
     for name in ("games", "whisky", "data"):
         for p in have.get(name, []) if name in names else []:
             trash(p)

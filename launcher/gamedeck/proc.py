@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import time
+from pathlib import Path
 
 from .paths import CACHE
 
@@ -22,6 +23,14 @@ def spawn(cmd, tag, **env):
         subprocess.Popen(
             cmd, stdout=f, stderr=f, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, **env}
         )
+
+
+def run(*cmd, timeout=300):
+    """Run to the end and return the output; a failure becomes an error with the program's own words."""
+    r = subprocess.run([str(x) for x in cmd], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        raise RuntimeError("%s: %s" % (Path(str(cmd[0])).name, (r.stderr or r.stdout).strip()[-300:]))
+    return r.stdout
 
 
 def wait_until(done, seconds=40, error="no_answer"):

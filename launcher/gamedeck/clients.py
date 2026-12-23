@@ -10,11 +10,10 @@ import subprocess
 import threading
 import time
 
-from . import apps, bottle, hud, library, mac_steam, one_steam, steam_client, windows
+from . import apps, engine, hud, library, mac_steam, one_steam, steam_client, windows
 from .monitor import processes
-from .paths import WHISKY_CMD
-from .proc import spawn, wait_until
-from .store import config, event
+from .proc import wait_until
+from .store import event
 
 # In the order they are shown, the Mac's own program before the Windows one of the same store.
 # id: side, store whose games it serves, its main program, everything that belongs to it
@@ -89,7 +88,7 @@ class Clients:
         self.opened = {}  # name: when the person asked for it, until its window is there
 
     def installed(self):
-        root = bottle.bottle_path()
+        root = engine.folder()
         have = {"steam": steam_client.exe().exists(), **apps.installed(root)}
         have.update({k: bool(mac_app(k)) for k in MAC_APPS})
         return have
@@ -187,12 +186,12 @@ class Clients:
             self.opened[name] = time.time()
             if name == "steam":
                 return one_steam.open_windows()
-            bottle.ensure_registered()
+            engine.ensure_registered()
             apps.prepare(name)
-            exe = bottle.bottle_path() / apps.APPS[name]["exe"]
+            exe = engine.folder() / apps.APPS[name]["exe"]
             # A game started from inside it inherits this, and so has its FPS over the picture.
-            bottle.write_settings(exe, environment=hud.ENVIRONMENT)
-            start = lambda: spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe)], "client-" + name)
+            engine.write_settings(exe, environment=hud.ENVIRONMENT)
+            start = lambda: engine.start("client-" + name, exe)
             start()
             threading.Thread(target=self.second_try, args=(name, start), daemon=True).start()
 

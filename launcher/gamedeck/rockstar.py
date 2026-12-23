@@ -8,7 +8,7 @@ import signal
 import threading
 import time
 
-from . import bottle
+from . import bottle, engine
 from .monitor import game_programs, processes
 from .paths import ROOT
 from .store import event
@@ -59,7 +59,7 @@ def failed(prefix, since=0):
 
 def steps(folder):
     """What Play has to put in place for a game that needs this launcher: [(name, is it ready)]"""
-    return [("rockstar_pages", fixed(bottle.bottle_path())), ("game_dxmt", bottle.dxmt_ready(game_programs(folder)))]
+    return [("rockstar_pages", fixed(engine.folder())), ("game_dxmt", bottle.dxmt_ready(game_programs(folder)))]
 
 
 def prepare_game(folder):
@@ -85,7 +85,7 @@ def close():
 
 def begin(key, start, running, shown):
     """Start a game through the launcher and watch it. shown(key): called once the game is there."""
-    if failed(bottle.bottle_path()) or not any(r[3].lower().endswith("\\launcher.exe") for r in programs(processes())):
+    if failed(engine.folder()) or not any(r[3].lower().endswith("\\launcher.exe") for r in programs(processes())):
         close()
     start()
     threading.Thread(target=watch, args=(key, start, running, shown), daemon=True).start()
@@ -98,7 +98,7 @@ def watch(key, start, running, shown, tries=2, pause=1):
         time.sleep(pause)
         if key in running.games():
             return shown(key)
-        if not failed(bottle.bottle_path(), since):
+        if not failed(engine.folder(), since):
             continue
         event("rockstar_failed", key=key, left=tries - 1)
         close()

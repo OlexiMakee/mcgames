@@ -3,11 +3,11 @@
 import threading
 import time
 
-from . import apps, bottle, choices, epic, gog, library, setup, sizes
+from . import apps, choices, engine, epic, gog, library, setup, sizes
 from .monitor import processes, windows_running
-from .paths import CACHE, WHISKY_CMD
-from .proc import spawn, wait_until
-from .store import config, event
+from .paths import CACHE
+from .proc import wait_until
+from .store import event
 
 
 class Games:
@@ -65,13 +65,13 @@ class Games:
                 out["epic:" + app] = {"percent": 0, **epic.progress(log)}
             elif epic.interrupted(app):
                 out["epic:" + app] = {"stopped": True, **epic.progress(log)}
-        for app, i in epic.of_client(bottle.bottle_path()).items():
+        for app, i in epic.of_client(engine.folder()).items():
             if not i["ready"]:
                 out.setdefault("epic:" + app, {"percent": 0, "done": 0, "total": i["size"], "by": "epic"})
         logs = [x for x in (CACHE / "run").glob("gog-*.log") if "gog:" + x.stem[4:] not in installed]
         active = gog.installing() if logs else set()
         for log in logs:
-            if log.stem[4:] in active or gog.interrupted(bottle.bottle_path(), gog.progress(log)):
+            if log.stem[4:] in active or gog.interrupted(engine.folder(), gog.progress(log)):
                 out["gog:" + log.stem[4:]] = {
                     "percent": 0,
                     **gog.progress(log),
@@ -99,9 +99,9 @@ class Components:
 
     def add(self, names):
         """The bottle has to exist, and an installer beside a running game would change its DLLs."""
-        if not setup.has_bottle():
+        if not engine.has_folder():
             raise RuntimeError("setup_missing")
-        have = apps.installed(bottle.bottle_path())
+        have = apps.installed(engine.folder())
         if set(names) - set(have):
             raise ValueError("bad_settings")
         names = [x for x in names if not have[x]]
@@ -125,9 +125,9 @@ class Components:
         self.job = {"app": name, "stage": "download", "done": 0, "total": 0}
         apps.download(name, lambda done, total: self.job.update(done=done, total=total))
         self.job = {"app": name, "stage": "install"}
-        bottle.ensure_registered()
+        engine.ensure_registered()
         apps.prepare(name)
-        spawn([str(WHISKY_CMD), "run", config()["bottle"], *apps.install_command(name)], "app-" + name)
+        engine.start("app-" + name, *apps.install_command(name))
         event("app_installer", app=name)
         wait_until(lambda: apps.installing(processes(), name), 60, "installer_did_not_start")
         while apps.installing(processes(), name):
@@ -135,7 +135,7 @@ class Components:
             time.sleep(1)
         # Rockstar adds its sign-in page only when the launcher opens for the first time.
         for _ in range(180):
-            if apps.prepare(name) or not apps.installed(bottle.bottle_path())[name]:
+            if apps.prepare(name) or not apps.installed(engine.folder())[name]:
                 break
             time.sleep(1)
 

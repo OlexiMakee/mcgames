@@ -7,7 +7,7 @@ import subprocess
 import urllib.parse
 from pathlib import Path
 
-from . import files
+from . import engine, files
 from .paths import EPIC_CACHE, EPIC_IN_BOTTLE, EPIC_MAC, EPIC_MAC_LIST, EPIC_MANIFESTS, LEGENDARY, ROOT
 from .store import event
 
@@ -294,5 +294,5 @@ def interrupted(app):
 def launch_command(app, mac):
     if mac:
         return [str(LEGENDARY), "launch", app]
-    # legendary owns sign-in tokens and cloud paths; the wrapper only hands its command to Whisky.
-    return [str(LEGENDARY), "launch", app, "--no-wine", "--wrapper", "'%s'" % (ROOT / "native/whisky-wrap")]
+    # legendary owns sign-in tokens and cloud paths; the wrapper only hands its command to the engine.
+    return [str(LEGENDARY), "launch", app, "--no-wine", "--wrapper", "'%s'" % engine.WRAPPER]

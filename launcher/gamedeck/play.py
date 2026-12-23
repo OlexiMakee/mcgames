@@ -20,11 +20,11 @@ from . import (
     rockstar,
     steam_client,
 )
-from .monitor import log_sizes, new_log_lines, processes, windows_running
-from .paths import ROOT, WHISKY_CMD
-from .proc import spawn
+from .engine import log_sizes, new_log_lines
+from .monitor import processes, windows_running
+from .paths import ROOT
 from .running import START_SECONDS
-from .store import config, event
+from .store import event
 
 SAVES_BEGIN = 8  # Seconds until Steam starts to upload the saves of a game that has just closed
 FOLLOW = ROOT / "native/bin/window-follow.exe"
@@ -104,7 +104,7 @@ class Player:
         """The Windows side: the engine, extra launchers, the game's files and settings. -> the profile used"""
         self.profiles.write(key)
         p = self.profiles.profile(key, g, {key: inst}, engine=graphics.engine(inst["dir"]))
-        extra, have = [x[4:] for x in p["todo"] if x.startswith("app:")], apps.installed(bottle.bottle_path())
+        extra, have = [x[4:] for x in p["todo"] if x.startswith("app:")], apps.installed(engine.folder())
         if not all(have[x] for x in extra):
             raise RuntimeError("component_missing")
         if not engine.ensure(lambda: not windows_running()):
@@ -149,18 +149,12 @@ class Player:
         for row in processes():
             if row[3].lower().endswith("\\" + FOLLOW.name):
                 os.kill(row[0], signal.SIGTERM)
-        spawn(
-            [
-                str(WHISKY_CMD),
-                "run",
-                config()["bottle"],
-                str(FOLLOW),
-                "--",
-                name,
-                str(d["x"] + d["width"] // 2),
-                str(d["y"] + d["height"] // 2),
-            ],
+        engine.start(
             "window",
+            FOLLOW,
+            name,
+            str(d["x"] + d["width"] // 2),
+            str(d["y"] + d["height"] // 2),
         )
 
     def window_moved(self, key, display):

@@ -4,7 +4,7 @@ import subprocess
 import threading
 import time
 
-from . import bottle, choices, files, graphics, languages, library, mac_steam, one_steam, steam_client
+from . import bottle, choices, engine, files, graphics, languages, library, mac_steam, one_steam, steam_client
 from .paths import MAC_STEAM, STEAM_IN_BOTTLE
 from .proc import wait_until
 from .store import config, event
@@ -29,7 +29,7 @@ class GameLanguages:
         if inst and key.startswith("steam:"):
             now.append(languages.steam_language(self.manifest(key, inst).read_text("utf-8")))
         elif key.startswith("steam:"):
-            now.append(languages.client_language("windows", bottle.bottle_path()))
+            now.append(languages.client_language("windows", engine.folder()))
         return {
             "choice": choice,
             "known": known,
@@ -54,17 +54,17 @@ class GameLanguages:
         self.sync_soon()
 
     def manifest(self, key, inst):
-        base = MAC_STEAM if inst["where"] == "mac" else bottle.bottle_path() / STEAM_IN_BOTTLE
+        base = MAC_STEAM if inst["where"] == "mac" else engine.folder() / STEAM_IN_BOTTLE
         return base / "steamapps" / ("appmanifest_%s.acf" % key[6:])
 
     def of_store(self):
         """What the settings page shows: the chosen language, else the one Windows Steam uses now."""
-        return config()["game_language"] or languages.client_language("windows", bottle.bottle_path()) or "english"
+        return config()["game_language"] or languages.client_language("windows", engine.folder()) or "english"
 
     def pending_clients(self):
         """Steam clients whose own language differs from the chosen one."""
         want = config()["game_language"]
-        now = {w: languages.client_language(w, bottle.bottle_path()) for w in ("mac", "windows")}
+        now = {w: languages.client_language(w, engine.folder()) for w in ("mac", "windows")}
         return {w for w, x in now.items() if want and x and x != want}
 
     def pending_games(self):

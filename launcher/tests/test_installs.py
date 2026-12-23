@@ -22,7 +22,7 @@ def test_failed_component_can_be_tried_again(monkeypatch):
     monkeypatch.setattr(installs.library, "load", lambda: {"games": {"k": {}}})
     monkeypatch.setattr(installs, "event", lambda *a, **k: None)
     monkeypatch.setattr(installs, "processes", lambda: [])
-    monkeypatch.setattr(installs.setup, "has_bottle", lambda: True)
+    monkeypatch.setattr(installs.engine, "has_folder", lambda: True)
     monkeypatch.setattr(installs.apps, "installed", lambda b: {"rockstar": False})
     monkeypatch.setattr(installs.apps, "download", fail)
     monkeypatch.setattr(

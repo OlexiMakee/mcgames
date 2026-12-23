@@ -21,7 +21,7 @@ def test_failed_rockstar_start_is_cleaned_and_repeated_once(tmp_path, monkeypatc
     run.starting, done = {"key": "g", "at": 0}, []
     monkeypatch.setattr(rockstar, "close", lambda: done.append("clean"))
     monkeypatch.setattr(rockstar, "event", lambda *a, **k: None)
-    monkeypatch.setattr(rockstar.bottle, "bottle_path", lambda: tmp_path)
+    monkeypatch.setattr(rockstar.engine, "folder", lambda: tmp_path)
     monkeypatch.setattr(rockstar, "failed", lambda b, since=0: True)
     rockstar.watch("g", lambda: done.append("start"), run, None, pause=0)
     assert done == ["clean", "start", "clean"]

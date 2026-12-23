@@ -7,6 +7,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .paths import CACHE
+
 # Generic agent on purpose: never identify the user to outside services.
 UA = {"User-Agent": "Mozilla/5.0 (gamedeck)"}
 
@@ -52,3 +54,8 @@ def fetch(url, dest, sha256=None, progress=lambda done, total: None):
         raise OSError("%s: broken or changed download, %d of %d bytes" % (dest.name, got, size))
     part.replace(dest)
     return dest
+
+
+def installer(item, progress):
+    """A pinned file: {url, sha256}."""
+    return fetch(item["url"], CACHE / "installers" / item["url"].rsplit("/", 1)[1], item.get("sha256"), progress)

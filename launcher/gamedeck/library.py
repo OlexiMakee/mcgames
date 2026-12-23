@@ -4,7 +4,7 @@ import json
 import time
 
 from . import compat, epic, gog, languages, steam
-from .bottle import bottle_path
+from .engine import folder
 from .paths import CACHE, DATA, MAC_STEAM, STEAM_IN_BOTTLE
 from .store import event, read_json, write_json
 
@@ -17,7 +17,7 @@ def load():
 
 def scan():
     """Ownership and names. Network only for Steam ids never seen before."""
-    bottle = bottle_path()
+    bottle = folder()
     names = read_json(CACHE / "steam_store.json", {})
     ids, played = steam.owned_ids(bottle)
     # Records made before 0.2.6 have no picture.
@@ -100,7 +100,7 @@ def scan():
 def installed():
     """Live state, read on every request: manifests are tiny local files."""
     out = {}
-    for where, base in (("mac", MAC_STEAM), ("windows", bottle_path() / STEAM_IN_BOTTLE)):
+    for where, base in (("mac", MAC_STEAM), ("windows", folder() / STEAM_IN_BOTTLE)):
         for appid, f in steam.installed(base / "steamapps").items():
             key = "steam:%d" % appid
             # A finished install beats a half-downloaded copy on the other side.
@@ -109,12 +109,12 @@ def installed():
     mac = epic.of_mac_client()
     owned = load()["games"] if mac else {}
     for app, f in {
-        **{k: x for k, x in epic.of_client(bottle_path()).items() if x["ready"]},
+        **{k: x for k, x in epic.of_client(folder()).items() if x["ready"]},
         **{k: x for k, x in mac.items() if "epic:" + k in owned},
         **epic.installed(),
     }.items():
         out["epic:" + app] = {**f, "where": "mac" if f["platform"] == "Mac" else "windows"}
-    for i, f in gog.installed(bottle_path()).items():
+    for i, f in gog.installed(folder()).items():
         out["gog:" + i] = f
     return out
 

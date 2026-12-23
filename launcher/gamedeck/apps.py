@@ -2,7 +2,7 @@
 
 import json
 
-from . import bottle, files, rockstar
+from . import bottle, engine, files, rockstar
 from .net import fetch
 from .paths import CACHE
 
@@ -79,12 +79,12 @@ def fix_galaxy(prefix):
 
 def prepare(name):
     """What an extra launcher needs to work in Wine. -> True when nothing is left to do."""
-    for exe in programs(name, bottle.bottle_path()) if name in SETTINGS else []:
-        bottle.write_settings(exe, overrides=SETTINGS[name], environment=ENVIRONMENT.get(name))
+    for exe in programs(name, engine.folder()) if name in SETTINGS else []:
+        engine.write_settings(exe, overrides=SETTINGS[name], environment=ENVIRONMENT.get(name))
     if name == "rockstar":
         # It asks nvapi64 for a function that D3DMetal's copy does not have, and dies as its main window opens.
         bottle.keep_off_d3dmetal("Launcher.exe")
-    return {"rockstar": rockstar.fix, "gog": fix_galaxy}.get(name, lambda prefix: True)(bottle.bottle_path())
+    return {"rockstar": rockstar.fix, "gog": fix_galaxy}.get(name, lambda prefix: True)(engine.folder())
 
 
 def installer(name):
@@ -92,9 +92,9 @@ def installer(name):
 
 
 def install_command(name):
-    """What Whisky has to run; Windows opens an .msi with its own installer program."""
+    """The program to run and its arguments; Windows opens an .msi with its own installer program."""
     exe = installer(name)
-    return [r"C:\windows\system32\msiexec.exe", "--", "/i", "Z:" + str(exe)] if exe.suffix == ".msi" else [str(exe)]
+    return [r"C:\windows\system32\msiexec.exe", "/i", "Z:" + str(exe)] if exe.suffix == ".msi" else [str(exe)]
 
 
 def installing(rows, started=None):

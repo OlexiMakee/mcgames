@@ -13,7 +13,6 @@ from pathlib import Path
 
 from . import (
     apps,
-    bottle,
     choices,
     displays,
     engine,
@@ -89,7 +88,7 @@ class Service:
         self.lock, self.busy = threading.RLock(), {}
         self.removed = False
         self.mic = None  # The Mac's answer about the microphone, reported by the window: allowed, denied, ask
-        bottle.adopt()
+        engine.adopt()
         self.profiles, self.running = Profiles(), Running()
         self.languages = GameLanguages(self.profiles, self.running, self.busy)
         self.player = Player(self.running, self.profiles, self.languages, STORES)
@@ -179,7 +178,7 @@ class Service:
         g, inst = library.load()["games"][key], library.installed()
         mine, own = inst.get(key), history.by_game().get(key, [])
         p = self.profiles.profile(key, g, inst, own=own, engine=mine and graphics.engine(mine["dir"]))
-        have = apps.installed(bottle.bottle_path())
+        have = apps.installed(engine.folder())
         return {
             "key": key,
             **g,
@@ -309,7 +308,7 @@ class Service:
             or self.parts.job
         ):
             raise RuntimeError("download_runs")
-        bottle.kill()
+        engine.kill()
         remove.remove(parts)
         self.removed = True
 

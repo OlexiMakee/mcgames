@@ -5,7 +5,7 @@ What went wrong once and why the code is as it is. One heading per trap, so a se
 ## DirectX translator is shared by the whole bottle
 
 system32 is shared by the bottle: the last program Whisky prepared decides which translator all games get. Prepare Steam
-first, the game second (`bottle.applaunch`).
+first, the game second (`engine.applaunch`).
 
 ## Steam overlay kills DXMT games
 
@@ -68,7 +68,7 @@ FPS that sits on one value is a limit, not a weak processor (`advisor.fps_cap`).
 
 ## DXMT version
 
-DXMT is 0.81, newer than Whisky's 0.80. `gamedeck/dxmt.py` installs or restores it; Whisky accepts only D3D DLLs without
+DXMT is 0.81, newer than Whisky's 0.80. `gamedeck/engine_dxmt.py` installs or restores it; Whisky accepts only D3D DLLs without
 Wine's builtin marker.
 
 ## Steam drops early commands

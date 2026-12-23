@@ -12,10 +12,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import apps, bottle, epic, gog, hud, languages, one_steam, steam, steam_client
-from .paths import WHISKY_CMD
+from . import apps, engine, epic, gog, hud, languages, one_steam, steam, steam_client
 from .proc import log_file, spawn, to_trash, wait_until
-from .store import config
 
 
 def open_url(url):
@@ -29,10 +27,10 @@ class Steam:
     def launch_windows(self, key, g, inst, profile, exe, language):
         one_steam.start_windows()
         if profile["args"]:
-            command = bottle.applaunch(steam_client.exe(), exe, ["-applaunch", str(g["appid"]), *profile["args"]])
+            command = engine.applaunch(steam_client.exe(), exe, ["-applaunch", str(g["appid"]), *profile["args"]])
             spawn(["/bin/sh", "-c", command], key)
         else:
-            spawn([str(WHISKY_CMD), "launch", str(g["appid"]), "--bottle", config()["bottle"]], key)
+            engine.start_steam_game(key, g["appid"])
 
     def size(self, g, profile, language):
         return steam.size(g["appid"], profile["where"] == "mac", language, profile.get("branch"))
@@ -79,17 +77,16 @@ class Epic:
         spawn(epic.launch_command(g["app"], True) + self.language(language), key)
 
     def launch_windows(self, key, g, inst, profile, exe, language):
-        epic.adopt(g["app"], bottle.bottle_path())
-        bottle.ensure_registered()
-        bottle.write_settings(exe, environment=hud.ENVIRONMENT)
-        env = {"GAMEDECK_BOTTLE": config()["bottle"]}
+        epic.adopt(g["app"], engine.folder())
+        engine.ensure_registered()
+        engine.write_settings(exe, environment=hud.ENVIRONMENT)
         command = epic.launch_command(g["app"], False) + self.language(language) + profile["args"]
         if "app:rockstar" not in profile["todo"]:
-            return spawn(command, key, **env)
+            return spawn(command, key, **engine.wrapper_environment())
         # Whisky takes the settings from the program it starts, here the stand-in parent. The game shares
         # them with the Rockstar launcher, which runs on nothing but DXMT.
-        bottle.write_settings(epic.PARENT, overrides=apps.SETTINGS["rockstar"], environment=hud.ENVIRONMENT)
-        env["GAMEDECK_PARENT"] = str(epic.PARENT)
+        engine.write_settings(epic.PARENT, overrides=apps.SETTINGS["rockstar"], environment=hud.ENVIRONMENT)
+        env = engine.wrapper_environment(epic.PARENT)
         return lambda: spawn(command, key, **env)
 
     def size(self, g, profile, language):
@@ -102,7 +99,7 @@ class Epic:
             raise RuntimeError("epic_busy")
         # A fresh log: the bar reads the size from its beginning.
         log_file(key).unlink(missing_ok=True)
-        spawn(epic.install_command(g["app"], profile["where"] == "mac", bottle.bottle_path()), key)
+        spawn(epic.install_command(g["app"], profile["where"] == "mac", engine.folder()), key)
 
     def uninstall(self, key, g, inst):
         """legendary deletes the files it installed; anything else in the folder, such as mods or saves, stays."""
@@ -115,15 +112,15 @@ class Epic:
 
 class Gog:
     def launch_mac(self, key, g, language):
-        app = gog.mac_app(gog.installed(bottle.bottle_path())[g["app"]]["dir"])
+        app = gog.mac_app(gog.installed(engine.folder())[g["app"]]["dir"])
         subprocess.run(["/usr/bin/open", str(app)], check=True, timeout=20)
 
     def launch_windows(self, key, g, inst, profile, exe, language):
         """Straight from the folder: GOG's games ask for no launcher."""
-        bottle.ensure_registered()
-        bottle.write_settings(exe, environment=hud.ENVIRONMENT)
+        engine.ensure_registered()
+        engine.write_settings(exe, environment=hud.ENVIRONMENT)
         args = [*inst.get("args", []), *profile["args"]]
-        spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe), *(["--", *args] if args else [])], key)
+        engine.start(key, exe, *args)
 
     def size(self, g, profile, language):
         if not gog.has_account():
@@ -142,7 +139,7 @@ class Gog:
         log_file(key).unlink(missing_ok=True)
         code = languages.CODE.get(language)
         spawn(
-            gog.install_command(g["app"], profile["where"] == "mac", bottle.bottle_path(), code),
+            gog.install_command(g["app"], profile["where"] == "mac", engine.folder(), code),
             key,
             **gog.environment(),
         )
@@ -150,7 +147,7 @@ class Gog:
     def uninstall(self, key, g, inst):
         """To the Trash, not deleted: some GOG games keep their saves in their own folder."""
         folder = Path(inst["dir"])
-        ours = [base for base, _ in gog.bases(bottle.bottle_path())]
+        ours = [base for base, _ in gog.bases(engine.folder())]
         if folder.parent in ours[2:]:
             raise RuntimeError("uninstall_in_client")
         if folder.parent not in ours:

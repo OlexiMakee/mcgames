@@ -36,6 +36,13 @@ def test_no_circles():
     assert not cycles({p.name: re.findall(r'from "\./([\w-]+\.js)"', p.read_text("utf-8")) for p in pages})
 
 
+def test_only_the_engine_modules_know_which_engine_it_is():
+    """paths.py only names the places; `config()["bottle"]` is the engine's name for its Windows folder."""
+    inside = re.compile(r"WHISKY_(CMD|LIBS|LOGS|REGISTRY)|WhiskyCmd|com\.franke|config\(\)\[.bottle.\]")
+    others = [p for p in (ROOT / "gamedeck").glob("*.py") if not p.stem.startswith("engine") and p.stem != "paths"]
+    assert not [p.name for p in others if inside.search(p.read_text("utf-8"))]
+
+
 def text(name):
     return (ROOT / name).read_text("utf-8")
 

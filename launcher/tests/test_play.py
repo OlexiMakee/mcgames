@@ -71,7 +71,7 @@ def test_window_helper_starts_on_the_chosen_monitor(tmp_path, monkeypatch):
     exe.touch()
     p, _ = player(monkeypatch, dict)
     calls, killed = [], []
-    monkeypatch.setattr(play, "spawn", lambda cmd, tag, **env: calls.append(cmd[-3:]))
+    monkeypatch.setattr(play.engine, "start", lambda tag, exe, *args: calls.append([*args]))
     monkeypatch.setattr(play, "FOLLOW", exe)
     monkeypatch.setattr(play, "processes", lambda: [(9, 0, 0, "Z:\\x\\window-follow.exe"), (8, 0, 0, "C:\\GTA5.exe")])
     monkeypatch.setattr(play.os, "kill", lambda pid, sig: killed.append(pid))

@@ -2,18 +2,17 @@
 
 import time
 
-from . import bottle, files, hud, steam
+from . import engine, files, hud, steam
 from .monitor import processes
-from .paths import STEAM_IN_BOTTLE, WHISKY_CMD
-from .proc import spawn, wait_until
-from .store import config
+from .paths import STEAM_IN_BOTTLE
+from .proc import wait_until
 
 told = 0  # When a command last went to the client
 stopped = 0  # When it was last asked to close
 
 
 def folder():
-    return bottle.bottle_path() / STEAM_IN_BOTTLE
+    return engine.folder() / STEAM_IN_BOTTLE
 
 
 def exe():
@@ -41,7 +40,7 @@ def tell(*args):
     global told
     if "-shutdown" not in args:
         told = time.time()
-    spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe()), "--", *args], "steam")
+    engine.start("steam", exe(), *args)
 
 
 def start():
@@ -49,8 +48,8 @@ def start():
     settle()
     if running():
         return False
-    bottle.ensure_registered()
-    bottle.write_settings(exe(), environment=hud.ENVIRONMENT)
+    engine.ensure_registered()
+    engine.write_settings(exe(), environment=hud.ENVIRONMENT)
     log = folder() / "logs/console_log.txt"
     size = log.stat().st_size if log.exists() else 0
     tell("-silent")
@@ -87,6 +86,6 @@ def open_window():
     if not exe().exists():
         raise RuntimeError("setup_missing")
     settle()
-    bottle.ensure_registered()
-    bottle.write_settings(exe(), environment=hud.ENVIRONMENT)
+    engine.ensure_registered()
+    engine.write_settings(exe(), environment=hud.ENVIRONMENT)
     tell("steam://open/main")

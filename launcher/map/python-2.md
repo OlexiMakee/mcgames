@@ -2,6 +2,27 @@
 
 Written by `tools/map.py`, not by hand.
 
+## running.py: What runs now: the games, a start in progress, and how to end them
+
+running.py. [gamedeck/running.py](../gamedeck/running.py)
+
+- class `Running`:
+- `Running.current`
+- `Running.games`: {key: process} of every running library game, also those started without the launcher
+- `Running.refuse_while_playing`
+- `Running.stop`
+- `Running.close_others`: Close every other game and wait until its session is saved
+- `Running.launched`: {pid: name} of everything that came from here
+- `Running.kill_all`: For a hang: end everything at once, without asking the programs. -> how many were ended
+
+## server.py: Local JSON API for the window
+
+server.py. [gamedeck/server.py](../gamedeck/server.py)
+
+- `actions`
+- `make`
+- `serve`
+
 ## service.py: Puts the parts together and gathers what the window shows
 
 service.py. [gamedeck/service.py](../gamedeck/service.py)
@@ -34,21 +55,10 @@ service.py. [gamedeck/service.py](../gamedeck/service.py)
 
 setup.py. [gamedeck/setup.py](../gamedeck/setup.py)
 
-- `run`
-- `download`
 - `has_rosetta`
-- `has_engine`
-- `has_bottle`
 - `has_steam`
 - `has_controller`: The registry is several MB and is asked for often, so the answer is kept until the file changes
 - `add_rosetta`
-- `add_whisky`
-- `add_engine`
-- `add_dxmt`
-- `fix_engine`
-- `add_bottle`: Whisky makes the bottle in its own folder; the games are big, so it moves next to the launcher
-- `listed`
-- `windows`
 - `add_steam`
 - `add_controller`
 - `add_gogdl`

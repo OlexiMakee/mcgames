@@ -1,13 +1,13 @@
 import plistlib
 import struct
 
-from gamedeck import dxmt, engine, macho
+from gamedeck import engine, engine_dxmt, engine_fix, macho
 
 
 def test_builtin_marker_goes_only_where_whisky_ships_without_it():
     head, stub, marker = b"M" * 64, b"S" * 32, b"Wine builtin DLL".ljust(32, b"\0")
-    assert dxmt.like_original(head + marker + b"new", head + stub + b"old") == head + stub + b"new"
-    assert dxmt.like_original(head + marker + b"new", head + marker + b"old") == head + marker + b"new"
+    assert engine_dxmt.like_original(head + marker + b"new", head + stub + b"old") == head + stub + b"new"
+    assert engine_dxmt.like_original(head + marker + b"new", head + marker + b"old") == head + marker + b"new"
 
 
 def program(code, name=b"_macdrv_DestroyWindow", calls=("CFRelease", "free", "CFDictionaryRemoveValue", "unlock")):
@@ -53,40 +53,48 @@ def called(data):
 
 def test_engine_correction_moves_the_unlock_before_the_release():
     data = program(destroy_window())
-    new = engine.unlock_first(data)
+    new = engine_fix.unlock_first(data)
     assert called(data) == ["CFRelease", "free", "CFDictionaryRemoveValue", "pthread_mutex_unlock"]
     assert called(new) == ["CFDictionaryRemoveValue", "pthread_mutex_unlock", "CFRelease", "free"]
-    assert len(new) == len(data) and engine.unlock_first(new) == new
+    assert len(new) == len(data) and engine_fix.unlock_first(new) == new
 
 
 def test_engine_correction_does_not_depend_on_registers_and_names():
-    assert engine.unlock_first(program(destroy_window(register=b"\x48\x89\xdf")))
+    assert engine_fix.unlock_first(program(destroy_window(register=b"\x48\x89\xdf")))
     stripped = program(destroy_window(), name=b"_something_else")
-    assert called(engine.unlock_first(stripped))[0] == "CFDictionaryRemoveValue"
+    assert called(engine_fix.unlock_first(stripped))[0] == "CFDictionaryRemoveValue"
 
 
 def test_unknown_engine_is_left_alone():
-    assert engine.unlock_first(b"another version") is None
-    assert engine.unlock_first(program(b"\x90" * 80)) is None
+    assert engine_fix.unlock_first(b"another version") is None
+    assert engine_fix.unlock_first(program(b"\x90" * 80)) is None
     # The same instructions, but other functions behind the calls.
-    assert engine.unlock_first(program(destroy_window(), calls=("CFRetain", "free", "x", "unlock"))) is None
+    assert engine_fix.unlock_first(program(destroy_window(), calls=("CFRetain", "free", "x", "unlock"))) is None
 
 
 def library(folder, code, version):
-    (folder / engine.WINEMAC).parent.mkdir(parents=True, exist_ok=True)
-    (folder / engine.WINEMAC).write_bytes(program(code))
-    (folder / engine.VERSION).write_bytes(plistlib.dumps({"version": version}))
+    (folder / engine_fix.WINEMAC).parent.mkdir(parents=True, exist_ok=True)
+    (folder / engine_fix.WINEMAC).write_bytes(program(code))
+    (folder / engine_fix.VERSION).write_bytes(plistlib.dumps({"version": version}))
     return folder
 
 
 def test_the_last_good_engine_comes_back_after_an_unknown_one(tmp_path):
     libs, kept = tmp_path / "Libraries", tmp_path / "kept/Libraries"
     library(libs, destroy_window(True), 1)
-    assert engine.keep(libs, kept) and not engine.keep(libs, kept)
+    assert engine_fix.keep(libs, kept) and not engine_fix.keep(libs, kept)
     library(libs, b"\x90" * 80, 2)
-    assert not engine.keep(libs, kept)  # An engine without the correction never replaces the good copy.
-    assert not engine.ensure(lambda: False, libs, kept) and not engine.corrected(libs)
-    assert engine.ensure(lambda: True, libs, kept) and engine.corrected(libs)
-    assert plistlib.loads((tmp_path / "Libraries.replaced" / engine.VERSION).read_bytes()) == {"version": 2}
+    assert not engine_fix.keep(libs, kept)  # An engine without the correction never replaces the good copy.
+    assert not engine_fix.ensure(lambda: False, libs, kept) and not engine_fix.corrected(libs)
+    assert engine_fix.ensure(lambda: True, libs, kept) and engine_fix.corrected(libs)
+    assert plistlib.loads((tmp_path / "Libraries.replaced" / engine_fix.VERSION).read_bytes()) == {"version": 2}
     library(libs, destroy_window(True), 3)
-    assert engine.keep(libs, kept) and engine.stamp(kept) == engine.stamp(libs)
+    assert engine_fix.keep(libs, kept) and engine_fix.stamp(kept) == engine_fix.stamp(libs)
+
+
+def test_a_program_and_its_arguments_reach_the_engine_apart(monkeypatch):
+    monkeypatch.setattr(engine, "config", lambda: {"bottle": "Steam"})
+    whisky = str(engine.WHISKY_CMD)
+    assert engine.command("g.exe") == [whisky, "run", "Steam", "g.exe"]
+    assert engine.command("g.exe", "-w", 1) == [whisky, "run", "Steam", "g.exe", "--", "-w", "1"]
+    assert engine.command("g.exe", "/S", wait=True) == [whisky, "run", "Steam", "g.exe", "--follow", "--", "/S"]

@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from . import bottle, choices, compat, graphics, hardware, history, library, recipes, rules
+from . import bottle, choices, compat, engine, graphics, hardware, history, library, recipes, rules
 from .store import event
 
 HELPER_EXE = re.compile(r"redist|setup|unins|crash|report|install|dxweb|dotnet|cleanup|launcher|touchup", re.I)
@@ -111,7 +111,7 @@ class Profiles:
         if not exe:
             return False
         s = self.profile(key, g, {key: inst})["settings"]
-        if bottle.write_settings(exe, overrides=s):
+        if engine.write_settings(exe, overrides=s):
             event("profile_applied", key=key, exe=exe.name, settings=s)
         if s.get("graphicsBackend") == "dxmt" and g["store"] == "steam":
             bottle.without_steam_overlay(exe.name)

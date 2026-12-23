@@ -6,9 +6,9 @@ import signal
 import subprocess
 import time
 
-from . import bottle, epic, library
+from . import engine, epic, library
 from .monitor import find_games, processes
-from .paths import GOGDL, WHISKY_CMD
+from .paths import GOGDL
 from .store import event
 
 # Steam may still sync saves or install runtimes; after this the launch counts as failed.
@@ -72,7 +72,8 @@ class Running:
             # Only the program itself, so an editor or a shell that merely mentions these paths is left alone.
             runner, found, _ = cmd.partition(str(epic.LEGENDARY) + " ")
             if (
-                cmd.startswith((str(WHISKY_CMD) + " ", str(GOGDL) + " "))
+                engine.is_command(cmd)
+                or cmd.startswith(str(GOGDL) + " ")
                 or found
                 and re.search(r"(python[\d.]*|/sh) (-\S+ )*$", runner, re.I)
             ):
@@ -87,7 +88,7 @@ class Running:
             self.monitor.stopped_by_user = True
         event("kill_all", programs=len(before))
         try:
-            bottle.kill()
+            engine.kill()
         except OSError, subprocess.SubprocessError:
             pass
         for _ in range(10):

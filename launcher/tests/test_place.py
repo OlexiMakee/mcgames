@@ -39,11 +39,11 @@ def test_removal_takes_only_what_was_ticked(tmp_path, monkeypatch):
         ("BOTTLES", base / "bottles"),
         ("DATA", base / "data"),
         ("CACHE", base / "cache"),
-        ("WHISKY", ()),
-        ("WHISKY_CMD", tmp_path / "none"),
     ):
         monkeypatch.setattr(remove, name, path)
     monkeypatch.setattr(remove.place, "SUPPORT", tmp_path / "support")
+    monkeypatch.setattr(remove.engine, "own_files", list)
+    monkeypatch.setattr(remove.engine, "forget_folders", lambda: None)
     monkeypatch.setattr(remove.epic, "has_account", lambda: False)
     gone = []
     trash = lambda p: (gone.append(p.name), p.rename(tmp_path / ("trash-" + p.name)))
@@ -62,6 +62,5 @@ def test_removal_takes_only_what_was_ticked(tmp_path, monkeypatch):
 def test_whisky_used_for_something_else_is_not_offered(tmp_path):
     other = tmp_path / "Other"
     other.mkdir()
-    assert remove.whisky_is_ours(lambda: [remove.BOTTLES / "Steam", tmp_path / "gone"]) and not remove.whisky_is_ours(
-        lambda: [other]
-    )
+    assert remove.engine.own_files(lambda: [remove.BOTTLES / "Steam", tmp_path / "gone"])
+    assert not remove.engine.own_files(lambda: [other])
