@@ -124,6 +124,100 @@
    }
   }
  },
+ "steam:2149010": {
+  "file": "AppData/Local/Little Nightmares Enhanced Edition/Saved/Config/WindowsNoEditor/GameUserSettings.ini",
+  "levels": {
+   "high": {
+    "/Script/TarsierUtilities.TarGameUserSettings": {
+     "AmbientOcclusionQuality": "High",
+     "AntiAliasingQuality": "High",
+     "BloomQuality": "High",
+     "EffectsQuality": "High",
+     "PostProcessingQuality": "High",
+     "RTAOQuality": "High",
+     "RTReflectionsQuality": "High",
+     "RTShadowsQuality": "High",
+     "SelectedPreset": "High",
+     "ShadowQuality": "High",
+     "TextureQuality": "High",
+     "bUseVSync": "True",
+     "framerateLimit": "60.000000"
+    },
+    "ScalabilityGroups": {
+     "sg.AntiAliasingQuality": "2",
+     "sg.EffectsQuality": "2",
+     "sg.FoliageQuality": "2",
+     "sg.PostProcessQuality": "2",
+     "sg.ShadingQuality": "2",
+     "sg.ShadowQuality": "2",
+     "sg.TextureQuality": "2",
+     "sg.ViewDistanceQuality": "2"
+    }
+   },
+   "low": {
+    "/Script/TarsierUtilities.TarGameUserSettings": {
+     "AmbientOcclusionQuality": "Low",
+     "AntiAliasingQuality": "Low",
+     "BloomQuality": "Low",
+     "EffectsQuality": "Low",
+     "PostProcessingQuality": "Low",
+     "RTAOQuality": "Low",
+     "RTReflectionsQuality": "Low",
+     "RTShadowsQuality": "Low",
+     "SelectedPreset": "Low",
+     "ShadowQuality": "Low",
+     "TextureQuality": "Low",
+     "bUseVSync": "True",
+     "framerateLimit": "60.000000"
+    },
+    "ScalabilityGroups": {
+     "sg.AntiAliasingQuality": "0",
+     "sg.EffectsQuality": "0",
+     "sg.FoliageQuality": "0",
+     "sg.PostProcessQuality": "0",
+     "sg.ShadingQuality": "0",
+     "sg.ShadowQuality": "0",
+     "sg.TextureQuality": "0",
+     "sg.ViewDistanceQuality": "0"
+    }
+   },
+   "medium": {
+    "/Script/TarsierUtilities.TarGameUserSettings": {
+     "AmbientOcclusionQuality": "Medium",
+     "AntiAliasingQuality": "Medium",
+     "BloomQuality": "Medium",
+     "EffectsQuality": "Medium",
+     "PostProcessingQuality": "Medium",
+     "RTAOQuality": "Medium",
+     "RTReflectionsQuality": "Medium",
+     "RTShadowsQuality": "Medium",
+     "SelectedPreset": "Medium",
+     "ShadowQuality": "Medium",
+     "TextureQuality": "Medium",
+     "bUseVSync": "True",
+     "framerateLimit": "60.000000"
+    },
+    "ScalabilityGroups": {
+     "sg.AntiAliasingQuality": "1",
+     "sg.EffectsQuality": "1",
+     "sg.FoliageQuality": "1",
+     "sg.PostProcessQuality": "1",
+     "sg.ShadingQuality": "1",
+     "sg.ShadowQuality": "1",
+     "sg.TextureQuality": "1",
+     "sg.ViewDistanceQuality": "1"
+    }
+   }
+  },
+  "resolution": {
+   "/Script/TarsierUtilities.TarGameUserSettings": {
+    "LastUserConfirmedResolutionSizeX": "{w}",
+    "LastUserConfirmedResolutionSizeY": "{h}",
+    "ResolutionSizeX": "{w}",
+    "ResolutionSizeY": "{h}"
+   }
+  }
+ },
  "steam:292030": {
   "cloud": true,
   "file": "Documents/The Witcher 3/user.settings",

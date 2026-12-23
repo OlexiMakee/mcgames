@@ -261,7 +261,7 @@ def current(key, folder, users_dir, table=None):
                 out["level"] = level
             size = (have.get(("Viewport", "Resolution"), "").strip('"')
                     or "x".join(have.get(("video", a), "") for a in ("ScreenWidth", "ScreenHeight")).strip("x")
-                    or "x".join(have.get(("/Script/Engine.GameUserSettings", "ResolutionSize" + a), "") for a in "XY"))
+                    or "x".join(next((v for (_, k), v in have.items() if k == "ResolutionSize" + a), "") for a in "XY"))
             if re.fullmatch(r"\d+x\d+", size):
                 out["resolution"] = size
     return out

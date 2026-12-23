@@ -1025,3 +1025,15 @@ def test_cover_address_with_a_hash():
     a = {"asset_url_format": "steam/apps/7/${FILENAME}?t=1", "header": "ab12/header.jpg"}
     assert steam.picture(a) == "https://shared.steamstatic.com/store_item_assets/steam/apps/7/ab12/header.jpg?t=1"
     assert steam.picture({}) == ""
+
+
+def test_little_nightmares_keeps_what_the_player_found(tmp_path):
+    from gamedeck import graphics
+    key = "steam:2149010"
+    path = tmp_path / json.loads((graphics.RECIPES / "graphics.json").read_text())[key]["file"]
+    path.parent.mkdir(parents=True)
+    path.write_text("[/Script/TarsierUtilities.TarGameUserSettings]\nFSRQuality=Off\nbUseVSync=False\nResolutionSizeX=1280\nResolutionSizeY=720\n")
+    assert graphics.apply(key, tmp_path, tmp_path, "medium") and graphics.fit(key, tmp_path, tmp_path, 1800, 1169)
+    text = path.read_text()
+    assert "bUseVSync=True" in text and "framerateLimit=60.000000" in text and "FSRQuality=Off" in text
+    assert graphics.current(key, tmp_path, tmp_path) == {"level": "medium", "resolution": "1800x1169"}
