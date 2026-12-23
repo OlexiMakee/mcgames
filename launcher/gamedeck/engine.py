@@ -134,12 +134,13 @@ def is_command(line):
     return line.startswith(str(WHISKY_CMD) + " ")
 
 
-def kill():
-    """End every Windows program of this folder and nothing from other ones: its own Wine server does it."""
+def kill(force=True):
+    """End every Windows program of this folder and nothing from other ones: its own Wine server does it.
+    Without `force` it saves the registry first."""
     if not WINESERVER.exists():
         return
     subprocess.run(
-        [str(WINESERVER), "-k9"],
+        [str(WINESERVER), "-k9" if force else "-k"],
         env={**os.environ, "WINEPREFIX": str(folder())},
         stdin=subprocess.DEVNULL,
         capture_output=True,

@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from . import engine, engine_dxmt, engine_fix
-from .monitor import windows_running
+from .monitor import windows_free
 from .net import installer
 from .paths import WHISKY_CMD, WHISKY_LIBS
 from .proc import run
@@ -66,7 +66,7 @@ def add_dxmt(progress, libs=WHISKY_LIBS, backup=engine_dxmt.BACKUP):
 
 
 def fix_engine(progress):
-    if not engine_fix.ensure(lambda: not windows_running()):
+    if not engine_fix.ensure(windows_free):
         raise RuntimeError("this Wine engine is not the tested one, its fix was left out")
 
 

@@ -41,9 +41,26 @@ def processes():
     return rows
 
 
+# Windows' own services and Edge's updater stay for hours after the last game. Nobody can close them by hand.
+SERVICES = re.compile(
+    r"\\windows\\system32\\(services|winedevice|svchost|plugplay|rpcss|lsass|explorer|conhost)\.exe$"
+    r"|\\EdgeUpdate\\.*\.exe$",
+    re.I,
+)
+
+
 def windows_running(rows=None):
-    """Any Windows program: a game, a store, Wine's own services."""
-    return any(r[3].lower().endswith(".exe") for r in (processes() if rows is None else rows))
+    """Any Windows program that the person can close: a game, a store, an installer."""
+    rows = processes() if rows is None else rows
+    return any(r[3].lower().endswith(".exe") and not SERVICES.search(r[3]) for r in rows)
+
+
+def windows_free():
+    """True when the engine may be changed. Services left behind are ended first: they hold its old files."""
+    if windows_running():
+        return False
+    engine.kill(force=False)
+    return True
 
 
 # They wait for the Rockstar launcher or for BattlEye and stay open even when the game never starts.

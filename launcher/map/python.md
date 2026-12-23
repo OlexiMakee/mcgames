@@ -440,7 +440,8 @@ monitor.py. [gamedeck/monitor.py](../gamedeck/monitor.py)
 
 - `full_path`: A script may start its program as ./dosbox/dosbox, as GOG's Mac games do, and ps shows just that
 - `processes`
-- `windows_running`: Any Windows program: a game, a store, Wine's own services
+- `windows_running`: Any Windows program that the person can close: a game, a store, an installer
+- `windows_free`: True when the engine may be changed
 - `game_programs`: Names of the game's own programs in its folder, without starters and helpers
 - `windows_part`: The folder as it ends in a Windows path
 - `find_games`: {key: heaviest process that runs from that installed game's folder}

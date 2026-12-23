@@ -4,7 +4,7 @@ import threading
 import time
 
 from . import apps, choices, engine, epic, gog, library, setup, sizes
-from .monitor import processes, windows_running
+from .monitor import processes, windows_free
 from .paths import CACHE
 from .proc import wait_until
 from .store import event
@@ -151,7 +151,7 @@ class CommonParts:
         with self.lock:
             if self.job and "failed" not in self.job:
                 return
-            if windows_running():
+            if not windows_free():
                 raise RuntimeError("windows_running")
             self.job = {"step": "", "done": 0, "total": 0}
         threading.Thread(target=self.work, daemon=True).start()

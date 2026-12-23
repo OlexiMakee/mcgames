@@ -22,7 +22,7 @@ from . import (
     steam_client,
 )
 from .engine import log_sizes, new_log_lines
-from .monitor import processes, windows_running
+from .monitor import processes, windows_free
 from .paths import ROOT
 from .running import START_SECONDS
 from .store import event
@@ -108,7 +108,7 @@ class Player:
         extra, have = [x[4:] for x in p["todo"] if x.startswith("app:")], apps.installed(engine.folder())
         if not all(have[x] for x in extra):
             raise RuntimeError("component_missing")
-        if not engine.ensure(lambda: not windows_running()):
+        if not engine.ensure(windows_free):
             event("engine_unknown")
         for x in extra:
             apps.prepare(x)

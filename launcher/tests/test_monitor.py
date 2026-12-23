@@ -127,3 +127,13 @@ def test_a_program_started_by_a_relative_path_gets_its_full_one(monkeypatch):
     )
     mine, gone = [r[3] for r in monitor.processes()]
     assert mine.startswith("/") and gone == "./gone"
+
+
+def test_services_left_by_a_game_do_not_count_as_an_open_program(monkeypatch):
+    left = [(1, 0, 0, "C:\\windows\\system32\\services.exe"), (2, 0, 0, "C:\\windows\\system32\\winedevice.exe")]
+    ended = []
+    monkeypatch.setattr(monitor.engine, "kill", lambda force=True: ended.append(force))
+    monkeypatch.setattr(monitor, "processes", lambda: left)
+    assert monitor.windows_free() and ended == [False]
+    left.append((3, 0, 0, "C:\\Program Files (x86)\\Steam\\steam.exe"))
+    assert not monitor.windows_free() and ended == [False]

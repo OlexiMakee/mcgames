@@ -40,6 +40,15 @@ Epic games find their reports by the Steam number from PCGamingWiki.
 32-bit games run in Wine's WoW64 mode: only their own code is 32-bit, Wine and the Mac libraries are 64-bit. Checked with a small program:
 WineD3D (DirectX 9), DXMT (DirectX 11) and OpenGL draw. D3DMetal is 64-bit only, so the rules never choose it for such a game.
 
+Favourites (`favorites.py`): the star goes to every store that has the game, and changes made in a store come back.
+
+Sound (`sound.py`, `native/sound.swift`): output and microphone for all Windows games or for one, by Wine's own registry values, written before
+each start. A device that is away is left out, so the game follows macOS. Mac games always follow macOS. `native/sound-guard.c` prevents a crash
+inside Apple's sound library when memory runs short, see [TRAPS.md](TRAPS.md).
+
+Reports (`reports.py`, `web/report.js`): Option + double click, or Option + click with two fingers, on anything in the window. The message goes to
+`data/reports.jsonl` with the lines of code that drew the element. Nothing leaves this Mac.
+
 Tests: `.venv/bin/python -m pytest tests -q`, in a Python 3.14 environment with `requirements.txt` and pytest. They get an empty
 folder of their own and never see real games. GitHub runs them at every push, then installs McGames from nothing on a clean Mac
 (`.github/workflows/check.yml`).
@@ -49,11 +58,11 @@ written by `tools/map.py`. `tools/index.py` puts all of it into [memory_os](http
 
 What went wrong once, and why the code is as it is: [TRAPS.md](TRAPS.md).
 
-CLI: `.venv/bin/python -m gamedeck state|game|launch|apply|hud|refresh`.
+CLI: `.venv/bin/python -m gamedeck state|game|launch|apply|hud|refresh|reports`.
 
 ## Stores' own programs
 
-McGames starts games without them. They are for those who want them: Settings, Store programs, or an icon in the bottom bar.
+McGames starts games without them. They are for those who want them: Settings, Stores, or an icon in the bottom bar.
 
 - `clients.CLIENTS` is the table of programs, `clients.why` turns facts into reasons (game, download, sign-in, account taken by the other Steam). A new program is one row there, one in `apps.APPS` and one icon in `web/brands.js`.
 - A game is recognised by its process path inside the bottle, so it does not matter who started or installed it. Epic writes `C:/...`; `monitor.processes` turns the slashes. The whole path is compared, because Epic's launcher has a folder named `Portal`.
