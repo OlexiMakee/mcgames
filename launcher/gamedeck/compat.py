@@ -111,7 +111,7 @@ def steam_id(text):
 def parse_apps(text):
     """{store: [extra launcher]} from the third column of the store table."""
     out = {}
-    for name, store in (("Steam", "steam"), ("Epic Games Store", "epic")):
+    for name, store in (("Steam", "steam"), ("Epic Games Store", "epic"), (r"GOG(?:\.com)?", "gog")):
         m = re.search(r"\{\{Availability/row\|\s*%s\s*\|[^|\n]*\|([^|\n]*)\|" % name, text)
         if m:
             out[store] = [k for k, rx in APP_NAMES.items() if re.search(rx, m[1])]

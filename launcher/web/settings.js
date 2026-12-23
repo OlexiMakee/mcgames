@@ -1,9 +1,11 @@
 // The settings page.
 import {I18N} from "./i18n.js";
-import {el} from "./dom.js";
+import {el, icon} from "./dom.js";
 import {$, S, T, act, say} from "./state.js";
 import {langName, translator} from "./format.js";
 import {setupBox} from "./setup.js";
+import {componentBar} from "./game.js";
+import {clientButtons} from "./strip.js";
 
 // Name and swatch: the side panel's color, then the page's.
 const THEMES = {auto: "#f8fafc 50%,#000 50%", light: "#262626 50%,#f2f2f2 50%", "light-warm": "#3a2c1e 50%,#f4ecdc 50%", "light-cool": "#0f172a 50%,#f8fafc 50%",
@@ -15,7 +17,7 @@ const pick = (key, now, id, name, dot) => el("button", {className: id === "auto"
   dot && el("i", {style: `background:linear-gradient(90deg,${dot})`}), name);
 
 export const settings = () => el("div", {key: "settings", className: "form"},
-  looks(), numbers(), microphone(), storeLanguage(), accounts(), h(T.parts), setupBox(), data(), mac(), support());
+  looks(), numbers(), microphone(), storeLanguage(), accounts(), clients(), h(T.parts), setupBox(), data(), mac(), support());
 
 const looks = () => [h(T.appLanguage),
   el("div", {className: "langs", role: "group", "aria-label": T.appLanguage}, Object.entries(I18N).map(([id, x]) => pick("lang", S.lang, id, x.name))),
@@ -37,11 +39,23 @@ const storeLanguage = () => [h(T.changeStoreLang),
     Object.entries({english: "en", french: "fr", ukrainian: "uk", russian: "ru"}).map(([id, code]) => el("option", {value: id, selected: S.store_language === id}, langName(code)))),
   soft(T.langDefaultNote)];
 
-const accounts = () => [h("Steam"), el("button", {disabled: !S.steam_running, onclick: act("stop_steam", {}, () => T.steamStopped)}, T.stopSteam),
-  h("Epic"), S.epic_signed_in ? el("p", {}, T.epicOk) : el("div", {}, el("p", {}, T.epicHow),
-    el("div", {className: "row"}, link("https://legendary.gl/epiclogin", T.epicOpen)),
-    el("div", {className: "row"}, el("input", {id: "code", placeholder: "authorizationCode", autocomplete: "off", size: 36}),
-      el("button", {className: "main", onclick: ev => act("epic_login", {code: $("code").value}, () => T.epicDone)(ev)}, T.signIn)))];
+const signIn = (ok, how, url, open, id, field, path, done) => ok ? el("p", {}, T.epicOk) : el("div", {}, el("p", {}, how),
+  el("div", {className: "row"}, link(url, open)),
+  el("div", {className: "row"}, el("input", {id, placeholder: field, "aria-label": field, autocomplete: "off", size: 36}),
+    el("button", {className: "main", onclick: ev => act(path, {code: $(id).value}, () => done)(ev)}, T.signIn)));
+
+const accounts = () => [h("Epic"), signIn(S.epic_signed_in, T.epicHow, "https://legendary.gl/epiclogin", T.epicOpen, "code", "authorizationCode", "epic_login", T.epicDone),
+  h("GOG"), signIn(S.gog_signed_in, T.gogHow, S.gog_url, T.gogOpen, "gog-code", T.gogField, "gog_login", T.epicDone)];
+
+// Windows programs can be added here; the Mac's own ones are only shown when they are there.
+function clients() {
+  const have = id => S.clients.find(c => c.id === id), c = S.component;
+  return [h(T.clients), soft(T.clientsNote),
+    el("ul", {className: "parts clients"}, ["steam", "epic", "gog", "ubisoft", "ea", "rockstar", "battlenet", "mac_steam", "mac_epic", "mac_gog"].filter(id => have(id) || !/^mac_|^steam$/.test(id)).map(id =>
+      el("li", {key: id}, icon(id.replace("mac_", "")), el("span", {}, T.app[id]), have(id) ? clientButtons(have(id), have(id).why.some(w => ["game", "starting", "download"].includes(w.code)))
+        : el("button", {disabled: !!c && c.stage !== "failed", onclick: act("install_client", {id})}, T.install)))),
+    c && (c.stage === "failed" ? el("p", {className: "bad"}, T.appFailed(T.app[c.app])) : componentBar())];
+}
 
 function data() {
   const failed = Object.keys(S.refresh.errors || {});

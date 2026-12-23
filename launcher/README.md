@@ -17,7 +17,7 @@ Inside of McGames. UI: `../McGames.app`. A new Mac is prepared by `../Install.co
 
 How it is built. Three layers that talk only through a local JSON API (`gamedeck/server.py`: `state`, `live`, `game`, actions), so each can be rewritten alone, in another language too:
 
-- `gamedeck/`, Python, standard library plus legendary. `service.py` only puts the parts together: `profiles` (settings for a game), `game_languages`, `running` (what runs, stop, Kill all), `play` (Play), `installs` (install, remove, components), `learning` (advice), `stores` (Steam and Epic behind the same methods; a new store is one class there). `steam_client` (Windows Steam), `steam_keeper` (closes it), `mac_steam`, `choices`, `history`, `proc` are small tools for them.
+- `gamedeck/`, Python, standard library plus legendary (Epic) and gogdl (GOG). `service.py` only puts the parts together: `profiles` (settings for a game), `game_languages`, `running` (what runs, stop, Kill all), `play` (Play), `installs` (install, remove, components), `learning` (advice), `stores` (Steam, Epic and GOG behind the same methods; a new store is one class there), `clients` (the stores' own programs: which are open, what for, open and close). `steam_client` (Windows Steam), `steam_keeper` (closes it), `mac_steam`, `choices`, `history`, `proc` are small tools for them.
 - `web/`, plain JavaScript modules, no packages. Every part of the page is a function "state -> elements"; `dom.js` (`patch`) changes only the differences, `motion.js` moves the cards when a menu slides. `state.js` is the only file that talks to the server.
 - `native/app/`, Swift: window, menu bar, shortcut, numbers over the game (`Overlay`), monitors, the server process (`Server`).
 
@@ -43,7 +43,7 @@ Traps:
 - macOS 26 sometimes kills an Intel program that opens the sound device a second time (`!status` in `mmdevapi_private.h`; Apple Developer Forums, thread 824550). `Player.watch_sound` starts the game again, up to 3 times, and such a start is not recorded.
 - Metal's HUD does not see OpenGL games (DirectX 9 through WineD3D): their FPS comes from Wine's own `+fps` log (`monitor.WineFps`).
 - One account, two Steams on one Mac (two computers are fine): both come from one address, so starting Windows Steam signs the Mac one out (`Session Replaced` in its connection_log) and it never signs in again by itself, so Mac games lose cloud saves. `mac_steam.prepare` closes Windows Steam and restarts the Mac one before a Mac game.
-- Windows Steam never idles: `steam_keeper` closes it 30 s after a Windows game, once `cloud_log.txt` shows the saves uploaded (10 min at most). It stays for a live download, and 10 min after a sign-in, install or failed start. Then the Mac one is restarted if it was open and lost the account, never during a Mac game.
+- Windows Steam never idles: it stays while its own window is on the screen (`native/windows.swift`); otherwise `steam_keeper` closes it 30 s after a Windows game, once `cloud_log.txt` shows the saves uploaded (10 min at most). It stays for a live download, and 10 min after a sign-in, install or failed start. Then the Mac one is restarted if it was open and lost the account, never during a Mac game.
 - Steam runs hidden, and before the first start it may ask something (a licence, Steam Input). `Player.watch_question` shows its window; the player answers.
 - FPS that sits on one value is a limit, not a weak processor (`advisor.fps_cap`).
 - DXMT is 0.81, newer than Whisky's 0.80. `gamedeck/dxmt.py` installs or restores it; Whisky accepts only D3D DLLs without Wine's builtin marker.
@@ -59,6 +59,22 @@ Traps:
 
 CLI: `.venv/bin/python -m gamedeck state|game|launch|apply|hud|refresh`. Tests: `.venv/bin/python -m pytest tests -q`.
 - A game started by another launcher does not inherit Whisky's DXMT rules: `bottle.use_dxmt` writes them for the game's own exe. Without them GTA V silently ran on D3DMetal and froze or crashed (0xc000001d in the intro video) at random. Check what is really loaded with `vmmap <pid> | grep winemetal`.
+
+## Stores' own programs
+
+McGames starts games without them. They are for those who want them: Settings, Store programs, or an icon in the bottom bar.
+
+- `clients.CLIENTS` is the table of programs, `clients.why` turns facts into reasons (game, download, sign-in, account taken by the other Steam). A new program is one row there, one in `apps.APPS` and one icon in `web/brands.js`.
+- A game is recognised by its process path inside the bottle, so it does not matter who started or installed it. Epic writes `C:/...`; `monitor.processes` turns the slashes. The whole path is compared, because Epic's launcher has a folder named `Portal`.
+- No program opens during a Windows game: they share system32, and the last one prepared replaces the game's translator.
+- Games that Epic's launcher installed are read from its manifests and handed to legendary (`epic.adopt`). The other way does not work: a game installed by McGames is not in Epic's launcher.
+- GOG Galaxy needs `wined3d` to start (Whisky's standard settings switch off d3d12.dll). Its sign-in window stays blank: DXVK, D3DMetal, software drawing, `--in-process-gpu` and no `dcomp` do not help. GOG games do not need it.
+- Tested: Steam, Epic's launcher up to its sign-in page, Rockstar. Not tested: Ubisoft Connect, EA App, Battle.net.
+
+## GOG
+
+`gogdl` downloads, `gog.py` does the rest: sign-in through the browser (the address of the blank page has the code), the library from GOG's own service, games found by `goggame-<id>.info`. Games go to `C:\GOG Games`, Mac versions to `~/Games/GOG`. No launcher and no anti-copy check: McGames starts the exe itself.
+Checked with a pretend game folder; sign-in and a real download are not tested yet.
 
 ## Failed Rockstar starts
 

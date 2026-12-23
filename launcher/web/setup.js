@@ -24,6 +24,6 @@ export function guide() {
   const steam = S.setup.find(x => x[0] === "steam")[1];
   if (!setupLeft() && (S.steam_signed_in || S.epic_signed_in || S.games.length)) return null;
   return el("div", {key: "guide", className: "form guide"}, el("h2", {}, T.guide), setupBox(),
-    steam && el("div", {className: "row"}, el("button", {disabled: S.steam_signed_in, onclick: act("open_steam", {}, () => T.steamOpening)}, S.steam_signed_in ? T.steamOk : T.steamSignIn),
-      el("button", {onclick: () => open("settings")}, T.epicSignIn), el("button", {onclick: act("refresh", {}, () => T.refreshStarted)}, T.refreshNow)));
+    steam && el("div", {className: "row"}, el("button", {disabled: S.steam_signed_in, onclick: act("open_client", {id: "steam"}, () => T.steamOpening)}, S.steam_signed_in ? T.steamOk : T.steamSignIn),
+      el("button", {onclick: () => open("settings")}, T.epicSignIn), el("button", {onclick: () => open("settings")}, T.gogSignIn), el("button", {onclick: act("refresh", {}, () => T.refreshStarted)}, T.refreshNow)));
 }

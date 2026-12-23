@@ -1,4 +1,4 @@
-"""Extra launchers some games refuse to start without. Offered, never installed silently."""
+"""The Windows programs of the stores. Some games refuse to start without one. Offered, never installed silently."""
 import os
 import re
 import shutil
@@ -15,6 +15,12 @@ APPS = {
                 "exe": "drive_c/Program Files (x86)/Ubisoft/Ubisoft Game Launcher/UbisoftConnect.exe"},
     "rockstar": {"url": "https://gamedownloads.rockstargames.com/public/installer/Rockstar-Games-Launcher.exe",
                  "exe": "drive_c/Program Files/Rockstar Games/Launcher/Launcher.exe"},
+    "epic": {"url": "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncherInstaller.msi",
+             "exe": "drive_c/Program Files/Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe"},
+    "gog": {"url": "https://webinstallers.gog-statics.com/download/GOG_Galaxy_2.0.exe",
+            "exe": "drive_c/Program Files/GOG Galaxy/GalaxyClient.exe"},
+    "battlenet": {"url": "https://downloader.battle.net/download/getInstallerForGame?os=win&gameProgram=BATTLENET_APP&version=Live",
+                  "file": "Battle.net-Setup.exe", "exe": "drive_c/Program Files (x86)/Battle.net/Battle.net Launcher.exe"},
 }
 
 
@@ -22,14 +28,17 @@ def installed(prefix):
     return {k: (prefix / a["exe"]).exists() for k, a in APPS.items()}
 
 
-# The Rockstar launcher fails to initialize with DXVK and D3DMetal.
-SETTINGS = {"rockstar": {"graphicsBackend": "dxmt", "dxvk": False}}
+# The Rockstar launcher fails to initialize with DXVK and D3DMetal. GOG Galaxy does not start without d3d12.dll, which
+# Whisky's standard settings switch off.
+SETTINGS = {"rockstar": {"graphicsBackend": "dxmt", "dxvk": False}, "gog": {"graphicsBackend": "wined3d", "dxvk": False}}
 ROCKSTAR = "drive_c/Program Files/Rockstar Games"
 ROCKSTAR_SHIM = ROOT / "native/bin/rockstar-helper.exe"
 
 
 def programs(name, prefix):
     """Everything that needs SETTINGS: the launcher is started by its installer, by itself and by its updater."""
+    if name != "rockstar":
+        return [prefix / APPS[name]["exe"]]
     return [installer(name)] + [prefix / ROCKSTAR / "Launcher" / n for n in ("Launcher.exe", "LauncherPatcher.exe")]
 
 
@@ -75,12 +84,23 @@ def rockstar_failed(prefix, since=0):
 
 
 def installer(name):
-    return CACHE / "installers" / name / APPS[name]["url"].rsplit("/", 1)[1]
+    return CACHE / "installers" / name / (APPS[name].get("file") or APPS[name]["url"].rsplit("/", 1)[1])
 
 
-def installing(rows):
-    """The app whose installer window is open now, also after the launcher was restarted."""
-    return next((k for k in APPS for r in rows if r[3].replace("\\", "/").endswith("/" + installer(k).name)), None)
+def install_command(name):
+    """What Whisky has to run; Windows opens an .msi with its own installer program."""
+    exe = installer(name)
+    return [r"C:\windows\system32\msiexec.exe", "--", "/i", "Z:" + str(exe)] if exe.suffix == ".msi" else [str(exe)]
+
+
+def installing(rows, started=None):
+    """The app whose installer window is open now, also after the launcher was restarted. msiexec serves many
+    installers, so it counts only for the app that was `started` here."""
+    for k in APPS:
+        name = installer(k).name if installer(k).suffix != ".msi" else "msiexec.exe" if k == started else None
+        if name and any(r[3].replace("\\", "/").endswith("/" + name) for r in rows):
+            return k
+    return None
 
 
 def download(name, progress=lambda done, total: None):

@@ -1,8 +1,8 @@
-"""One game table from both stores. Key = 'steam:<appid>' or 'epic:<app name>'."""
+"""One game table from all stores. Key = 'steam:<appid>', 'epic:<app name>' or 'gog:<id>'."""
 import json
 import time
 
-from . import compat, epic, languages, steam
+from . import compat, epic, gog, languages, steam
 from .bottle import bottle_path
 from .paths import CACHE, DATA, MAC_STEAM, STEAM_IN_BOTTLE
 from .store import event, read_json, write_json
@@ -46,6 +46,16 @@ def scan():
                                 "mac": g["mac"], "minutes": g["minutes"], "favorite": False,
                                 "art": g.get("art", "")}
     old = load()["games"]
+    owned = gog.library()
+    if owned is None:
+        games.update({k: g for k, g in old.items() if g["store"] == "gog"})
+    for i, g in (owned or {}).items():
+        games["gog:" + i] = {"store": "gog", "app": i, "name": compat.clean_title(g["name"]), "mac": g["mac"], "minutes": 0,
+                             "favorite": False, "art": g["art"]}
+    # A copy from GOG's own installer works without an account.
+    for i, f in gog.installed(bottle).items():
+        games.setdefault("gog:" + i, {"store": "gog", "app": i, "name": compat.clean_title(f["name"] or i), "mac": f["where"] == "mac",
+                                      "minutes": 0, "favorite": False, "art": ""})
     write_json(GAMES, {"at": int(time.time()), "games": games})
     added = sorted(set(games) - set(old))
     if old and added:
@@ -62,8 +72,10 @@ def installed():
             # A finished install beats a half-downloaded copy on the other side.
             if key not in out or (f["ready"] and not out[key]["ready"]):
                 out[key] = {**f, "where": where}
-    for app, f in epic.installed().items():
+    for app, f in {**{k: x for k, x in epic.of_client(bottle_path()).items() if x["ready"]}, **epic.installed()}.items():
         out["epic:" + app] = {**f, "where": "mac" if f["platform"] == "Mac" else "windows"}
+    for i, f in gog.installed(bottle_path()).items():
+        out["gog:" + i] = f
     return out
 
 

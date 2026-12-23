@@ -86,7 +86,22 @@ th{color:var(--soft)}
 #run{position:relative;z-index:3;border-top:1px solid var(--line);background:var(--card);padding:10px 20px;display:flex;gap:22px;align-items:center}
 #run b{font-size:15px}
 #run span{font-variant-numeric:tabular-nums}
-#run .gap{flex:1}
+.now{display:flex;gap:18px;align-items:center;min-width:0;white-space:nowrap}.now b{overflow:hidden;text-overflow:ellipsis}.now .face.on{color:var(--text)}
+.chips{display:flex;align-items:center;gap:4px;margin-left:auto}.chips hr{width:1px;height:20px;margin:0 6px;border:0;background:var(--line)}
+.chip{position:relative}#run .face{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;background:none;border-radius:9px;color:var(--soft)}
+.chip:not(.on,.load) .icon{opacity:.45}.chip.on .face,.chip.load .face{color:var(--text)}.chip:hover .face,.now .face:hover{background:var(--line)}.chip:hover .icon{opacity:1}
+.icon.brand{fill:currentColor;stroke:none;width:19px;height:19px}
+/* A dot = open. An apple in the corner = the Mac's own program, not the Windows one. */
+.chip .side{position:absolute;right:1px;top:1px}.chip .side .icon{width:12px;height:12px;display:block;stroke-width:2.4;opacity:1!important}
+.chip.on .face::after{content:"";position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:var(--good);border:2px solid var(--card)}
+.chip.alert .face::after{background:var(--warn)}
+.ring{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(var(--good) calc(var(--p)*1%),var(--line) 0);mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px))}
+/* The gap belongs to the card, so the pointer can cross it. */
+.pop{position:absolute;right:0;bottom:100%;padding-bottom:12px;width:268px;visibility:hidden;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s,visibility .12s;z-index:5}
+.chip:hover .pop,.chip:focus-within .pop{visibility:visible;opacity:1;transform:none}.chips:hover .chip:not(:hover) .pop{visibility:hidden;opacity:0}
+.pop>div{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;box-shadow:0 10px 30px #0004}
+.pop h3{margin:0 0 4px;font-size:14px}.pop p{margin:3px 0;font-size:13px}.pop .soft{font-size:12px}.pop .row{display:flex;gap:8px;margin-top:10px}.pop .row button{padding:5px 12px;font-size:13px}
+.clients li{align-items:center;justify-content:flex-start;gap:12px}.clients li>:last-child{margin:0 0 0 auto}.form .clients .row{margin:0 0 0 auto}
 .form{max-width:560px;grid-column:1/-1}
 .form h2{font-size:17px;margin:22px 0 6px}
 .form label{display:flex;gap:10px;align-items:center;margin:8px 0}

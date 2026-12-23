@@ -1,0 +1,143 @@
+"""The programs of the stores, on both sides: which are open, what keeps them open, open and close them by hand.
+
+McGames starts games without most of them. But a game started from inside one of them is found by its folder, like any
+other, and gets the same numbers and session record."""
+import os
+import re
+import signal
+import subprocess
+import time
+
+from . import apps, bottle, hud, library, mac_steam, steam_client, steam_keeper, windows
+from .monitor import processes
+from .paths import WHISKY_CMD
+from .proc import spawn, wait_until
+from .store import config, event
+
+# id: side, store whose games it serves, its main program, everything that belongs to it
+CLIENTS = {
+    "steam": ("windows", "steam", r"\\steam\.exe$", r"\\Steam\\(?!steamapps\\)"),
+    "epic": ("windows", "epic", r"\\Epic Games\\Launcher\\.*\\EpicGamesLauncher\.exe$", r"\\Epic Games\\(Launcher|Epic Online Services)\\"),
+    "gog": ("windows", "gog", r"\\GOG Galaxy\\GalaxyClient\.exe$", r"\\GOG Galaxy\\(?!Games\\)"),
+    "ubisoft": ("windows", None, r"\\Ubisoft Game Launcher\\(UbisoftConnect|upc)\.exe$", r"\\Ubisoft Game Launcher\\(?!games\\)"),
+    "ea": ("windows", None, r"\\EA Desktop\\EADesktop\.exe$", r"\\EA Desktop\\"),
+    "rockstar": ("windows", None, r"\\Rockstar Games\\Launcher\\Launcher\.exe$", r"\\Rockstar Games\\(Launcher|Social Club)\\"),
+    "battlenet": ("windows", None, r"\\Battle\.net\\(Battle\.net|Battle\.net\.\d+\\Battle\.net)\.exe$", r"\\Battle\.net\\"),
+    "mac_steam": ("mac", "steam", r"/steam_osx$", r"/Steam\.AppBundle/"),
+    "mac_epic": ("mac", "epic", r"/Epic Games Launcher\.app/Contents/MacOS/[^/]+$", None),
+    "mac_gog": ("mac", "gog", r"/GOG Galaxy\.app/Contents/MacOS/[^/]+$", None),
+}
+MAC_APPS = {"mac_steam": "Steam", "mac_epic": "Epic Games Launcher", "mac_gog": "GOG Galaxy"}
+
+
+def main_process(name, rows):
+    return next((r for r in rows if re.search(CLIENTS[name][2], r[3], re.I)), None)
+
+
+def programs(name, rows):
+    side, _, main, every = CLIENTS[name]
+    return [r for r in rows if re.search(every or main, r[3], re.I)]
+
+
+def why(name, shown, games, starting, downloads, extra):
+    """What keeps a running client open, most important first. `games`, `starting` and `downloads` are lists of
+    {key, store, where, apps}; `extra` holds what only some clients know: saves, asks, sign_in, replaced."""
+    side, store = CLIENTS[name][:2]
+    mine = lambda g: g["where"] == side and (g["store"] == store or name in g["apps"])
+    out = [{"code": "game", "key": g["key"]} for g in games if mine(g)]
+    out += [{"code": "starting", "key": g["key"]} for g in starting if mine(g)]
+    out += [{"code": "download", "key": g["key"]} for g in downloads if g["where"] == side and g.get("by") == name]
+    out += [{"code": x} for x in ("asks", "saves", "sign_in", "replaced") if extra.get(x)]
+    if not out or out[0]["code"] in ("sign_in", "replaced"):
+        out.append({"code": "background" if shown is False else "open"})
+    return out
+
+
+class Clients:
+    def __init__(self, running, profiles, lock):
+        self.running, self.profiles, self.lock = running, profiles, lock
+        self.needs = {}  # {key: launchers the game starts through}; the rules are too slow for every poll
+
+    def installed(self):
+        root = bottle.bottle_path()
+        have = {"steam": steam_client.exe().exists(), **apps.installed(root)}
+        have.update({k: os.path.isdir("/Applications/%s.app" % v) for k, v in MAC_APPS.items()})
+        return have
+
+    def game(self, key, games, inst):
+        g, i = games.get(key), inst.get(key, {})
+        if key not in self.needs and g and i:
+            todo = self.profiles.profile(key, g, {key: i})["todo"] if i.get("where") == "windows" else []
+            self.needs[key] = [x[4:] for x in todo if x.startswith("app:")]
+        return {"key": key, "store": key.split(":")[0], "where": i.get("where"), "apps": self.needs.get(key, [])}
+
+    def state(self, rows, games, inst, running, downloads):
+        """[{id, on, side, why, mb, free}] of every client that is installed or open. free: it may be opened now."""
+        have, now = self.installed(), self.running.starting
+        facts = lambda keys: [self.game(k, games, inst) for k in keys]
+        loading = [{**self.game(k, games, inst), "by": d["by"]} for k, d in downloads.items() if d.get("by") and not d.get("stopped")]
+        out, busy = [], bool(now) or any(inst.get(k, {}).get("where") == "windows" for k in running)
+        for name, (side, *_ ) in CLIENTS.items():
+            on, free = main_process(name, rows), side == "mac" or not busy
+            if not on:
+                if have.get(name):
+                    out.append({"id": name, "side": side, "on": False, "why": [], "mb": 0, "free": free})
+                continue
+            mine = programs(name, rows)
+            seen = windows.pids()
+            shown = None if seen is None else any(r[0] in seen for r in mine)
+            extra = {}
+            if name == "steam":
+                extra = {"asks": bool(self.running.steam_asks), "sign_in": not steam_client.signed_in(), "saves": steam_keeper.saves_pending()}
+            elif name == "mac_steam":
+                extra = {"replaced": mac_steam.lost()}
+            out.append({"id": name, "side": side, "on": True, "free": free, "mb": sum(r[2] for r in mine),
+                        "why": why(name, shown, facts(running), facts([now["key"]] if now else []), loading, extra)})
+        return out
+
+    def windows_busy(self):
+        """A Windows game runs or starts. Another program started now would replace the DLLs it shares with them."""
+        inst = library.installed()
+        return bool(self.running.starting) or any(inst.get(k, {}).get("where") == "windows" for k in self.running.games(installed=inst))
+
+    def open(self, name):
+        if not self.installed().get(name):
+            raise RuntimeError("client_missing")
+        if CLIENTS[name][0] == "mac":
+            event("client_open", client=name)
+            return subprocess.run(["/usr/bin/open", "-a", MAC_APPS[name]], check=True, timeout=20)
+        with self.lock:
+            if self.windows_busy():
+                raise RuntimeError("game_is_running")
+            event("client_open", client=name)
+            if name == "steam":
+                return steam_client.open_window()
+            bottle.ensure_registered()
+            apps.prepare(name)
+            exe = bottle.bottle_path() / apps.APPS[name]["exe"]
+            # A game started from inside it inherits this, and so has its FPS over the picture.
+            bottle.write_settings(exe, environment=hud.ENVIRONMENT)
+            spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe)], "client-" + name)
+
+    def close(self, name):
+        """Asked by the person. Never under a game that the client serves."""
+        rows = processes()
+        inst, games = library.installed(), library.load()["games"]
+        playing = [self.game(k, games, inst) for k in self.running.games(rows, inst)]
+        if self.running.starting or any(x["code"] == "game" for x in why(name, None, playing, [], [], {})):
+            raise RuntimeError("game_is_running")
+        event("client_close", client=name)
+        if name == "steam":
+            return steam_client.stop()
+        if name == "mac_steam":
+            return subprocess.run(["/usr/bin/open", "-g", "steam://exit"], check=True, timeout=20)
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            for r in programs(name, rows if sig == signal.SIGTERM else processes()):
+                try:
+                    os.kill(r[0], sig)
+                except (ProcessLookupError, PermissionError):
+                    pass
+            try:
+                return wait_until(lambda: not main_process(name, processes()), 6)
+            except RuntimeError:
+                continue

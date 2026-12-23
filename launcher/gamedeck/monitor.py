@@ -22,7 +22,9 @@ def processes():
     for line in out.splitlines():
         p = line.split(None, 3)
         if len(p) == 4:
-            rows.append((int(p[0]), float(p[1].replace(",", ".")), int(p[2]) // 1024, p[3]))
+            # Epic's launcher starts programs as C:/..., everything else as C:\...
+            path = p[3].replace("/", "\\") if re.match(r"[A-Za-z]:/", p[3]) else p[3]
+            rows.append((int(p[0]), float(p[1].replace(",", ".")), int(p[2]) // 1024, path))
     return rows
 
 
@@ -36,12 +38,17 @@ def game_programs(folder):
                   and "uninstall" not in p.name.lower())
 
 
+def windows_part(folder):
+    """The folder as it ends in a Windows path. The whole path inside the bottle: Epic's launcher has its own `Portal` folder."""
+    return "\\%s\\" % (folder.partition("/drive_c/")[2] or os.path.basename(folder)).replace("/", "\\")
+
+
 def find_games(rows, installed):
     """{key: heaviest process that runs from that installed game's folder}"""
     found = {}
     for key, inst in installed.items():
         d = inst["dir"].rstrip("/")
-        needle = "\\%s\\" % os.path.basename(d) if inst["where"] == "windows" else d + "/"
+        needle = windows_part(d) if inst["where"] == "windows" else d + "/"
         for r in rows:
             hit = needle.lower() in r[3].lower() if inst["where"] == "windows" else r[3].startswith(needle)
             if hit and not HELPERS.search(r[3]) and not STARTERS.search(r[3]) and (key not in found or r[2] > found[key][2]):

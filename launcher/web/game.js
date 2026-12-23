@@ -60,7 +60,7 @@ function needs(d) {
       el("button", {className: "main", onclick: act("install_components", {key: d.key})}, T.appInstall(missing.length)))];
 }
 
-function componentBar() {
+export function componentBar() {
   const c = S.component, mb = n => Math.round(n / 1e6), p = c.total ? 100 * c.done / c.total : 0;
   // The vendor's installer does not report its progress, so its bar only moves.
   return c.stage === "install" ? progress(T.needs, null, T.appInstalling(T.app[c.app])) : progress(T.needs, p, T.appLoading(T.app[c.app], Math.floor(p), mb(c.done), mb(c.total)));
@@ -112,7 +112,7 @@ function monitor(d) {
 
 async function uninstall(d) {
   const steam = d.store === "steam";
-  if (await confirm(T.uninstallAsk(d.name), T.uninstallNote(gb(d.installed.size), steam), T.uninstall))
+  if (await confirm(T.uninstallAsk(d.name), T.uninstallNote(gb(d.installed.size), d.store), T.uninstall))
     await act("uninstall", {key: d.key}, () => steam ? T.uninstallSteam : T.uninstalled(shortName(d.key)))();
 }
 
@@ -128,7 +128,7 @@ function mainButton(d, busy) {
   if (S.running_games.includes(d.key)) return el("button", {onclick: act("stop", {key: d.key}, () => T.stopping)}, T.stopGame);
   if (d.installed) return el("button", {className: "main", disabled: !ready || !!S.starting || S.removing === d.key, onclick: act("launch", {key: d.key, replace: !!busy}, () => T.starting(d.name))},
     S.starting === d.key ? T.isStarting : !ready ? T.stillLoading : busy ? T.replaceGame(shortName(busy)) : T.play);
-  return el("button", {className: "main", onclick: act("install", {key: d.key}, () => d.store !== "steam" ? T.epicInstall : pr.branch ? T.branchInstall : T.steamInstall)},
+  return el("button", {className: "main", onclick: act("install", {key: d.key}, () => d.store !== "steam" ? T.backInstall : pr.branch ? T.branchInstall : T.steamInstall)},
     S.downloads[d.key] ? T.dlResume : pr.where === "windows" ? T.install : T.installMac);
 }
 

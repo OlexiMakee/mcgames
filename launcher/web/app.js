@@ -1,11 +1,13 @@
 // Puts the parts of the page together and keeps them up to date.
 import {patch, el} from "./dom.js";
 import {$, S, T, act, call, load, onChange, put, redraw, say, ui} from "./state.js";
-import {VIEWS, flip, side, strip} from "./side.js";
+import {VIEWS, flip, side} from "./side.js";
+import {strip} from "./strip.js";
 import {isPage, library} from "./library.js";
 import {close, panel} from "./game.js";
 import {ask} from "./ask.js";
 import {setupLeft} from "./setup.js";
+import {STORES} from "./i18n.js";
 
 const night = matchMedia("(prefers-color-scheme: dark)");
 
@@ -20,7 +22,7 @@ function bar() {
   $("q").placeholder = T.search;
   $("q").setAttribute("aria-label", T.search);
   if ($("q").value !== ui.query) $("q").value = ui.query;
-  patch($("store"), Object.entries({"": T.stores, steam: "Steam", epic: "Epic"}).map(([id, name]) => el("option", {value: id}, name)));
+  patch($("store"), Object.entries({"": T.stores, ...STORES}).map(([id, name]) => el("option", {value: id}, name)));
   $("store").setAttribute("aria-label", T.store);
   $("store").value = ui.store;
   // Mac games have no compatibility score to sort by.

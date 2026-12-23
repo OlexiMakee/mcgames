@@ -2,6 +2,8 @@
 // Every part of the page is a function "state -> elements"; `patch` keeps the elements that are already there,
 // so pictures do not reload, fields keep their text and nothing blinks.
 
+import {BRANDS} from "./brands.js";
+
 // All page content goes through text nodes: names and notes come from the web.
 // `key` names an element that must stay itself when its neighbours change, such as one game's card.
 export const el = (tag, props = {}, ...kids) => {
@@ -53,10 +55,11 @@ const ICONS = {installed: "M6.500 5h11L21 13v6H3v-6zM3 13h18M7 16v.01M10.500 16v
   windows: "M4 4h16v16H4zM12 4v16M4 12h16", kill: "M12 3.500v8M7 6.500a7.500 7.500 0 1 0 10 0", good: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12l3 3 5-6",
   issues: "M12 4 2.500 20h19zM12 10v4m0 3v.01", bad: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 9l6 6m0-6-6 6", works: "M7 4.500v15l12-7.500z", unlikely: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12h8", anticheat: "M12 3 5 6v5.500c0 4.300 2.900 7.700 7 9.500 4.100-1.800 7-5.200 7-9.500V6zM9.500 9.500l5 5m0-5-5 5", unknown: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9.500 9.500a2.500 2.500 0 1 1 2.500 3v1m0 3v.01",
   settings: "M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z",
-  less: "m14 7-5 5 5 5", more: "m10 7 5 5-5 5", down: "m7 10 5 5 5-5", up: "m7 14 5-5 5 5"};
+  close: "M6 6l12 12m0-12L6 18", numbers: "M4 19v-6m5 6V5m5 14v-9m5 9v-4",
+  less: "m14 7-5 5 5 5", more: "m10 7 5 5-5 5", down: "m7 10 5 5 5-5", up: "m7 14 5-5 5 5", load: "M12 6v8m-3.500-3L12 14.500 15.500 11M9 18h6"};
 export function icon(name) {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path");
-  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "icon"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", ICONS[name]);
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", BRANDS[name] ? "icon brand" : "icon"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", BRANDS[name] || ICONS[name]);
   s.append(p);
   return s;
 }

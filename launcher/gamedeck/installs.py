@@ -2,7 +2,7 @@
 import threading
 import time
 
-from . import apps, bottle, choices, epic, library, setup
+from . import apps, bottle, choices, epic, gog, library, setup
 from .monitor import processes
 from .paths import CACHE, WHISKY_CMD
 from .proc import spawn, wait_until
@@ -42,9 +42,11 @@ class Games:
 
     @staticmethod
     def downloads(installed):
-        """{key: numbers for the bar}. {"stopped": True} = an Epic download that broke off and can go on."""
-        out = {k: {"done": i["done"], "total": i["total"], "percent": 100 * i["done"] / i["total"] if i["total"] else 0}
-               for k, i in installed.items() if not i["ready"]}
+        """{key: numbers for the bar}. {"stopped": True} = a download of Epic or GOG that broke off and can go on.
+        `by` names the client that downloads; without it this launcher does."""
+        out = {k: {"done": i["done"], "total": i["total"], "percent": 100 * i["done"] / i["total"] if i["total"] else 0,
+                   "by": "mac_steam" if i["where"] == "mac" else "steam"}
+               for k, i in installed.items() if not i["ready"] and k.startswith("steam:")}
         # Logs of finished games stay on the disk; only the others are worth asking about.
         logs = [x for x in (CACHE / "run").glob("epic-*.log") if "epic:" + x.stem[5:] not in installed]
         active = epic.installing() if logs else set()
@@ -54,6 +56,14 @@ class Games:
                 out["epic:" + app] = {"percent": 0, **epic.progress(log)}
             elif epic.interrupted(app):
                 out["epic:" + app] = {"stopped": True, **epic.progress(log)}
+        for app, i in epic.of_client(bottle.bottle_path()).items():
+            if not i["ready"]:
+                out.setdefault("epic:" + app, {"percent": 0, "done": 0, "total": i["size"], "by": "epic"})
+        logs = [x for x in (CACHE / "run").glob("gog-*.log") if "gog:" + x.stem[4:] not in installed]
+        active = gog.installing() if logs else set()
+        for log in logs:
+            if log.stem[4:] in active or gog.interrupted(bottle.bottle_path()):
+                out["gog:" + log.stem[4:]] = {"percent": 0, **gog.progress(log), **({} if log.stem[4:] in active else {"stopped": True})}
         return out
 
 
@@ -72,8 +82,16 @@ class Components:
 
     def install(self, key):
         p = self.profiles.profile(key, library.load()["games"][key], library.installed())
+        self.add([x[4:] for x in p["todo"] if x.startswith("app:")])
+
+    def add(self, names):
+        """The bottle has to exist, and an installer beside a running game would change its DLLs."""
+        if not setup.has_bottle():
+            raise RuntimeError("setup_missing")
         have = apps.installed(bottle.bottle_path())
-        names = [x[4:] for x in p["todo"] if x.startswith("app:") and not have[x[4:]]]
+        if set(names) - set(have):
+            raise ValueError("bad_settings")
+        names = [x for x in names if not have[x]]
         with self.lock:
             now = self.state(processes())
             if not names or now and now["stage"] != "failed":
@@ -92,14 +110,14 @@ class Components:
 
     def one(self, name):
         self.job = {"app": name, "stage": "download", "done": 0, "total": 0}
-        exe = apps.download(name, lambda done, total: self.job.update(done=done, total=total))
+        apps.download(name, lambda done, total: self.job.update(done=done, total=total))
         self.job = {"app": name, "stage": "install"}
         bottle.ensure_registered()
         apps.prepare(name)
-        spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe)], "app-" + name)
+        spawn([str(WHISKY_CMD), "run", config()["bottle"], *apps.install_command(name)], "app-" + name)
         event("app_installer", app=name)
-        wait_until(lambda: apps.installing(processes()), 60)
-        while apps.installing(processes()):
+        wait_until(lambda: apps.installing(processes(), name), 60)
+        while apps.installing(processes(), name):
             apps.prepare(name)
             time.sleep(1)
         # Rockstar adds its sign-in page only when the launcher opens for the first time.

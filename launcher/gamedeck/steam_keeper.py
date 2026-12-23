@@ -4,7 +4,7 @@ import re
 import threading
 import time
 
-from . import library, mac_steam, steam_client
+from . import library, mac_steam, steam_client, windows
 from .monitor import processes
 from .store import event
 
@@ -93,6 +93,9 @@ class Keeper(threading.Thread):
         if steam_client.told > self.ended:  # The command that started the last game is spent.
             self.used = max(self.used, steam_client.told)
         if self.busy(rows, now) or not steam_client.signed_in():
+            return False
+        if windows.shown(rows, r"\\Steam\\(?!steamapps\\)") and not self.ended:
+            self.used = now  # The person has it open in front of them.
             return False
         if now - self.used < UNUSED or now - self.ended < AFTER_GAME:
             return False

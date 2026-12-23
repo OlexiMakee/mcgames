@@ -3,13 +3,15 @@
     profiles   which settings a game gets          running    what runs now, stop, kill all
     languages  the language games start in         player     Play
     games      install and remove                  components, parts  extra launchers and the common parts
-    learning   advice after a session              stores     Steam and Epic behind the same methods"""
+    learning   advice after a session              stores     Steam, Epic and GOG behind the same methods
+    clients    the stores' own programs"""
 import subprocess
 import threading
 import time
 from pathlib import Path
 
-from . import apps, bottle, choices, displays, epic, graphics, hardware, history, languages, library, rules, setup, steam_client, vibration
+from . import apps, bottle, choices, displays, epic, gog, graphics, hardware, history, languages, library, rules, setup, steam_client, vibration
+from .clients import Clients
 from .game_languages import GameLanguages
 from .installs import CommonParts, Components, Games
 from .learning import SUGGESTIONS, Learning
@@ -68,6 +70,7 @@ class Service:
         self.games = Games(self.running, self.profiles, self.languages, STORES)
         self.components, self.parts = Components(self.profiles), CommonParts(self.parts_ready)
         self.learning = Learning(self.profiles)
+        self.clients = Clients(self.running, self.profiles, self.player.lock)
         if watch:
             self.running.monitor = Monitor(library.installed, self.profiles.settings_for, self.learning.session_ended,
                                            self.profiles.graphics_now)
@@ -81,12 +84,13 @@ class Service:
         """Cheap enough to poll. `stamp` changes when the page should load the full state again."""
         rows, inst, c, cur, mon = processes(), library.installed(), config(), self.running.current, self.running.monitor
         games, starting = self.running.games(rows, inst), self.running.starting
+        downloads = self.games.downloads(inst)
         files = tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in WATCHED)
         return {"running": cur and {**cur, "live": mon.live}, "running_games": sorted(games),
                 "starting": starting and starting["key"], "steam_asks": self.running.steam_asks, "start_error": self.running.start_error,
-                "downloads": self.games.downloads(inst), "removing": self.games.removing,
+                "downloads": downloads, "removing": self.games.removing,
                 "component": self.components.state(rows), "setup_job": self.parts.job,
-                "ask": self.learning.ask, "busy": dict(self.busy), "steam_running": steam_client.running(rows), "mic": self.mic,
+                "ask": self.learning.ask, "busy": dict(self.busy), "clients": self.clients.state(rows, library.load()["games"], inst, sorted(games), downloads), "mic": self.mic,
                 "displays": displays.connected(), "gamepads": hardware.gamepads(), "disk": hardware.disk(),
                 "ram_gb": self.profiles.hw["ram_gb"], "overlay": choices.overlay_on(cur and cur["key"]),
                 **{k: c[k] for k in ("lang", "overlay_items", "theme", "theme_light", "theme_dark", "sidebar", "mac_info")},
@@ -101,7 +105,7 @@ class Service:
             games.append({"key": key, **g, "verdict": p["verdict"], "bits32": p["bits32"], "score": p["score"], "where": p["where"], "installed": inst.get(key),
                           "played_at": played_at(g, own)})
         return {"games": games, "hardware": self.profiles.hw, "config": config(), "refreshed": lib["at"],
-                "refresh": read_json(CACHE / "refresh.json", {}), "epic_signed_in": epic.has_account(),
+                "refresh": read_json(CACHE / "refresh.json", {}), "epic_signed_in": epic.has_account(), "gog_signed_in": gog.has_account(), "gog_url": gog.SIGN_IN,
                 "store_language": self.languages.of_store(), "setup": setup.state(),
                 "steam_signed_in": steam_client.signed_in(), "support": support(), **self.live()}
 
@@ -193,9 +197,10 @@ class Service:
             raise RuntimeError("not_installed")
         subprocess.run(["/usr/bin/open", inst["dir"]], check=True, timeout=20)
 
-    def stop_steam(self):
-        self.running.refuse_while_playing()
-        steam_client.stop()
+    def install_client(self, name):
+        if self.clients.windows_busy():
+            raise RuntimeError("game_is_running")
+        self.components.add([name])
 
     def set_mic(self, status):
         if status not in ("allowed", "denied", "ask"):
@@ -208,4 +213,8 @@ class Service:
 
     def epic_login(self, code):
         epic.login(code.strip())
+        self.refresh()
+
+    def gog_login(self, code):
+        gog.login(code)
         self.refresh()

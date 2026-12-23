@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from .paths import EPIC_CACHE, EPIC_IN_BOTTLE, EPIC_MAC, LEGENDARY, ROOT
+from .paths import EPIC_CACHE, EPIC_IN_BOTTLE, EPIC_MAC, EPIC_MANIFESTS, LEGENDARY, ROOT
 from .store import event
 
 NOT_GAMES = re.compile(
@@ -99,6 +99,44 @@ def installed():
     except (ValueError, KeyError):
         pass  # legendary is writing the file right now; the last good list stays.
     return dict(_installed["games"])
+
+
+_client = {"stamp": None, "games": {}}
+
+
+def of_client(bottle):
+    """{app: copy} of what Epic's own launcher in the bottle has installed. DLCs are part of their game."""
+    folder = bottle / EPIC_MANIFESTS
+    files = [*folder.glob("*.item"), *folder.glob("Pending/*.item")]
+    try:
+        stamp = tuple(sorted((str(p), p.stat().st_mtime_ns) for p in files))
+        if stamp == _client["stamp"]:
+            return dict(_client["games"])
+        games = {}
+        for p in files:
+            d = _load(p)
+            app, place = d["AppName"], d.get("InstallLocation", "").replace("\\", "/")
+            if d.get("MainGameAppName", app) != app or not place[:3].lower() == "c:/":
+                continue
+            done = not d.get("bIsIncompleteInstall") and p.parent == folder
+            if app not in games or done:
+                games[app] = {"ready": done, "dir": str(bottle / "drive_c" / place[3:]), "size": d.get("InstallSize", 0),
+                              "platform": "Windows", "exe": d.get("LaunchExecutable", ""), "client": True}
+        _client.update(stamp=stamp, games=games)
+    except (OSError, ValueError, KeyError):
+        pass  # The launcher is writing it right now; the last good list stays.
+    return dict(_client["games"])
+
+
+def adopt(app, bottle):
+    """Take a game that Epic's launcher installed into legendary's list, so that it can be started from here.
+    The files stay where they are and both keep the game. The other way round does not work: legendary writes Mac
+    paths, which Epic's launcher cannot read."""
+    if app in installed():
+        return
+    legendary("-y", "egl-sync", "--one-shot", "--import-only", "--egl-manifest-path", str(bottle / EPIC_MANIFESTS))
+    if app not in installed():
+        raise RuntimeError("epic_import")
 
 
 def uninstall(app):

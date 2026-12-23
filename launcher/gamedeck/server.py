@@ -7,14 +7,14 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import steam_client
 from .paths import WEB
 from .store import event
 
 TYPES = {".ttf": "font/ttf", ".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 KNOWN = {"not_installed", "other_game", "steam_did_not_start", "game_is_running", "epic_sign_in", "bad_code", "bad_settings",
          "language_loading", "epic_busy", "component_missing", "kill_failed", "rockstar_failed",
-         "windows_running", "setup_missing", "uninstall_incomplete"}
+         "windows_running", "setup_missing", "uninstall_incomplete",
+         "gog_sign_in", "gog_busy", "bad_gog_code", "client_missing", "uninstall_in_client", "epic_import"}
 
 
 def actions(svc):
@@ -42,9 +42,11 @@ def actions(svc):
         "refresh": lambda b: svc.refresh(),
         "mic": lambda b: svc.set_mic(b["status"]),
         "mic_settings": lambda b: svc.open_mic_settings(),
-        "stop_steam": lambda b: svc.stop_steam(),
-        "open_steam": lambda b: steam_client.open_window(),
+        "open_client": lambda b: svc.clients.open(b["id"]),
+        "close_client": lambda b: svc.clients.close(b["id"]),
+        "install_client": lambda b: svc.install_client(b["id"]),
         "epic_login": lambda b: svc.epic_login(b["code"]),
+        "gog_login": lambda b: svc.gog_login(b["code"]),
     }
 
 

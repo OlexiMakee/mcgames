@@ -1181,3 +1181,156 @@ def test_mac_steam_that_is_closed_or_signed_in_stays_as_it_is(monkeypatch):
         monkeypatch.setattr(mac_steam, "running", lambda: up)
         monkeypatch.setattr(mac_steam, "read", lambda: log)
         assert not mac_steam.reclaim()
+
+
+# ---- stores' own programs and GOG
+
+def running_client(name, shown=True, games=(), starting=(), downloads=(), **extra):
+    from gamedeck import clients
+    return [x["code"] for x in clients.why(name, shown, list(games), list(starting), list(downloads), extra)]
+
+
+def test_a_client_says_what_keeps_it_open():
+    game = {"key": "steam:1", "store": "steam", "where": "windows", "apps": ["rockstar"]}
+    assert running_client("steam", games=[game]) == ["game"] and running_client("rockstar", games=[game]) == ["game"]
+    assert running_client("mac_steam", games=[game]) == ["open"] and running_client("epic", games=[game], shown=False) == ["background"]
+    load = {**game, "by": "steam"}
+    assert running_client("steam", downloads=[load, load]) == ["download", "download"] and running_client("epic", downloads=[load]) == ["open"]
+    assert running_client("steam", shown=False, sign_in=True) == ["sign_in", "background"]
+    assert running_client("mac_steam", replaced=True) == ["replaced", "open"]
+
+
+@pytest.mark.parametrize("path,name", [
+    (r"C:\Program Files (x86)\Steam\steam.exe", "steam"), (r"C:\Program Files\GOG Galaxy\GalaxyClient.exe", "gog"),
+    (r"C:\Program Files\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe", "epic"),
+    (r"C:\Program Files (x86)\Ubisoft\Ubisoft Game Launcher\upc.exe", "ubisoft"), (r"C:\Program Files\Rockstar Games\Launcher\Launcher.exe", "rockstar"),
+    (r"C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EADesktop.exe", "ea"), (r"C:\Program Files (x86)\Battle.net\Battle.net.exe", "battlenet"),
+    ("/Users/x/Library/Application Support/Steam/Steam.AppBundle/Steam/Contents/MacOS/steam_osx", "mac_steam"),
+    (r"Z:\x\native\bin\EpicGamesLauncher.exe", None), (r"C:\Program Files (x86)\Steam\steamapps\common\Game\game.exe", None)])
+def test_clients_are_told_apart(path, name):
+    from gamedeck import clients
+    assert [c for c in clients.CLIENTS if clients.main_process(c, [(1, 0, 10, path)])] == ([name] if name else [])
+
+
+def test_a_client_is_not_opened_beside_a_windows_game_nor_closed_under_one(monkeypatch):
+    import threading
+    from gamedeck import clients, library
+    inst = {"gog:1": {"where": "windows", "ready": True, "dir": "/x"}}
+
+    class Run:
+        starting = None
+        games = staticmethod(lambda rows=None, installed=None: {"gog:1": (1, 0, 1, "x")})
+    monkeypatch.setattr(library, "installed", lambda: inst)
+    monkeypatch.setattr(library, "load", lambda: {"games": {}})
+    monkeypatch.setattr(clients, "processes", lambda: [])
+    monkeypatch.setattr(clients, "event", lambda *a, **k: None)
+    c = clients.Clients(Run, None, threading.RLock())
+    monkeypatch.setattr(c, "installed", lambda: {"gog": True, "epic": True})
+    for act in (lambda: c.open("epic"), lambda: c.close("gog")):
+        with pytest.raises(RuntimeError, match="game_is_running"):
+            act()
+    with pytest.raises(RuntimeError, match="client_missing"):
+        c.open("ea")
+    c.close("epic")
+
+
+def test_programs_that_epic_starts_have_the_usual_path(monkeypatch):
+    monkeypatch.setattr(monitor.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "7 1,5 2048 C:/Program Files/Epic Games/Hades/Hades.exe\n8 0 1024 /bin/x\n"}))
+    rows = monitor.processes()
+    assert rows == [(7, 1.5, 2, r"C:\Program Files\Epic Games\Hades\Hades.exe"), (8, 0.0, 1, "/bin/x")]
+    assert list(monitor.find_games(rows, {"epic:h": {"dir": "/b/drive_c/Program Files/Epic Games/Hades", "where": "windows"}})) == ["epic:h"]
+
+
+def test_epics_own_portal_folder_is_not_the_game_portal():
+    inst = {"steam:400": {"dir": "/b/drive_c/Program Files (x86)/Steam/steamapps/common/Portal", "where": "windows"}}
+    row = lambda path: (1, 0, 9, path)
+    assert monitor.find_games([row(r"C:\Program Files\Epic Games\Launcher\Portal\Extras\EOSBootStrapper\EOSBootStrapper.exe")], inst) == {}
+    assert list(monitor.find_games([row(r"C:\Program Files (x86)\Steam\steamapps\common\Portal\hl2.exe")], inst)) == ["steam:400"]
+
+
+def test_games_that_epics_launcher_installed(tmp_path):
+    from gamedeck import epic, paths
+    folder = tmp_path / paths.EPIC_MANIFESTS
+    (folder / "Pending").mkdir(parents=True)
+    item = lambda app, **k: json.dumps({"AppName": app, "MainGameAppName": app, "InstallLocation": "C:\\Program Files\\Epic Games\\" + app, "InstallSize": 5, "LaunchExecutable": "g.exe", **k})
+    (folder / "1.item").write_text(item("Done"))
+    (folder / "2.item").write_text(item("Dlc", MainGameAppName="Done"))
+    (folder / "Pending/3.item").write_text(item("Half", bIsIncompleteInstall=True))
+    got = epic.of_client(tmp_path)
+    assert {k: v["ready"] for k, v in got.items()} == {"Done": True, "Half": False}
+    assert got["Done"]["dir"] == str(tmp_path / "drive_c/Program Files/Epic Games/Done")
+
+
+def gog_copy(folder, game, root=None, **k):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / ("goggame-%s.info" % game)).write_text("\ufeff" + json.dumps({"gameId": game, "rootGameId": root or game, "name": "G" + game, **k}), "utf-8")
+
+
+def test_gog_copies_are_found_whoever_installed_them(tmp_path, monkeypatch):
+    from gamedeck import gog, paths
+    monkeypatch.setattr(gog, "GOG_MAC", tmp_path / "mac")
+    task = [{"type": "URLTask", "link": "x"}, {"type": "FileTask", "isPrimary": True, "path": "bin\\g.exe", "arguments": '-a "b c"', "workingDir": "bin"}]
+    ours = tmp_path / paths.GOG_IN_BOTTLE
+    gog_copy(ours / "One", "1", playTasks=task)
+    gog_copy(ours / "One", "2", root="1")
+    gog_copy(ours / "Half", "3")
+    (ours / "Half/.gogdl-resume").write_text("x")
+    gog_copy(tmp_path / paths.GOG_GALAXY_GAMES[0] / "Four", "4")
+    gog_copy(tmp_path / "mac/Five.app/Contents/Resources", "5")
+    gog_copy(tmp_path / "mac/Six/Six.app/Contents/Resources", "6")
+    got = gog.installed(tmp_path)
+    assert {k: v["where"] for k, v in got.items()} == {"1": "windows", "4": "windows", "5": "mac", "6": "mac"}
+    assert (got["1"]["exe"], got["1"]["args"], got["1"]["folder"]) == ("bin/g.exe", ["-a", "b c"], "bin")
+    assert gog.interrupted(tmp_path) and gog.mac_app(got["6"]["dir"]).name == "Six.app" and gog.mac_app(got["5"]["dir"]).name == "Five.app"
+
+
+def test_gog_sign_in_takes_the_whole_address():
+    from gamedeck import gog
+    code = "Ab-_" * 20
+    assert gog.code_of(" https://embed.gog.com/on_login_success?origin=client&code=%s&x=1 " % code) == code == gog.code_of(code)
+    for bad in ("", "https://www.gog.com/", "a b c"):
+        with pytest.raises(ValueError, match="bad_gog_code"):
+            gog.code_of(bad)
+
+
+def test_gog_library_reads_every_page_and_only_its_own_games():
+    from gamedeck import gog
+    pages = [{"items": [{"platform_id": "gog", "external_id": "2"}, {"platform_id": "steam", "external_id": "9"}], "next_page_token": "t"}, {"items": [{"platform_id": "gog", "external_id": "1"}]}]
+    asked = []
+    assert gog.owned_ids({"user_id": "u", "access_token": "x"}, lambda url: asked.append(url) or pages[len(asked) - 1]) == ["1", "2"]
+    assert asked[1].endswith("/releases?page_token=t")
+    game = {"game_type": "game", "title": "X", "content_system_compatibility": {"windows": True, "osx": False}, "images": {"logo2x": "//i/x.jpg"}}
+    assert gog.product(game) == {"name": "X", "mac": False, "windows": True, "art": "https://i/x.jpg"} and gog.product({**game, "game_type": "dlc"}) == {"skip": True}
+
+
+def test_gog_download_numbers(tmp_path):
+    from gamedeck import gog
+    log = tmp_path / "gog-1.log"
+    log.write_text("[PROGRESS] INFO: = Progress: 12.50 125/1000, Running for: 00:00:10, ETA: 00:01:10\n[PROGRESS] INFO:  + Download\t- 2.00 MiB/s (raw) / 3.00 MiB/s (decompressed)\n")
+    assert gog.progress(log) == {"percent": 12.5, "done": 125, "total": 1000, "eta": 70, "speed": 2097152}
+    from pathlib import Path
+    line = " ".join(gog.install_command("77", False, tmp_path))
+    assert gog.installing("x\n%s\ngrep %s download 5 \n" % (line, "gogdl")) == {"77"}
+
+
+def test_an_installer_of_windows_itself_counts_only_for_the_app_started_here():
+    from gamedeck import apps
+    rows = [(1, 0, 1, r"C:\windows\system32\msiexec.exe")]
+    assert apps.installing(rows) is None and apps.installing(rows, "epic") == "epic" and apps.installing(rows, "ea") is None
+    assert apps.install_command("epic")[0].endswith("msiexec.exe") and apps.installer("battlenet").name == "Battle.net-Setup.exe"
+
+
+def test_windows_steam_stays_while_its_window_is_open(monkeypatch):
+    from gamedeck import steam_keeper
+    k = steam_keeper.Keeper.__new__(steam_keeper.Keeper)
+    k.up, k.used, k.ended, k.owed, closed = True, 0, 0, True, []
+    monkeypatch.setattr(steam_keeper, "processes", lambda: [])
+    monkeypatch.setattr(steam_keeper.steam_client, "running", lambda rows=None: True)
+    monkeypatch.setattr(steam_keeper.steam_client, "signed_in", lambda: True)
+    monkeypatch.setattr(steam_keeper.steam_client, "told", 0)
+    monkeypatch.setattr(steam_keeper, "saves_pending", lambda: False)
+    k.busy, k.close = lambda rows, now: False, lambda: closed.append(1) or True
+    monkeypatch.setattr(steam_keeper.windows, "shown", lambda *a, **b: True)
+    assert not k.step(5000) and k.used == 5000 and not closed
+    monkeypatch.setattr(steam_keeper.windows, "shown", lambda *a, **b: False)
+    assert not k.step(5100) and k.step(5000 + steam_keeper.UNUSED + 1) and closed

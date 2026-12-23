@@ -1,13 +1,14 @@
 # McGames
 
-A free launcher that plays your Windows games from Steam and Epic Games on a Mac with Apple silicon.
+A free launcher that plays your Windows games from Steam, Epic Games and GOG on a Mac with Apple silicon.
 It sets up Wine, picks the graphics settings for each game and starts it with one button.
 
 Made by [OlexiMakee](https://github.com/OlexiMakee).
 
 ## What it does
 
-- One library for Steam and Epic, with a compatibility score for each game.
+- One library for Steam, Epic and GOG, with a compatibility score for each game.
+- A quiet bar shows the running game, downloads and which store programs are open and why. Games started from those programs are noticed too.
 - **Play** prepares everything a game needs: DirectX translator, graphics level, monitor, extra launchers.
 - Numbers around the MacBook's notch during play: FPS, GPU, CPU, RAM, VRAM, SWAP.
 - DualSense works as an Xbox controller with vibration.
@@ -37,8 +38,9 @@ The installer checks every part and gets only what is missing:
 | Steam for Windows | Valve |
 | Python 3.14, only inside the launcher folder | [uv](https://github.com/astral-sh/uv) |
 | [legendary](https://github.com/derrod/legendary) for Epic Games, [zig](https://ziglang.org) for the helpers | PyPI |
+| [gogdl](https://github.com/Heroic-Games-Launcher/heroic-gogdl) for GOG | GitHub |
 
-Then the app opens. Sign in to Steam and Epic there, and install a game.
+Then the app opens. Sign in to Steam, Epic or GOG there, and install a game.
 
 If you use Whisky for other things: the installer changes its Wine engine for all bottles (DXMT 0.81 and a fix for a black
 screen). The original files are kept in `launcher/data/backup`.
@@ -63,8 +65,8 @@ The launcher says that a game failed only after it failed in your own tests. Oth
 
 ## Your data
 
-Everything stays on your Mac. There is no telemetry. The launcher asks Steam, Epic and public compatibility databases about games in your
-library. Sign-ins happen on the Steam and Epic side; the launcher never sees your password.
+Everything stays on your Mac. There is no telemetry. The launcher asks Steam, Epic, GOG and public compatibility databases about games in your
+library. Sign-ins happen on the Steam, Epic and GOG side; the launcher never sees your password.
 
 ## Support
 
@@ -78,7 +80,8 @@ If it helped you, you can thank the author. The same links are in the app under 
 ## Licence
 
 [MIT](../LICENSE): use, change and share it freely, but keep the author's name. The Quantico font is under the
-[SIL Open Font License](../launcher/web/Quantico-OFL.txt). Whisky, Wine, DXMT, legendary and zig have their own licences and are
-downloaded, not included. The project is not connected with Apple, Valve, Epic Games, Rockstar Games or Sony.
+[SIL Open Font License](../launcher/web/Quantico-OFL.txt). Whisky, Wine, DXMT, legendary, gogdl and zig have their own licences and are
+downloaded, not included. The project is not connected with Apple, Valve, Epic Games, GOG, Rockstar Games, Ubisoft, Electronic Arts, Blizzard or Sony. Store icons come from
+[Simple Icons](https://github.com/simple-icons/simple-icons) (CC0); the marks belong to their owners.
 
 How it works inside: [launcher/README.md](../launcher/README.md).

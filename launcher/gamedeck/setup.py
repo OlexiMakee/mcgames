@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import bottle, dxmt, engine
 from .net import fetch
-from .paths import CACHE, ROOT, STEAM_IN_BOTTLE, WHISKY_CMD, WHISKY_LIBS
+from .paths import CACHE, GOGDL, ROOT, STEAM_IN_BOTTLE, WHISKY_CMD, WHISKY_LIBS
 from .store import event, set_config
 
 WHISKY = {"url": "https://github.com/frankea/Whisky/releases/download/app-v3.10.6/Whisky-3.10.6.dmg",
@@ -20,6 +20,8 @@ DXMT = {"url": "https://github.com/3Shain/dxmt/releases/download/v0.81/dxmt-v0.8
         "sha256": "476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3"}
 # Valve replaces this file without notice, so there is no checksum to pin; it comes from Valve over HTTPS.
 STEAM = {"url": "https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe"}
+GOGDL_FILE = {"url": "https://github.com/Heroic-Games-Launcher/heroic-gogdl/releases/download/v1.4.1/gogdl_macos_arm64",
+              "sha256": "5ddf2ae5382c8366ff97a48f7472bc3f60fe9cfb05cc9884282ca0e9bcfdd32f"}
 HELPERS = ("window-follow.exe", "rockstar-helper.exe", "EpicGamesLauncher.exe")
 # Wine shows these as raw Sony pads, which most games ignore. Without Hidraw they become Xbox pads with vibration.
 DUALSENSE = ("054C/0CE6", "054C/0DF2")
@@ -173,6 +175,13 @@ def add_controller(progress):
     raise RuntimeError("the controller setting did not reach the registry")
 
 
+def add_gogdl(progress):
+    tool = download(GOGDL_FILE, progress)
+    tool.chmod(0o755)
+    GOGDL.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(tool), str(GOGDL))
+
+
 def add_helpers(progress):
     run("/bin/sh", ROOT / "native/build.sh", "helpers", timeout=600)
 
@@ -187,6 +196,7 @@ STEPS = (
     ("bottle", has_bottle, add_bottle, ("rosetta", "whisky", "wine")),
     ("steam", has_steam, add_steam, ("bottle",)),
     ("controller", has_controller, add_controller, ("bottle",)),
+    ("gogdl", GOGDL.exists, add_gogdl, ()),
     ("helpers", lambda: all((ROOT / "native/bin" / x).exists() for x in HELPERS), add_helpers, ()),
 )
 

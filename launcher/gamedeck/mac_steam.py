@@ -46,6 +46,20 @@ def signed_in(text):
     return bool(seen) and seen[-1][0] == "Logged On" and "LoggedOff(" not in seen[-1][1]
 
 
+_lost = {"stamp": None, "value": False}
+
+
+def lost():
+    """The other Steam holds the account now. Asked for every second, so the log is read only after a change."""
+    try:
+        stamp = LOG.stat().st_mtime_ns
+    except FileNotFoundError:
+        return False
+    if stamp != _lost["stamp"]:
+        _lost.update(stamp=stamp, value=replaced(read()))
+    return _lost["value"]
+
+
 def read():
     return LOG.read_text("utf-8", "replace") if LOG.exists() else ""
 

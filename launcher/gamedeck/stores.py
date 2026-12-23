@@ -7,8 +7,9 @@
     uninstall(key, game, inst)"""
 import re
 import subprocess
+from pathlib import Path
 
-from . import apps, bottle, epic, hud, languages, steam, steam_client
+from . import apps, bottle, epic, gog, hud, languages, steam, steam_client
 from .monitor import game_programs
 from .paths import WHISKY_CMD
 from .proc import log_file, spawn, wait_until
@@ -69,6 +70,7 @@ class Epic:
         spawn(epic.launch_command(g["app"], True) + self.language(language), key)
 
     def launch_windows(self, key, g, inst, profile, exe, language):
+        epic.adopt(g["app"], bottle.bottle_path())
         bottle.ensure_registered()
         bottle.write_settings(exe, environment=hud.ENVIRONMENT)
         env = {"GAMEDECK_BOTTLE": config()["bottle"]}
@@ -97,7 +99,49 @@ class Epic:
         """legendary deletes the files it installed; anything else in the folder, such as mods or saves, stays."""
         if epic.installing():
             raise RuntimeError("epic_busy")
+        if inst.get("client"):
+            raise RuntimeError("uninstall_in_client")  # Its launcher would go on listing the game.
         epic.uninstall(g["app"])
 
 
-STORES = {"steam": Steam(), "epic": Epic()}
+class Gog:
+    def launch_mac(self, key, g, language):
+        app = gog.mac_app(gog.installed(bottle.bottle_path())[g["app"]]["dir"])
+        subprocess.run(["/usr/bin/open", str(app)], check=True, timeout=20)
+
+    def launch_windows(self, key, g, inst, profile, exe, language):
+        """Straight from the folder: GOG's games ask for no launcher."""
+        bottle.ensure_registered()
+        bottle.write_settings(exe, environment=hud.ENVIRONMENT)
+        args = [*inst.get("args", []), *profile["args"]]
+        spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe), *(["--", *args] if args else [])], key)
+
+    def install(self, key, g, profile, language):
+        if not gog.has_account():
+            raise RuntimeError("gog_sign_in")
+        if gog.installing():
+            raise RuntimeError("gog_busy")
+        log_file(key).unlink(missing_ok=True)
+        code = languages.CODE.get(language)
+        spawn(gog.install_command(g["app"], profile["where"] == "mac", bottle.bottle_path(), code), key, **gog.environment())
+
+    def uninstall(self, key, g, inst):
+        """To the Trash, not deleted: some GOG games keep their saves in their own folder."""
+        folder = Path(inst["dir"])
+        ours = [base for base, _ in gog.bases(bottle.bottle_path())]
+        if folder.parent in ours[2:]:
+            raise RuntimeError("uninstall_in_client")
+        if folder.parent not in ours:
+            raise RuntimeError("uninstall_incomplete")
+        to_trash(folder)
+        gog.forget(g["app"])
+
+
+def to_trash(folder):
+    script = "ObjC.import('Foundation'); function run(a) { return $.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(a[0]), null, null); }"
+    subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", script, str(folder)], capture_output=True, timeout=120)
+    if folder.exists():
+        raise RuntimeError("uninstall_incomplete")
+
+
+STORES = {"steam": Steam(), "epic": Epic(), "gog": Gog()}
