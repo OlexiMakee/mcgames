@@ -28,7 +28,7 @@ APP_NAMES = {
 SEARCH_BUDGET = 25
 PAUSE = 2.0
 RATINGS = {"EXCELLENT", "VERY GOOD", "GOOD", "PLAYABLE", "BARELY PLAYABLE", "UNPLAYABLE"}
-KERNEL_AC = re.compile(r"Easy Anti-Cheat|BattlEye|EA AntiCheat|EA Javelin|nProtect|Ricochet|Vanguard")
+KERNEL_AC = re.compile(r"Easy Anti-Cheat|BattlEye|EA AntiCheat|EA Javelin|nProtect|Ricochet|Riot Vanguard")
 
 
 def norm(name):

@@ -140,12 +140,25 @@ def test_mac_game_ignores_windows_ratings():
     assert p["score"] == 85 and p["todo"] == [] and p["settings"] == {}
 
 
-def test_branch_only_until_directx12_works():
+def test_the_chosen_branch_stays_with_directx12_too():
     ev, cur = {**NONE, "pcgw": pcgw(d3d=[12])}, {"branch": "next-gen", "d3d": [11, 12], "args": ["--x"]}
-    p = rules.profile(WIN, ev, M4, cur)
-    assert p["branch"] == "next-gen" and p["args"] == ["--x"] and p["settings"]["graphicsBackend"] == "dxmt"
     full = {**M4, "backends": {**M4["backends"], "d3dMetal": True}}
-    assert "branch" not in rules.profile(WIN, ev, full, cur)
+    for hw in (M4, full):
+        p = rules.profile(WIN, ev, hw, cur)
+        assert p["branch"] == "next-gen" and p["args"] == ["--x"] and p["settings"]["graphicsBackend"] == "dxmt"
+
+
+def test_a_new_block_outweighs_old_good_reports():
+    ev = {**NONE, "pcgw": pcgw(d3d=[11]), "players": [report(rating="EXCELLENT")] * 5}
+    assert rules.profile(WIN, ev, M4)["verdict"] != "anticheat"
+    assert rules.profile(WIN, {**ev, "hand": {"value": "unplayable", "blocked": True}}, M4)["verdict"] == "anticheat"
+
+
+def test_a_described_test_picks_the_translator_that_is_here():
+    ev, cur = {**NONE, "pcgw": pcgw(d3d=[11])}, {"hint": {"graphicsBackend": "d3dMetal"}}
+    full = {**M4, "backends": {**M4["backends"], "d3dMetal": True}}
+    assert rules.profile(WIN, ev, full, cur)["settings"]["graphicsBackend"] == "d3dMetal"
+    assert rules.profile(WIN, ev, M4, cur)["settings"]["graphicsBackend"] == "dxmt"
 
 
 def test_unreal_gets_dx11_argument():
@@ -312,3 +325,10 @@ def test_marks_of_a_card_come_from_data():
     p = rules.profile({**WIN, "store": "epic", "launchers": ["ubisoft"]}, NONE, HW)
     assert p["marks"] == ["windows", "epic", "ubisoft"] and p["todo"] == ["app:ubisoft"]
     assert marks({**WIN, "store": "epic", "launchers": ["rockstar"]}) == ["windows", "epic", "rockstar"]
+
+
+def test_only_riots_own_vanguard_is_an_anticheat():
+    from gamedeck import compat
+
+    assert compat.parse_pcgw("The Vanguard edition adds a sword.")["anticheat"] == []
+    assert compat.parse_pcgw("Needs [[Riot Vanguard]].")["anticheat"] == ["Riot Vanguard"]

@@ -28,7 +28,13 @@
         "old": "\"fallback\": \"DirectX 12\"",
         "new": "\"fallback\": \"DirectX 11\""
       }
-    ]
+    ],
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=8ek0li9PKuA",
+      "en": "The new 5.00 (Remastered): about 40 FPS at 1080p, Medium on an M4 with 16 GB, but a black screen without a fix. Version 4.04 does not need it.",
+      "uk": "Нова версія 5.00 (Remastered): на M4 з 16 ГБ близько 40 кадрів у 1080p на середніх, але без виправлення чорний екран. Версія 4.04 іде без цього."
+    }
   },
   "epic:9d2d0eb64d5c44529cece33fe2a46482": {
     "args": [
@@ -53,5 +59,388 @@
       "uk": "Офіційний GTA Online на Mac не працює: його античиту BattlEye потрібна Windows. Сюжетному режиму він не потрібен."
     }
   },
-  "steam:271590": "epic:9d2d0eb64d5c44529cece33fe2a46482"
+  "steam:271590": "epic:9d2d0eb64d5c44529cece33fe2a46482",
+  "steam:782330": {
+    "report": {
+      "value": "runs",
+      "url": "https://www.youtube.com/watch?v=qjHOwXwVukc",
+      "en": "60 FPS at 1440p on an M4 with 16 GB, but it needs a modified MoltenVK file and a start past the game's own launcher. The picture may flicker.",
+      "uk": "На M4 з 16 ГБ йде 60 кадрів у 1440p, але потрібен змінений файл MoltenVK і запуск повз лаунчер гри. Екран може мерехтіти."
+    }
+  },
+  "steam:403640": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=pgjLYsyTVUA",
+      "en": "M4 with 16 GB: over 60 FPS at 1080p, Very High.",
+      "uk": "На M4 з 16 ГБ: понад 60 кадрів у 1080p на дуже високих."
+    }
+  },
+  "steam:356190": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=qkSO-khmmqE",
+      "en": "M4 with 16 GB: 55 FPS on average at 1080p, medium and high. Only with DXMT.",
+      "uk": "На M4 з 16 ГБ: у середньому 55 кадрів у 1080p, середні й високі. Тільки з DXMT."
+    },
+    "hint": {
+      "graphicsBackend": "dxmt"
+    }
+  },
+  "steam:225540": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=RejwdoeC3d0",
+      "en": "Works since its December 2025 update. M4 with 16 GB: 60+ FPS at 1080p. If the screen stays black, start it in a window the first time.",
+      "uk": "Запрацювала після оновлення в грудні 2025. На M4 з 16 ГБ: 60+ кадрів у 1080p. Якщо чорний екран - перший запуск у вікні."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
+    }
+  },
+  "steam:204100": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=0bF1D7FGkEE",
+      "en": "M4 with 16 GB: 90 FPS at 1440p, Very High, DirectX 11 mode.",
+      "uk": "На M4 з 16 ГБ: 90 кадрів у 1440p на дуже високих, режим DirectX 11."
+    },
+    "hint": {
+      "graphicsBackend": "dxmt"
+    }
+  },
+  "steam:976730": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=UNXyxmQOOSg",
+      "en": "M4 with 16 GB: 80 FPS at 1440p, maximum. No online play because of the anti-cheat.",
+      "uk": "На M4 з 16 ГБ: 80 кадрів у 1440p на максимальних. Онлайн не працює через античит."
+    }
+  },
+  "steam:377160": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=CJu-pP8Lpj4",
+      "en": "M4 with 16 GB: 70 FPS at 1080p, High, God rays off.",
+      "uk": "На M4 з 16 ГБ: 70 кадрів у 1080p на високих без God rays."
+    }
+  },
+  "steam:1328670": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=ZWLPcsU9Qrg",
+      "en": "M4 with 16 GB: 60 FPS at 1440p, maximum.",
+      "uk": "На M4 з 16 ГБ: 60 кадрів у 1440p на максимальних."
+    }
+  },
+  "steam:480490": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=RrwOWvd11sY",
+      "en": "M4 with 16 GB: 60 FPS at 1080p, maximum. If it does not see the controller, turn Steam Input off for it.",
+      "uk": "На M4 з 16 ГБ: 60 кадрів у 1080p на максимальних. Якщо гра не бачить геймпад - вимкни для неї Steam Input."
+    }
+  },
+  "steam:289650": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=wb9l02SKV2Y",
+      "en": "M4 with 16 GB: steadily above 50 FPS at 1080p, High.",
+      "uk": "На M4 з 16 ГБ: стабільно понад 50 кадрів у 1080p на високих."
+    }
+  },
+  "steam:524220": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=fykO0gNqk5k",
+      "en": "M4 with 16 GB: 60 FPS at 1080p. Leave MSAA off, it crashes the game.",
+      "uk": "На M4 з 16 ГБ: 60 кадрів у 1080p. Не вмикай MSAA, гра вилітає."
+    }
+  },
+  "steam:1237970": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=y6kyQ-0YAkc",
+      "en": "M4 with 16 GB: 55 FPS at 1440p, High, multiplayer works too. Better installed from the EA app than from Steam.",
+      "uk": "На M4 з 16 ГБ: 55 кадрів у 1440p на високих, мережева гра теж іде. Краще ставити через EA app, а не Steam."
+    }
+  },
+  "steam:397540": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=QQrF8c5DCRo",
+      "en": "M4 with 16 GB: 51 FPS at 1080p, Medium. Epic has the Mac version, which should run better.",
+      "uk": "На M4 з 16 ГБ: 51 кадр у 1080p на середніх. В Epic є версія для Mac, вона має йти краще."
+    }
+  },
+  "steam:601150": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=Llfi0Am0a6M",
+      "en": "M4 with 16 GB: 60-80 FPS at 1080p, Ultra. Without the full GStreamer it crashes in the skills menu.",
+      "uk": "На M4 з 16 ГБ: 60-80 кадрів у 1080p на ультра. Без повного GStreamer вилітає в меню навичок."
+    }
+  },
+  "steam:990080": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=no7Na23yQn0",
+      "en": "M4 with 16 GB: 40-48 FPS at 1080p, Medium with DLSS, with stutters.",
+      "uk": "На M4 з 16 ГБ: 40-48 кадрів у 1080p на середніх із DLSS, з підгальмовуваннями."
+    }
+  },
+  "steam:1774580": {
+    "report": {
+      "value": "runs",
+      "url": "https://www.youtube.com/watch?v=WGznwHlY-B0",
+      "en": "M4 with 16 GB: about 40 FPS at 1080p, Low, but memory runs out in 20-30 minutes and the game needs a restart.",
+      "uk": "На M4 з 16 ГБ: близько 40 кадрів у 1080p на низьких, але памʼять закінчується за 20-30 хвилин і гру треба перезапускати."
+    }
+  },
+  "steam:534380": {
+    "report": {
+      "value": "runs",
+      "url": "https://www.youtube.com/watch?v=9xYeMW3o13w",
+      "en": "M4 with 16 GB: about 30 FPS at 1080p, Low; 43 with DLSS in DirectX 12 mode.",
+      "uk": "На M4 з 16 ГБ: близько 30 кадрів у 1080p на низьких, 43 із DLSS у режимі DirectX 12."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
+    }
+  },
+  "steam:2461850": {
+    "report": {
+      "value": "runs",
+      "url": "https://www.youtube.com/watch?v=Ky98D96H9Ms",
+      "en": "M4 with 16 GB: 25-30 FPS at 1080p, Medium.",
+      "uk": "На M4 з 16 ГБ: 25-30 кадрів у 1080p на середніх."
+    }
+  },
+  "steam:553850": {
+    "report": {
+      "value": "unplayable",
+      "url": "https://github.com/gauthierpiarrette/highball/issues/439",
+      "en": "Since 20 October 2026 the game uses Easy Anti-Cheat and does not start on a Mac. Older reports no longer apply.",
+      "uk": "З 20 жовтня 2026 гра використовує Easy Anti-Cheat і на Mac не стартує. Старіші відгуки вже не діють.",
+      "blocked": true
+    }
+  },
+  "steam:812140": {
+    "report": {
+      "url": "https://www.youtube.com/watch?v=qNpBnfdpx-g",
+      "en": "On an M4 Pro: 60 FPS at 1080p, Medium, but it did not start for the author on macOS 26.",
+      "uk": "На M4 Pro: 60 кадрів у 1080p на середніх, але на macOS 26 у автора не стартувала."
+    }
+  },
+  "steam:208650": {
+    "report": {
+      "url": "https://www.youtube.com/watch?v=fD7fOiF0flo",
+      "en": "Best with DXMT on an M4 Pro: 79 FPS at 1440p, maximum.",
+      "uk": "На M4 Pro найкраще йде з DXMT: 79 кадрів у 1440p на максимальних."
+    }
+  },
+  "steam:1172380": {
+    "report": {
+      "url": "https://www.youtube.com/watch?v=8G1-Zlb49a4",
+      "en": "Smoothest with DXMT on an M4 Pro: 60 FPS at 1080p, High.",
+      "uk": "На M4 Pro найплавніше йде з DXMT: 60 кадрів у 1080p на високих."
+    }
+  },
+  "steam:582010": {
+    "report": {
+      "url": "https://www.youtube.com/watch?v=t3oCj2ewr_s",
+      "en": "In DirectX 11 mode the start is black for up to 5 minutes. With DirectX 12 on it starts at once.",
+      "uk": "У режимі DirectX 11 до 5 хвилин чорний екран на старті. З увімкненим DirectX 12 стартує одразу."
+    }
+  },
+  "steam:2369390": {
+    "report": {
+      "url": "https://www.youtube.com/watch?v=6YxfpA-hmGg",
+      "en": "On an M4 Pro: 76 FPS at 1440p, High with FSR (demo).",
+      "uk": "На M4 Pro: 76 кадрів у 1440p на високих із FSR (демо)."
+    }
+  },
+  "steam:298110": {
+    "report": {
+      "url": "https://www.youtube.com/watch?v=1v7vKWemhDY",
+      "en": "Dialogue sound may go missing; a fix is known.",
+      "uk": "Може зникнути звук діалогів, є відоме виправлення."
+    }
+  },
+  "steam:420": {
+    "report": {
+      "value": "perfect",
+      "url": "https://codeweavers.com/compatibility/crossover/half-life-2-episode-2",
+      "en": "CrossOver 26.3 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 26.3 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:380": {
+    "report": {
+      "value": "perfect",
+      "url": "https://codeweavers.com/compatibility/crossover/half-life-2-episode-1",
+      "en": "CrossOver 26.3 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 26.3 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:280": {
+    "report": {
+      "value": "perfect",
+      "url": "https://codeweavers.com/compatibility/crossover/half-life-source",
+      "en": "CrossOver 25.1 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 25.1 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:16450": {
+    "report": {
+      "value": "perfect",
+      "url": "https://codeweavers.com/compatibility/crossover/fear-2-project-origin",
+      "en": "CrossOver 25.1 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 25.1 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:1522820": {
+    "report": {
+      "value": "perfect",
+      "url": "https://codeweavers.com/compatibility/crossover/orcs-must-die-3",
+      "en": "CrossOver 26 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 26 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "epic:3047a2d268da49588bbd22c806cde4de": {
+    "report": {
+      "value": "perfect",
+      "url": "https://codeweavers.com/compatibility/crossover/orcs-must-die-3",
+      "en": "CrossOver 26 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 26 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:15130": {
+    "report": {
+      "value": "perfect",
+      "url": "https://codeweavers.com/compatibility/crossover/beyond-good-and-evil",
+      "en": "CrossOver 25.1 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 25.1 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:1700": {
+    "report": {
+      "value": "perfect",
+      "url": "https://codeweavers.com/compatibility/crossover/arx-fatalis",
+      "en": "CrossOver 24 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 24 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:1235140": {
+    "report": {
+      "value": "playable",
+      "url": "https://codeweavers.com/compatibility/crossover/yakuza-like-a-dragon",
+      "en": "CrossOver 26.3 on a Mac: runs well. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 26.3 на Mac: йде добре. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:238010": {
+    "report": {
+      "value": "playable",
+      "url": "https://codeweavers.com/compatibility/crossover/deus-ex-human-revolution",
+      "en": "CrossOver 26.3 on a Mac: runs well, though older reports complain of 9-12 FPS. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 26.3 на Mac: йде добре, але старіші відгуки скаржаться на 9-12 кадрів. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "steam:8850": {
+    "report": {
+      "value": "runs",
+      "url": "https://codeweavers.com/compatibility/crossover/bioshock-2",
+      "en": "CrossOver 25.1 on a Mac: limited functionality. CodeWeavers' database, a rating without FPS.",
+      "uk": "CrossOver 25.1 на Mac: працює обмежено. За базою CodeWeavers, лише оцінка без FPS."
+    }
+  },
+  "epic:Heather": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=moqzrdxcF4U",
+      "en": "M4 with 16 GB: 50 FPS at 1080p, High with DLSS.",
+      "uk": "На M4 з 16 ГБ: 50 кадрів у 1080p на високих із DLSS."
+    }
+  },
+  "epic:91bfb663fe7a4b9698ba08bd80549b34": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=QlFfx2u0ioc",
+      "en": "M4 with 16 GB: 45+ FPS at 1080p, Medium with DLSS.",
+      "uk": "На M4 з 16 ГБ: 45+ кадрів у 1080p на середніх із DLSS."
+    }
+  },
+  "epic:Eider": {
+    "report": {
+      "value": "perfect",
+      "url": "https://www.youtube.com/watch?v=xhsTg49Iv30",
+      "en": "M4 with 16 GB: 50-70 FPS at 1080p, maximum.",
+      "uk": "На M4 з 16 ГБ: 50-70 кадрів у 1080p на максимальних."
+    }
+  },
+  "steam:1771300": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=Wjwrr9osOLc",
+      "en": "M4 with 16 GB: 45-60 FPS at 1080p, Low with DLSS.",
+      "uk": "На M4 з 16 ГБ: 45-60 кадрів у 1080p на низьких із DLSS."
+    }
+  },
+  "epic:256ba8bdd1ff4c26a0b2d3776d1a1bf6": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=nmLrEa8p3-I",
+      "en": "M4 with 16 GB: 42 FPS at 1080p, Medium.",
+      "uk": "На M4 з 16 ГБ: 42 кадри у 1080p на середніх."
+    }
+  },
+  "epic:cb3bf7ba89574a66ae3b795e039d4dbc": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=tSuQUuNFGcA",
+      "en": "M4 with 16 GB: 35-70 FPS at 1080p, Medium with FSR.",
+      "uk": "На M4 з 16 ГБ: 35-70 кадрів у 1080p на середніх із FSR."
+    }
+  },
+  "epic:MtMassive": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=5eeFNr7LN5A",
+      "en": "M4 with 16 GB: 60 FPS at 1080p, Ultra; about 30 in big online battles.",
+      "uk": "На M4 з 16 ГБ: 60 кадрів у 1080p на ультра, мережеві бої близько 30."
+    }
+  },
+  "epic:Wombat": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=bVOZWt5dQvU",
+      "en": "M4 with 16 GB: 71 FPS at 1080p, Medium. Keep Detail Level on Low, or it crashes.",
+      "uk": "На M4 з 16 ГБ: 71 кадр у 1080p на середніх. Detail Level лишай Low, інакше вилітає."
+    }
+  },
+  "epic:Angelonia": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=929oeS7nnXg",
+      "en": "M4 with 16 GB: 45 FPS at 1080p, High. Online is off because of the anti-cheat.",
+      "uk": "На M4 з 16 ГБ: 45 кадрів у 1080p на високих. Онлайн вимкнений античитом."
+    }
+  },
+  "epic:bobcat": {
+    "report": {
+      "value": "playable",
+      "url": "https://www.youtube.com/watch?v=PRtR74Y8Qj0",
+      "en": "M4 with 16 GB: 70 FPS at 1080p, Ultra.",
+      "uk": "На M4 з 16 ГБ: 70 кадрів у 1080p на ультра."
+    }
+  },
+  "epic:63a665088eb1480298f1e57943b225d8": {
+    "report": {
+      "value": "runs",
+      "url": "https://www.youtube.com/watch?v=uurNODqRtJ4",
+      "en": "M4 with 16 GB: 30-45 FPS at 1080p, low to medium.",
+      "uk": "На M4 з 16 ГБ: 30-45 кадрів у 1080p на низьких і середніх."
+    }
+  }
 }

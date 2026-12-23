@@ -158,6 +158,9 @@ def network_backend(ev, hw, curated, own=()):
     d3d = api_versions(ev, curated)
     if d3d and max(d3d) <= 9:
         return "wined3d", "old_d3d"  # Whisky has no d3d9.dll of DXVK, whatever other programs use for the game.
+    hint = curated.get("hint", {}).get("graphicsBackend")  # Others failed in a test that somebody described.
+    if have.get(hint):
+        return hint, "described_test"
     best = players_backend(ev, hw, d3d)
     if best:
         return best, "players"
@@ -266,6 +269,8 @@ def verdict(where, points, basis, ev, api_reason, checked=False):
     # One early exit can be an accident; the player's word or a second failure cannot.
     if "feedback" in basis or "sessions" in basis and (points >= 40 or basis["sessions"] > 1):
         return "works" if points >= 70 else "issues" if points >= 40 else "bad"
+    if (ev.get("hand") or {}).get("blocked"):
+        return "anticheat"  # Newer than the reports of those who played it before.
     known = outcomes(ev)
     seen = sum(v >= WORKED for v in known)
     if (ev.get("highball") or {}).get("blocked") and seen < 2 or (ev["pcgw"] or {}).get("anticheat") and not seen:
@@ -351,10 +356,6 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
         hw = {**hw, "backends": {**hw["backends"], "d3dMetal": False}}  # Apple ships it for 64-bit programs only.
     where, why = runner(game, ev, curated, installed)
     out = {"where": where, "reasons": [why], "settings": {}, "todo": [], "marks": marks(game, ev, where)}
-    if hw["backends"].get("d3dMetal") and not installed:
-        # The alternative branch exists only to avoid DirectX 12.
-        for k in ("branch", "d3d", "args", "replace"):
-            curated.pop(k, None)
     api_reason = None
     if where == "windows":
         name, api_reason = backend(ev, hw, curated, own)
@@ -385,7 +386,7 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
             out["reasons"].append("anticheat")
         if curated.get("branch"):
             out["branch"] = curated["branch"]
-            out["reasons"].append("branch_d3d11")
+            out["reasons"].append("branch")
         out["replace"] = curated.get("replace", [])
         out["args"] = arguments(ev, curated, hw, engine, where)
         if "-nobattleye" in out["args"]:
