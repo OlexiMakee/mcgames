@@ -3,7 +3,8 @@ import Carbon.HIToolbox
 import Cocoa
 import WebKit
 
-/// The window, the menu bar, the shortcut, and what macOS lets only an app do: focus, monitors, the microphone question.
+/// The window, the menu bar, the shortcut, and what macOS lets only an app do: focus, monitors, the
+/// microphone question.
 final class App: NSObject, NSApplicationDelegate {
     var window: NSWindow!
     var web: PageView!
@@ -16,7 +17,9 @@ final class App: NSObject, NSApplicationDelegate {
     let smallest = NSSize(width: 900, height: 600)
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        let inside = Bundle.main.resourceURL!, code = inside.appendingPathComponent("launcher"), python = inside.appendingPathComponent("python/bin/python3")
+        let inside = Bundle.main.resourceURL!
+        let code = inside.appendingPathComponent("launcher")
+        let python = inside.appendingPathComponent("python/bin/python3")
         NSApp.activate(ignoringOtherApps: true)
         guard Place(python: python, code: code).ready() else { return NSApp.terminate(nil) }
         web = PageView(frame: .zero, configuration: WKWebViewConfiguration())
@@ -24,8 +27,9 @@ final class App: NSObject, NSApplicationDelegate {
         web.uiDelegate = rules
         web.underPageBackgroundColor = .clear
         menu()
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 780),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1180, height: 780),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "McGames"
         window.titlebarAppearsTransparent = true
         paint("auto", "light-cool", "dark-cool")
@@ -37,18 +41,22 @@ final class App: NSObject, NSApplicationDelegate {
         // A size saved by an older version may be smaller than the limit.
         let now = window.contentLayoutRect.size
         if now.width < smallest.width || now.height < smallest.height {
-            window.setContentSize(NSSize(width: max(now.width, smallest.width), height: max(now.height, smallest.height)))
+            window.setContentSize(
+                NSSize(width: max(now.width, smallest.width), height: max(now.height, smallest.height)))
         }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        // macOS counts a game's microphone request as ours. Ask here, not behind a full-screen game; either answer is fine.
+        // macOS counts a game's microphone request as ours. Ask here, not behind a full-screen game;
+        // either answer is fine.
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
             AVCaptureDevice.requestAccess(for: .audio) { _ in }
         }
-        let started = server.start(python, in: code, ready: {
-            Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in self.poll() }
-            self.web.load(URLRequest(url: self.server.page))
-        }, stopped: { self.failed("McGames stopped. Open it again.\nЛаунчер зупинився. Відкрий його ще раз.") })
+        let started = server.start(
+            python, in: code,
+            ready: {
+                Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in self.poll() }
+                self.web.load(URLRequest(url: self.server.page))
+            }, stopped: { self.failed("McGames stopped. Open it again.\nЛаунчер зупинився. Відкрий його ще раз.") })
         if !started { failed("McGames is damaged. Install it again.\nMcGames пошкоджений. Встанови його ще раз.") }
         hotkey()
     }
@@ -58,11 +66,20 @@ final class App: NSObject, NSApplicationDelegate {
         guard [name, light, dark] != theme else { return }
         theme = [name, light, dark]
         func page(_ n: String) -> NSColor {
-            let hex = ["light": 0xf2f2f2, "light-warm": 0xf4ecdc, "light-cool": 0xf8fafc, "black": 0x000000, "dark-warm": 0x1a1510, "dark-cool": 0x0b1120][n] ?? 0xf8fafc
-            return NSColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+            let hex =
+                [
+                    "light": 0xf2f2f2, "light-warm": 0xf4ecdc, "light-cool": 0xf8fafc, "black": 0x000000,
+                    "dark-warm": 0x1a1510, "dark-cool": 0x0b1120,
+                ][n] ?? 0xf8fafc
+            return NSColor(
+                srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255,
+                alpha: 1)
         }
         window.appearance = name == "auto" ? nil : NSAppearance(named: name.hasPrefix("light") ? .aqua : .darkAqua)
-        window.backgroundColor = name != "auto" ? page(name) : NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? page(dark) : page(light) }
+        window.backgroundColor =
+            name != "auto"
+            ? page(name)
+            : NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? page(dark) : page(light) }
     }
 
     func failed(_ text: String) {
@@ -78,9 +95,15 @@ final class App: NSObject, NSApplicationDelegate {
     // Dark Souls ignores the controller until its window is active, and a game started from here opens behind us.
     // Only hands over focus we hold ourselves, so it never pulls the player out of another app.
     func focusGame(_ pid: Int?) {
-        guard let pid else { focused = 0; return }
+        guard let pid else {
+            focused = 0
+            return
+        }
         guard pid != focused, let game = NSRunningApplication(processIdentifier: pid_t(pid)) else { return }
-        if game.isActive || !NSApp.isActive { focused = pid; return }
+        if game.isActive || !NSApp.isActive {
+            focused = pid
+            return
+        }
         NSApp.yieldActivation(to: game)
         game.activate(from: .current, options: [.activateAllWindows])
     }
@@ -97,7 +120,11 @@ final class App: NSObject, NSApplicationDelegate {
     // A window dragged to another monitor becomes the choice for the next start. A few seconds of rest first:
     // games move their window about while they start.
     func follow(_ game: String?, _ at: NSScreen?) {
-        guard let game, let at else { placed = ""; steady = 0; return }
+        guard let game, let at else {
+            placed = ""
+            steady = 0
+            return
+        }
         let now = game + " " + at.key
         steady = now == placed ? steady + 1 : 0
         placed = now
@@ -106,7 +133,12 @@ final class App: NSObject, NSApplicationDelegate {
 
     /// The settings page shows what macOS remembers; only this process can ask.
     func reportMic(_ known: String?) {
-        let now = switch AVCaptureDevice.authorizationStatus(for: .audio) { case .authorized: "allowed"; case .notDetermined: "ask"; default: "denied" }
+        let now =
+            switch AVCaptureDevice.authorizationStatus(for: .audio) {
+            case .authorized: "allowed"
+            case .notDetermined: "ask"
+            default: "denied"
+            }
         if now != known { server.post("mic", ["status": now]) }
     }
 
@@ -114,22 +146,35 @@ final class App: NSObject, NSApplicationDelegate {
     func leave() {
         guard !leaving else { return }
         leaving = true
-        let id = Bundle.main.bundleIdentifier!, library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-        for x in ["WebKit", "Caches", "HTTPStorages"] { try? FileManager.default.removeItem(at: library.appendingPathComponent(x + "/" + id)) }
+        let id = Bundle.main.bundleIdentifier!
+        let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+        for x in ["WebKit", "Caches", "HTTPStorages"] {
+            try? FileManager.default.removeItem(at: library.appendingPathComponent(x + "/" + id))
+        }
         UserDefaults.standard.removePersistentDomain(forName: id)
-        failed(tr("McGames видалено. Щоб звільнити місце, очисти Смітник.", "McGames is removed. Empty the Trash to free the space."))
+        failed(
+            tr(
+                "McGames видалено. Щоб звільнити місце, очисти Смітник.",
+                "McGames is removed. Empty the Trash to free the space."))
     }
 
     /// Once a second. A reading that failed changes nothing: the next one follows.
     func poll() {
         server.live { j in
             if j["removed"] as? Bool == true { return self.leave() }
-            let run = j["running"] as? [String: Any], pid = run?["pid"] as? Int, at = pid.flatMap(screen(of:))
+            let run = j["running"] as? [String: Any]
+            let pid = run?["pid"] as? Int
+            let at = pid.flatMap(screen(of:))
             self.overlay.show(j, on: at)
             self.follow(run?["key"] as? String, at)
-            if let t = j["theme"] as? String, let l = j["theme_light"] as? String, let d = j["theme_dark"] as? String { self.paint(t, l, d) }
+            if let t = j["theme"] as? String, let l = j["theme_light"] as? String, let d = j["theme_dark"] as? String {
+                self.paint(t, l, d)
+            }
             self.reportMic(j["mic"] as? String)
-            if let l = j["lang"] as? String, l != self.lang { self.lang = l; self.menu() }
+            if let l = j["lang"] as? String, l != self.lang {
+                self.lang = l
+                self.menu()
+            }
             self.askAfterGame((j["ask"] as? [String: Any])?["session"] as? String ?? "")
             self.focusGame(pid)
         }
@@ -139,34 +184,54 @@ final class App: NSObject, NSApplicationDelegate {
     func hotkey() {
         var ref: EventHotKeyRef?
         var kind = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, me in
-            Unmanaged<App>.fromOpaque(me!).takeUnretainedValue().toggleHud()
-            return noErr
-        }, 1, &kind, Unmanaged.passUnretained(self).toOpaque(), nil)
-        RegisterEventHotKey(UInt32(kVK_ANSI_F), UInt32(controlKey | optionKey),
-                            EventHotKeyID(signature: 0x47444B, id: 1), GetApplicationEventTarget(), 0, &ref)
+        InstallEventHandler(
+            GetApplicationEventTarget(),
+            { _, _, me in
+                Unmanaged<App>.fromOpaque(me!).takeUnretainedValue().toggleHud()
+                return noErr
+            }, 1, &kind, Unmanaged.passUnretained(self).toOpaque(), nil)
+        RegisterEventHotKey(
+            UInt32(kVK_ANSI_F), UInt32(controlKey | optionKey),
+            EventHotKeyID(signature: 0x47444B, id: 1), GetApplicationEventTarget(), 0, &ref)
     }
 
     func menu() {
         let bar = NSMenu()
         func add(_ title: String, _ items: [NSMenuItem]) {
-            let m = NSMenu(title: title), i = NSMenuItem()
+            let m = NSMenu(title: title)
+            let i = NSMenuItem()
             items.forEach(m.addItem)
             i.submenu = m
             bar.addItem(i)
         }
-        let hud = NSMenuItem(title: tr("Показати або сховати показники", "Show or Hide Numbers"), action: #selector(toggleHud), keyEquivalent: "f")
+        let hud = NSMenuItem(
+            title: tr("Показати або сховати показники", "Show or Hide Numbers"), action: #selector(toggleHud),
+            keyEquivalent: "f")
         hud.keyEquivalentModifierMask = [.control, .option]
-        add("McGames", [hud, .separator(),
-                     NSMenuItem(title: tr("Закрити вікно", "Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"),
-                     NSMenuItem(title: tr("Вийти", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")])
-        let side = NSMenuItem(title: tr("Показати або сховати бічне меню", "Show or Hide Side Menu"), action: #selector(toggleSide), keyEquivalent: "s")
+        add(
+            "McGames",
+            [
+                hud, .separator(),
+                NSMenuItem(
+                    title: tr("Закрити вікно", "Close Window"), action: #selector(NSWindow.performClose(_:)),
+                    keyEquivalent: "w"),
+                NSMenuItem(
+                    title: tr("Вийти", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"),
+            ])
+        let side = NSMenuItem(
+            title: tr("Показати або сховати бічне меню", "Show or Hide Side Menu"), action: #selector(toggleSide),
+            keyEquivalent: "s")
         side.keyEquivalentModifierMask = [.control, .command]
         add(tr("Вигляд", "View"), [side])
-        add(tr("Редагування", "Edit"), [NSMenuItem(title: tr("Вирізати", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x"),
-                            NSMenuItem(title: tr("Копіювати", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
-                            NSMenuItem(title: tr("Вставити", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v"),
-                            NSMenuItem(title: tr("Вибрати все", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")])
+        add(
+            tr("Редагування", "Edit"),
+            [
+                NSMenuItem(title: tr("Вирізати", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x"),
+                NSMenuItem(title: tr("Копіювати", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
+                NSMenuItem(title: tr("Вставити", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v"),
+                NSMenuItem(
+                    title: tr("Вибрати все", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"),
+            ])
         web?.names = [tr("Вирізати", "Cut"), tr("Копіювати", "Copy"), tr("Вставити", "Paste")]
         NSApp.mainMenu = bar
     }

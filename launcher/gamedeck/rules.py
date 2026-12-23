@@ -4,11 +4,19 @@ Every reason is a code the web page translates; no prose here.
 Only the graphics backend is per game: sync mode and environment belong to the Wine server
 and the Steam client, which every game in the bottle shares.
 """
+
 GOOD = {"works", "playable", "perfect", "runs"}
-CATEGORIES = ("works", "good", "issues", "unlikely", "anticheat", "unknown", "bad")  # The player may move a Windows game to any of these.
-# works = tested on this Mac, bad = failed on it. What strangers failed at is at most "unlikely": one success proves that a way exists,
-# one failure proves only that this attempt failed.
-VERDICTS = ("native", "works", "good", "issues", "setup", "unlikely", "anticheat", "unknown", "bad")
+CATEGORIES = (
+    "works",
+    "good",
+    "issues",
+    "unlikely",
+    "anticheat",
+    "unknown",
+    "bad",
+)  # The player may move a Windows game to any of these.
+# works = tested on this Mac, bad = failed on it. What strangers failed at is at most "unlikely": one success proves
+# that a way exists, one failure proves only that this attempt failed.
 WORKED = 60  # A report from here up says that the game was played.
 LEVELS = ("low", "medium", "high")
 RENDERERS = {"dxvk": "dxvk", "dxmt": "dxmt", "d3dmetal": "d3dMetal", "wined3d": "wined3d"}  # Highball's names
@@ -104,7 +112,11 @@ def failed(s):
     f = s.get("feedback") or {}
     if f.get("rating") == "good":
         return False
-    return bool({"glitches", "crash", "no_start"} & set(f.get("problems", []))) or s["exit"] == "early" or "crash" in s.get("log", {})
+    return (
+        bool({"glitches", "crash", "no_start"} & set(f.get("problems", [])))
+        or s["exit"] == "early"
+        or "crash" in s.get("log", {})
+    )
 
 
 def proven(own):
@@ -126,9 +138,15 @@ def backend(ev, hw, curated, own=()):
     """Tests on this Mac first, then what the network says without translators that failed here."""
     last = {s["settings"].get("graphicsBackend"): s for s in own}
     bad = {n for n, s in last.items() if failed(s)}
-    got = network_backend(ev, {**hw, "backends": {k: v and k not in bad for k, v in hw["backends"].items()}}, curated, own)
+    got = network_backend(
+        ev, {**hw, "backends": {k: v and k not in bad for k, v in hw["backends"].items()}}, curated, own
+    )
     # Nothing else can run it: better the known translator than none.
-    return got if not bad or got[0] and hw["backends"].get(got[0]) and got[0] not in bad else network_backend(ev, hw, curated, own)
+    return (
+        got
+        if not bad or got[0] and hw["backends"].get(got[0]) and got[0] not in bad
+        else network_backend(ev, hw, curated, own)
+    )
 
 
 def network_backend(ev, hw, curated, own=()):
@@ -192,6 +210,7 @@ def score(ev, where, hw, own, setting):
         if value is not None:
             votes.append((value, weight))
             basis[source] = basis.get(source, 0) + 1
+
     for r in reports(ev, where):
         used = METHODS.get(r["backend"])
         # A result with a translator this Mac lacks says little about the game here.
@@ -203,8 +222,12 @@ def score(ev, where, hw, own, setting):
             vote("wikis", WIKI.get(a.get(f)), 1)
         vote("wikis", WHISKY.get((ev["whisky"] or {}).get("rating")), 1)
         vote("wikis", BRIDGE.get(ev["bridgeplay"]), 1)
-        vote("wikis", WIKI.get((ev.get("hand") or {}).get("value")), 1)  # Found and read by hand, `report` in curated.json.
-        vote("wikis", WIKI.get((ev.get("highball") or {}).get("value")), 2)  # The freshest base: hundreds of reports of the last months.
+        vote(
+            "wikis", WIKI.get((ev.get("hand") or {}).get("value")), 1
+        )  # Found and read by hand, `report` in curated.json.
+        vote(
+            "wikis", WIKI.get((ev.get("highball") or {}).get("value")), 2
+        )  # The freshest base: hundreds of reports of the last months.
     else:
         for f in ("native", "rosetta"):
             vote("wikis", WIKI.get(a.get(f)), 1)
@@ -221,11 +244,17 @@ def score(ev, where, hw, own, setting):
 
 
 def outcomes(ev):
-    """One value for every independent source of the Windows game on Macs; a wiki page counts once, by its best result."""
+    """One value for every independent source of the Windows game on Macs; a wiki page counts once, by its best
+    result."""
     a = ev["agw"] or {}
     wiki = [WIKI[a[f]] for f in ("crossover", "wine") if a.get(f) in WIKI]
     values = [RATING.get(r["rating"]) for r in reports(ev, "windows")] + [max(wiki, default=None)]
-    values += [WHISKY.get((ev["whisky"] or {}).get("rating")), BRIDGE.get(ev["bridgeplay"]), WIKI.get((ev.get("hand") or {}).get("value")), WIKI.get((ev.get("highball") or {}).get("value"))]
+    values += [
+        WHISKY.get((ev["whisky"] or {}).get("rating")),
+        BRIDGE.get(ev["bridgeplay"]),
+        WIKI.get((ev.get("hand") or {}).get("value")),
+        WIKI.get((ev.get("highball") or {}).get("value")),
+    ]
     return [v for v in values if v is not None]
 
 
@@ -331,14 +360,19 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
         name, api_reason = backend(ev, hw, curated, own)
         apps = launchers(game, ev)
         if "rockstar" in apps and hw["backends"].get("dxmt"):
-            name, api_reason = "dxmt", "rockstar_dxmt"  # The game runs inside the launcher's session, and that needs DXMT.
+            name, api_reason = (
+                "dxmt",
+                "rockstar_dxmt",
+            )  # The game runs inside the launcher's session, and that needs DXMT.
             out["locked"] = True
         if api_reason == "old_d3d":
             out["locked"] = True  # Nothing to choose from.
         out["reasons"].append(api_reason)
         # What to show beside the menu: the value and whether tests or the network chose it.
-        out["recommended"] = {"backend": name if hw["backends"].get(name) else None,
-                              "source": "tests" if api_reason == "proven_here" else "web"}
+        out["recommended"] = {
+            "backend": name if hw["backends"].get(name) else None,
+            "source": "tests" if api_reason == "proven_here" else "web",
+        }
         if name and hw["backends"].get(name):
             out["settings"]["graphicsBackend"] = name
         if api_reason == "d3d12_needs_gptk":
@@ -371,7 +405,9 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
     if b:
         out["settings"]["dxvk"] = b == "dxvk"
     out["score"], out["basis"] = score(ev, where, hw, own, b)
-    out["verdict"] = verdict(where, out["score"], out["basis"], ev, None if changed else api_reason, "proven" in curated)
+    out["verdict"] = verdict(
+        where, out["score"], out["basis"], ev, None if changed else api_reason, "proven" in curated
+    )
     out["bits32"], out["auto"] = bits32, out["verdict"]
     if where == "windows" and user.get("category") in CATEGORIES:
         out["verdict"] = user["category"]

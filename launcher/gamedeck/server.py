@@ -1,4 +1,5 @@
 """Local JSON API for the window. Loopback only; every call needs the per-start token."""
+
 import json
 import secrets
 import subprocess
@@ -12,10 +13,32 @@ from .paths import WEB
 from .store import event
 
 TYPES = {".ttf": "font/ttf", ".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
-KNOWN = {"not_installed", "other_game", "steam_did_not_start", "game_is_running", "epic_sign_in", "bad_code", "bad_settings",
-         "language_loading", "epic_busy", "component_missing", "kill_failed", "rockstar_failed",
-         "windows_running", "setup_missing", "uninstall_incomplete",
-         "gog_sign_in", "gog_busy", "bad_gog_code", "client_missing", "remove_source", "download_runs", "uninstall_in_client", "epic_import"}
+KNOWN = {
+    "not_installed",
+    "other_game",
+    "no_answer",
+    "installer_did_not_start",
+    "game_is_running",
+    "epic_sign_in",
+    "bad_code",
+    "bad_settings",
+    "language_loading",
+    "epic_busy",
+    "component_missing",
+    "kill_failed",
+    "rockstar_failed",
+    "windows_running",
+    "setup_missing",
+    "uninstall_incomplete",
+    "gog_sign_in",
+    "gog_busy",
+    "bad_gog_code",
+    "client_missing",
+    "remove_source",
+    "download_runs",
+    "uninstall_in_client",
+    "epic_import",
+}
 
 
 def actions(svc):
@@ -82,7 +105,13 @@ def make(svc, port=0):
                 return self.reply(200, f.read_bytes(), TYPES.get(f.suffix, "application/octet-stream"))
             if not self.allowed():
                 return self.reply(403, {"error": "forbidden"})
-            pages = {"/api/state": lambda: svc.state(), "/api/live": lambda: svc.live(), "/api/game": lambda: svc.game(parse_qs(u.query)["key"][0]), "/api/removal": lambda: remove.choices(), "/api/size": lambda: svc.size(parse_qs(u.query)["key"][0])}
+            pages = {
+                "/api/state": lambda: svc.state(),
+                "/api/live": lambda: svc.live(),
+                "/api/game": lambda: svc.game(parse_qs(u.query)["key"][0]),
+                "/api/removal": lambda: remove.choices(),
+                "/api/size": lambda: svc.size(parse_qs(u.query)["key"][0]),
+            }
             if u.path not in pages:
                 return self.reply(404, {"error": "not_found"})
             try:
@@ -103,8 +132,15 @@ def make(svc, port=0):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 n = act(body)
                 self.reply(200, {"ok": True, "result": n if isinstance(n, int) else None})
-            except (RuntimeError, ValueError, KeyError, TypeError, StopIteration, OSError,
-                    subprocess.SubprocessError) as e:
+            except (
+                RuntimeError,
+                ValueError,
+                KeyError,
+                TypeError,
+                StopIteration,
+                OSError,
+                subprocess.SubprocessError,
+            ) as e:
                 code = str(e) if str(e) in KNOWN else "failed"
                 if code == "failed":
                     event("error", action=self.path, error="%s: %s" % (type(e).__name__, str(e)[:300]))

@@ -1,4 +1,5 @@
 """Which settings each game gets: evidence, hardware, own history and the player's choice, and writing them down."""
+
 import re
 from pathlib import Path
 
@@ -40,7 +41,8 @@ class Profiles:
 
     def reload(self):
         """After a refresh or an installation."""
-        self.hw, self.evidence, self.bits = hardware.detect(), compat.Evidence(), {}
+        self.hw, self.evidence = hardware.detect(), compat.Evidence()
+        self.bits, self.through = {}, {}
 
     def facts(self, key, game, curated=None):
         curated = self.curated() if curated is None else curated
@@ -53,8 +55,16 @@ class Profiles:
         curated = self.curated() if curated is None else curated
         users = choices.everything() if users is None else users
         own = history.by_game().get(key, []) if own is None else own
-        return rules.profile(game, self.facts(key, game, curated), self.hw, curated.get(key),
-                             self.with_bits(key, game, installed.get(key)), users.get(key), own, engine)
+        return rules.profile(
+            game,
+            self.facts(key, game, curated),
+            self.hw,
+            curated.get(key),
+            self.with_bits(key, game, installed.get(key)),
+            users.get(key),
+            own,
+            engine,
+        )
 
     def with_bits(self, key, game, inst):
         """The program's own header is more reliable than the wiki. Read once, when the game is complete."""
@@ -64,6 +74,14 @@ class Profiles:
             exe = self.exe_of(key, game, inst) if Path(inst["dir"]).is_dir() else None
             self.bits[key] = pe_bits(exe) if exe else None
         return {**inst, "bits": self.bits[key]}
+
+    def launchers(self, key, game, inst):
+        """Programs that an installed game starts through. Kept, because the rules are too slow for every poll."""
+        at = (key, inst["where"])
+        if at not in self.through:
+            todo = self.profile(key, game, {key: inst})["todo"] if inst["where"] == "windows" else []
+            self.through[at] = [x[4:] for x in todo if x.startswith("app:")]
+        return self.through[at]
 
     def settings_for(self, key):
         """What a session is recorded with."""
@@ -125,7 +143,11 @@ class Profiles:
             return None
         if not graphics.plan(key, inst["dir"], bottle.users_dir(), "medium"):
             return None
-        return {"level": choices.of(key).get("level"), "recommended": profile["level"], "source": profile["level_source"]}
+        return {
+            "level": choices.of(key).get("level"),
+            "recommended": profile["level"],
+            "source": profile["level_source"],
+        }
 
     def graphics_now(self, key, inst):
         return graphics.current(key, inst["dir"], bottle.users_dir()) if inst["where"] == "windows" else {}

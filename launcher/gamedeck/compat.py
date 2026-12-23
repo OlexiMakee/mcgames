@@ -1,6 +1,6 @@
 """Public compatibility evidence. Fetch and parse only; no judgement here (see rules.py)."""
+
 import html
-import json
 import re
 import time
 import urllib.error
@@ -11,15 +11,20 @@ from .net import get_json, get_text, query
 from .paths import CACHE
 from .store import read_json, write_json
 
-WHISKY_DB = ("https://raw.githubusercontent.com/frankea/Whisky/main/WhiskyKit/Sources/"
-             "WhiskyKit/GameDatabase/Resources/GameDB.json")
+WHISKY_DB = (
+    "https://raw.githubusercontent.com/frankea/Whisky/main/WhiskyKit/Sources/"
+    "WhiskyKit/GameDatabase/Resources/GameDB.json"
+)
 BRIDGEPLAY = "https://bridgeplay.dev/compatibility"
 PCGW = "https://www.pcgamingwiki.com/w/api.php"
 AGW = "https://www.applegamingwiki.com/w/api.php"
 PLAYERS = "https://macgamingdb.app/games/"
 HIGHBALL = "https://gethighball.com/data/"
-APP_NAMES = {"ea": r"\b(EA app|Origin)\b", "ubisoft": r"\b(Uplay|Ubisoft Connect)\b",
-             "rockstar": r"Rockstar Games Launcher"}
+APP_NAMES = {
+    "ea": r"\b(EA app|Origin)\b",
+    "ubisoft": r"\b(Uplay|Ubisoft Connect)\b",
+    "rockstar": r"Rockstar Games Launcher",
+}
 SEARCH_BUDGET = 25
 PAUSE = 2.0
 RATINGS = {"EXCELLENT", "VERY GOOD", "GOOD", "PLAYABLE", "BARELY PLAYABLE", "UNPLAYABLE"}
@@ -39,10 +44,16 @@ def title_variants(name):
     t = clean_title(name)
     small = {"of", "the", "and", "in", "a", "to", "for", "on"}
     words = t.lower().split(" ")
-    cased = " ".join(w if i and w in small else re.sub(r"[a-z]", lambda m: m[0].upper(), w, count=1)
-                     for i, w in enumerate(words))
-    base = re.sub(r"\s*[-:–—]?\s*(Game of the Year|GOTY|Definitive|Complete|Enhanced|Remastered|Deluxe|Gold|"
-                  r"Director's Cut|Legendary|Ultimate)\s*(Edition)?$", "", t, flags=re.I)
+    cased = " ".join(
+        w if i and w in small else re.sub(r"[a-z]", lambda m: m[0].upper(), w, count=1) for i, w in enumerate(words)
+    )
+    base = re.sub(
+        r"\s*[-:–—]?\s*(Game of the Year|GOTY|Definitive|Complete|Enhanced|Remastered|Deluxe|Gold|"
+        r"Director's Cut|Legendary|Ultimate)\s*(Edition)?$",
+        "",
+        t,
+        flags=re.I,
+    )
     out = []
     for v in (t, cased, cased.replace(":", ""), base):
         if v and v not in out and "|" not in v:
@@ -57,7 +68,7 @@ def template(text, name):
         return {}
     depth, i, end = 0, start, len(text)
     while i < len(text):
-        two = text[i:i + 2]
+        two = text[i : i + 2]
         if two == "{{":
             depth, i = depth + 1, i + 2
         elif two == "}}":
@@ -68,8 +79,7 @@ def template(text, name):
         else:
             i += 1
     body = text[start:end]
-    return {m[1].lower(): m[2].strip()
-            for m in re.finditer(r"^\|\s*([^=|\n]+?)\s*=(.*?)(?=^\||\Z)", body, re.M | re.S)}
+    return {m[1].lower(): m[2].strip() for m in re.finditer(r"^\|\s*([^=|\n]+?)\s*=(.*?)(?=^\||\Z)", body, re.M | re.S)}
 
 
 def plain(s):
@@ -91,14 +101,16 @@ def parse_pcgw(text):
         "d3d": d3d_versions(plain(api.get("direct3d versions", ""))),
         "opengl": bool(plain(api.get("opengl versions", ""))),
         "vulkan": bool(plain(api.get("vulkan versions", ""))),
-        "win32": api.get("windows 32-bit exe", ""), "win64": api.get("windows 64-bit exe", ""),
+        "win32": api.get("windows 32-bit exe", ""),
+        "win64": api.get("windows 64-bit exe", ""),
         "mac32": api.get("macos intel 32-bit app", ""),
         "mac64": api.get("macos intel 64-bit app", ""),
         "mac_arm": api.get("macos arm app", ""),
         "pad": inp.get("controller support", ""),
         "anticheat": sorted(set(KERNEL_AC.findall(text))),
         "steam": steam_id(text),
-        "apps": parse_apps(text), "languages": languages.from_wiki(text),
+        "apps": parse_apps(text),
+        "languages": languages.from_wiki(text),
     }
 
 
@@ -124,8 +136,10 @@ def parse_players(page):
     for card in page.split('data-slot="card" ')[1:]:
         t = re.sub(r"<script.*?</script>|<!--.*?-->", "", card, flags=re.S)
         badge = [html.unescape(x).strip() for x in re.findall(r'data-slot="badge"[^>]*>([^<]+)<', t)]
-        f = {html.unescape(k).strip(": ").lower(): html.unescape(re.sub(r"<[^>]+>", "", v)).strip()
-             for k, v in re.findall(r"<dt[^>]*>(.*?)</dt><dd[^>]*>(.*?)</dd>", t, re.S)}
+        f = {
+            html.unescape(k).strip(": ").lower(): html.unescape(re.sub(r"<[^>]+>", "", v)).strip()
+            for k, v in re.findall(r"<dt[^>]*>(.*?)</dt><dd[^>]*>(.*?)</dd>", t, re.S)
+        }
         chip = f.get("chip") or f.get("hardware")
         rating = next((b for b in badge if b in RATINGS), None)
         if not chip or not rating:
@@ -133,11 +147,20 @@ def parse_players(page):
         note = re.search(r"Review Note:</h4>(.*?)</div>", t, re.S)
         backend = next((b for b in badge if b in ("DXVK", "DXMT", "D3D_METAL")), None)
         fps = re.match(r"\d+", f.get("fps", ""))
-        out.append({"method": "native" if ">Native<" in t else "crossover", "backend": backend, "rating": rating,
-                    "graphics": f.get("graphics", ""), "fps": int(fps[0]) if fps else None,
-                    "resolution": f.get("resolution", ""), "machine": f.get("machine", ""), "chip": chip,
-                    "ram": f.get("ram", ""),
-                    "note": html.unescape(re.sub(r"<[^>]+>", " ", note[1])).strip()[:220] if note else ""})
+        out.append(
+            {
+                "method": "native" if ">Native<" in t else "crossover",
+                "backend": backend,
+                "rating": rating,
+                "graphics": f.get("graphics", ""),
+                "fps": int(fps[0]) if fps else None,
+                "resolution": f.get("resolution", ""),
+                "machine": f.get("machine", ""),
+                "chip": chip,
+                "ram": f.get("ram", ""),
+                "note": html.unescape(re.sub(r"<[^>]+>", " ", note[1])).strip()[:220] if note else "",
+            }
+        )
     return out
 
 
@@ -145,23 +168,30 @@ def parse_agw(text):
     c = template(text, "Compatibility/macOS")
     reports = []
     for body in re.findall(r"\{\{[^{}]*?device\s*=[^{}]*\}\}", text):
-        f = {k.strip().lower(): plain(v) for k, _, v in
-             (p.partition("=") for p in body[2:-2].split("|")[1:])}
+        f = {k.strip().lower(): plain(v) for k, _, v in (p.partition("=") for p in body[2:-2].split("|")[1:])}
         if f.get("device") and (f.get("framerate") or f.get("resolution")):
-            reports.append({k: f.get(k, "") for k in
-                            ("device", "os", "method", "resolution", "settings", "framerate")})
+            reports.append({k: f.get(k, "") for k in ("device", "os", "method", "resolution", "settings", "framerate")})
     return {
-        "native": c.get("native", "").lower(), "rosetta": c.get("rosetta 2", "").lower(),
-        "crossover": c.get("crossover", "").lower(), "wine": c.get("wine", "").lower(),
+        "native": c.get("native", "").lower(),
+        "rosetta": c.get("rosetta 2", "").lower(),
+        "crossover": c.get("crossover", "").lower(),
+        "wine": c.get("wine", "").lower(),
         "notes": " ".join(filter(None, (plain(c.get("wine notes", "")), plain(c.get("crossover notes", "")))))[:400],
         "reports": reports[:6],
     }
 
 
 # The notes are prose. The first plain statement decides, because the author opens with the outcome.
-SAYS = re.compile(r"(?P<no>does not (?:start|run|boot)|(?:didn't|doesn't|did not) (?:start|run)|unplayable|stops at the game|refuses to (?:start|run)(?! without)|not (?:working|running)|doesn't reach|crashe[sd] at start|closing right after|"
-                  r"fullscreen fails|fails to start|only (?:a )?black screen)|(?P<best>\bperfect\b|works fully|runs well|very playable|no issues)|"
-                  r"(?P<fine>\bplayable\b|\bplays\b|\bworks\b|\bruns\b|\bworking\b|reported to run|running fine|campaign reported|\bfixed\b)", re.I)
+SAYS = re.compile(
+    r"(?P<no>does not (?:start|run|boot)|(?:didn't|doesn't|did not) (?:start|run)|unplayable|"
+    r"stops at the game|refuses to (?:start|run)(?! without)|not (?:working|running)|doesn't reach|"
+    r"crashe[sd] at start|closing right after|"
+    r"fullscreen fails|fails to start|only (?:a )?black screen)|(?P<best>\bperfect\b|works fully|"
+    r"runs well|very playable|no issues)|"
+    r"(?P<fine>\bplayable\b|\bplays\b|\bworks\b|\bruns\b|\bworking\b|reported to run|running fine|"
+    r"campaign reported|\bfixed\b)",
+    re.I,
+)
 
 
 def highball_value(g):
@@ -178,10 +208,23 @@ def highball(max_age=86400):
     old = read_json(path, {})
     if time.time() - old.get("at", 0) < max_age:
         return old
-    games = [{"id": g["steam_appid"], "title": norm(g["title"]), "value": highball_value(g), "blocked": g["status"].startswith("blocked"),
-              "renderer": g["renderer"], "at": g["lastVerified"], "url": g["url"], "note": (g.get("notes") or "")[:600]}
-             for g in get_json(HIGHBALL + "games.json")["games"]]
-    odds = {k: {"title": norm(p["t"]), "tier": p["pt"], "n": p["n"]} for k, p in get_json(HIGHBALL + "predictions.json")["games"].items()}
+    games = [
+        {
+            "id": g["steam_appid"],
+            "title": norm(g["title"]),
+            "value": highball_value(g),
+            "blocked": g["status"].startswith("blocked"),
+            "renderer": g["renderer"],
+            "at": g["lastVerified"],
+            "url": g["url"],
+            "note": (g.get("notes") or "")[:600],
+        }
+        for g in get_json(HIGHBALL + "games.json")["games"]
+    ]
+    odds = {
+        k: {"title": norm(p["t"]), "tier": p["pt"], "n": p["n"]}
+        for k, p in get_json(HIGHBALL + "predictions.json")["games"].items()
+    }
     if len(games) < 100:
         raise RuntimeError("highball data changed: %d entries" % len(games))
     out = {"at": int(time.time()), "games": games, "odds": odds}
@@ -190,11 +233,20 @@ def highball(max_age=86400):
 
 
 def _pages(api, titles):
-    r = query(api, action="query", prop="revisions", rvprop="content", rvslots="main", redirects=1,
-              format="json", titles="|".join(titles)).get("query", {})
+    r = query(
+        api,
+        action="query",
+        prop="revisions",
+        rvprop="content",
+        rvslots="main",
+        redirects=1,
+        format="json",
+        titles="|".join(titles),
+    ).get("query", {})
     hop = {x["from"]: x["to"] for k in ("normalized", "redirects") for x in r.get(k, [])}
-    pages = {p["title"]: p["revisions"][0]["slots"]["main"]["*"]
-             for p in r.get("pages", {}).values() if "revisions" in p}
+    pages = {
+        p["title"]: p["revisions"][0]["slots"]["main"]["*"] for p in r.get("pages", {}).values() if "revisions" in p
+    }
     out = {}
     for t in titles:
         end = hop.get(hop.get(t, t), hop.get(t, t))
@@ -205,7 +257,7 @@ def _pages(api, titles):
 
 def _fetch(api, titles, keep):
     for i in range(0, len(titles), 40):
-        keep(_pages(api, titles[i:i + 40]))
+        keep(_pages(api, titles[i : i + 40]))
         time.sleep(PAUSE)
 
 
@@ -234,9 +286,12 @@ def _wiki_pass(api, parse, want, cache, matches, save):
         r = query(api, action="query", list="search", srsearch=names[k][-1], srlimit=3, format="json")
         titles = [x["title"] for x in r.get("query", {}).get("search", []) if "|" not in x["title"]]
         found = _pages(api, titles) if titles else {}
-        strong = [p for p in found.values() if (
-            want[k].get("appid") and re.search(r"\b%d\b" % want[k]["appid"], p[1]))
-            or norm(p[0]) == norm(clean_title(want[k]["name"]))]
+        strong = [
+            p
+            for p in found.values()
+            if (want[k].get("appid") and re.search(r"\b%d\b" % want[k]["appid"], p[1]))
+            or norm(p[0]) == norm(clean_title(want[k]["name"]))
+        ]
         cache[k] = {"at": now, "page": strong[0][0], **parse(strong[0][1])} if strong else {"at": now, "page": None}
         save()
         time.sleep(PAUSE)
@@ -246,8 +301,11 @@ def _wiki(name, api, parse, games, max_age, matches=lambda g, t: True, need=None
     path = CACHE / (name + ".json")
     cache = read_json(path, {})
     now = time.time()
-    want = {k: g for k, g in games.items() if now - cache.get(k, {}).get("at", 0) > max_age
-            or (need and cache[k].get("page") and need not in cache[k])}
+    want = {
+        k: g
+        for k, g in games.items()
+        if now - cache.get(k, {}).get("at", 0) > max_age or (need and cache[k].get("page") and need not in cache[k])
+    }
     if want:
         _wiki_pass(api, parse, want, cache, matches, lambda: write_json(path, cache))
     return cache
@@ -268,8 +326,7 @@ def whisky_db():
 def bridgeplay():
     page = get_text(BRIDGEPLAY)
     out = {}
-    for name, state in re.findall(
-            r'<li><a href="/compatibility/[^"]*">(.*?)</a>\s*<span class="cx-s-(\w+)"', page):
+    for name, state in re.findall(r'<li><a href="/compatibility/[^"]*">(.*?)</a>\s*<span class="cx-s-(\w+)"', page):
         out[norm(html.unescape(name))] = state
     if len(out) < 100:
         raise RuntimeError("bridgeplay page layout changed: %d entries" % len(out))
@@ -282,8 +339,9 @@ def players(games, max_age):
     path, pages = CACHE / "macgamingdb.json", read_json(CACHE / "pcgamingwiki.json", {})
     ids = {k: g.get("appid") or pages.get(k, {}).get("steam") for k, g in games.items()}
     cache, now, dead = read_json(path, {}), int(time.time()), 0
-    order = sorted((k for k in games if ids[k]),
-                   key=lambda k: (games[k]["mac"], not games[k]["favorite"], -games[k]["minutes"], k))
+    order = sorted(
+        (k for k in games if ids[k]), key=lambda k: (games[k]["mac"], not games[k]["favorite"], -games[k]["minutes"], k)
+    )
     for n, k in enumerate([k for k in order if now - cache.get(k, {}).get("at", 0) > max_age]):
         try:
             cache[k] = {"at": now, "reports": parse_players(get_text(PLAYERS + str(ids[k]), tries=2))}
@@ -307,9 +365,10 @@ def refresh(games, max_age=14 * 86400):
     """Fetch every source; one dead source must not lose the others. Returns {source: error}."""
     errors = {}
     jobs = {
-        "whisky": whisky_db, "bridgeplay": bridgeplay, "highball": highball,
-        "pcgamingwiki": lambda: _wiki("pcgamingwiki", PCGW, parse_pcgw, games, max_age, _appid_agrees,
-                                      "win32"),
+        "whisky": whisky_db,
+        "bridgeplay": bridgeplay,
+        "highball": highball,
+        "pcgamingwiki": lambda: _wiki("pcgamingwiki", PCGW, parse_pcgw, games, max_age, _appid_agrees, "win32"),
         "applegamingwiki": lambda: _wiki("applegamingwiki", AGW, parse_agw, games, max_age, _appid_agrees),
     }
 
@@ -318,6 +377,7 @@ def refresh(games, max_age=14 * 86400):
             item[1]()
         except (OSError, ValueError, KeyError, RuntimeError) as e:
             errors[item[0]] = "%s: %s" % (type(e).__name__, e)
+
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(run, jobs.items()))
     run(("macgamingdb", lambda: players(games, max_age)))  # Last: it needs the Steam ids from PCGamingWiki.
@@ -344,6 +404,13 @@ class Evidence:
         p, a = self.pcgw.get(key, {}), self.agw.get(key, {})
         steam = game.get("appid") or p.get("steam")
         w = self.by_id.get(steam) or self.by_name.get(n)
-        return {"whisky": w, "bridgeplay": self.bridge.get(n), "pcgw": p if p.get("page") else None,
-                "steam": steam, "highball": self.high.get(steam) or self.high.get(n), "odds": self.odds.get(steam) or self.odds.get(n),
-                "agw": a if a.get("page") else None, "players": self.players.get(key, {}).get("reports", [])}
+        return {
+            "whisky": w,
+            "bridgeplay": self.bridge.get(n),
+            "pcgw": p if p.get("page") else None,
+            "steam": steam,
+            "highball": self.high.get(steam) or self.high.get(n),
+            "odds": self.odds.get(steam) or self.odds.get(n),
+            "agw": a if a.get("page") else None,
+            "players": self.players.get(key, {}).get("reports", []),
+        }

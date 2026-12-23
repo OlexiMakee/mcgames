@@ -1,6 +1,7 @@
 """Apple's Metal HUD as an FPS meter: free, built into macOS, works in any Metal game, Wine ones included.
 
 It is loaded hidden with the Steam client and only logs. The visible numbers are drawn by the launcher app."""
+
 import plistlib
 import re
 import subprocess
@@ -11,8 +12,13 @@ LINE = re.compile(r"(\d\d):(\d\d):(\d\d\.\d+)\s+\S+\s+(.*?)\[(\d+):[0-9a-f]+\].*
 PREDICATE = 'subsystem == "com.apple.metal.hud" AND eventMessage BEGINSWITH "metal-HUD"'
 
 
-ENVIRONMENT = {"MTL_HUD_ENABLED": "1", "MTL_HUD_LOG_ENABLED": "1", "MTL_HUD_HIDDEN": "1", "MTL_HUD_ELEMENTS": None,
-               "WINEDEBUG": "fixme-all,+fps"}  # Games on OpenGL are not seen by the HUD; Wine counts their frames itself.
+ENVIRONMENT = {
+    "MTL_HUD_ENABLED": "1",
+    "MTL_HUD_LOG_ENABLED": "1",
+    "MTL_HUD_HIDDEN": "1",
+    "MTL_HUD_ELEMENTS": None,
+    "WINEDEBUG": "fixme-all,+fps",
+}  # Games on OpenGL are not seen by the HUD; Wine counts their frames itself.
 WINE_LINE = re.compile(r"trace:fps:wglSwapBuffers @ approx ([\d.]+)fps")
 
 
@@ -39,8 +45,12 @@ def fps(prev, cur):
 
 
 def stream():
-    return subprocess.Popen(["/usr/bin/log", "stream", "--style", "compact", "--predicate", PREDICATE],
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    return subprocess.Popen(
+        ["/usr/bin/log", "stream", "--style", "compact", "--predicate", PREDICATE],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
 
 
 def set_mac_app(install_dir, enabled):

@@ -1,4 +1,5 @@
 """One game table from all stores. Key = 'steam:<appid>', 'epic:<app name>' or 'gog:<id>'."""
+
 import json
 import time
 
@@ -30,32 +31,65 @@ def scan():
     for i in ids:
         x = names.get(str(i))
         if x:
-            games["steam:%d" % i] = {"store": "steam", "appid": i, "name": compat.clean_title(x["name"]),
-                                     "mac": x["mac"], "art": x.get("art", ""), "minutes": played.get(i, (0, 0))[0],
-                                     "played_at": played.get(i, (0, 0))[1], "favorite": i in fav}
+            games["steam:%d" % i] = {
+                "store": "steam",
+                "appid": i,
+                "name": compat.clean_title(x["name"]),
+                "mac": x["mac"],
+                "art": x.get("art", ""),
+                "minutes": played.get(i, (0, 0))[0],
+                "played_at": played.get(i, (0, 0))[1],
+                "favorite": i in fav,
+            }
     known = read_json(languages.CACHE_FILE, {})
     fresh = [g["appid"] for k, g in games.items() if k not in known]
     if fresh:
-        write_json(languages.CACHE_FILE, {**known, **{"steam:%d" % i: v for i, v in steam.store_languages(fresh).items()}})
+        write_json(
+            languages.CACHE_FILE, {**known, **{"steam:%d" % i: v for i, v in steam.store_languages(fresh).items()}}
+        )
     lib = epic.cached_library()
     if epic.signed_in():
         for app, g in epic.online_library().items():
             lib[app] = {**lib.get(app, {}), **g, "minutes": lib.get(app, {}).get("minutes", 0)}
     for app, g in lib.items():
-        games["epic:" + app] = {"store": "epic", "app": app, "name": compat.clean_title(g["name"]),
-                                "mac": g["mac"], "minutes": g["minutes"], "favorite": False,
-                                "art": g.get("art", ""), "launchers": g.get("launchers", [])}
+        games["epic:" + app] = {
+            "store": "epic",
+            "app": app,
+            "name": compat.clean_title(g["name"]),
+            "mac": g["mac"],
+            "minutes": g["minutes"],
+            "favorite": False,
+            "art": g.get("art", ""),
+            "launchers": g.get("launchers", []),
+        }
     old = load()["games"]
     owned = gog.library()
     if owned is None:
         games.update({k: g for k, g in old.items() if g["store"] == "gog"})
     for i, g in (owned or {}).items():
-        games["gog:" + i] = {"store": "gog", "app": i, "name": compat.clean_title(g["name"]), "mac": g["mac"], "minutes": 0,
-                             "favorite": False, "art": g["art"]}
+        games["gog:" + i] = {
+            "store": "gog",
+            "app": i,
+            "name": compat.clean_title(g["name"]),
+            "mac": g["mac"],
+            "minutes": 0,
+            "favorite": False,
+            "art": g["art"],
+        }
     # A copy from GOG's own installer works without an account.
     for i, f in gog.installed(bottle).items():
-        games.setdefault("gog:" + i, {"store": "gog", "app": i, "name": compat.clean_title(f["name"] or i), "mac": f["where"] == "mac",
-                                      "minutes": 0, "favorite": False, "art": ""})
+        games.setdefault(
+            "gog:" + i,
+            {
+                "store": "gog",
+                "app": i,
+                "name": compat.clean_title(f["name"] or i),
+                "mac": f["where"] == "mac",
+                "minutes": 0,
+                "favorite": False,
+                "art": "",
+            },
+        )
     write_json(GAMES, {"at": int(time.time()), "games": games})
     added = sorted(set(games) - set(old))
     if old and added:
@@ -72,7 +106,13 @@ def installed():
             # A finished install beats a half-downloaded copy on the other side.
             if key not in out or (f["ready"] and not out[key]["ready"]):
                 out[key] = {**f, "where": where}
-    for app, f in {**{k: x for k, x in epic.of_client(bottle_path()).items() if x["ready"]}, **epic.installed()}.items():
+    mac = epic.of_mac_client()
+    owned = load()["games"] if mac else {}
+    for app, f in {
+        **{k: x for k, x in epic.of_client(bottle_path()).items() if x["ready"]},
+        **{k: x for k, x in mac.items() if "epic:" + k in owned},
+        **epic.installed(),
+    }.items():
         out["epic:" + app] = {**f, "where": "mac" if f["platform"] == "Mac" else "windows"}
     for i, f in gog.installed(bottle_path()).items():
         out["gog:" + i] = f

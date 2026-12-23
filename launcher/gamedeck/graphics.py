@@ -2,17 +2,23 @@
 
 Two sources: any Unreal Engine game (one common format) and per-game tables in recipes/graphics.json.
 Everything else is reported as unsupported; there is no guessing."""
+
 import re
-import shutil
-import time
 from pathlib import Path
 
-from . import recipes
-from .paths import DATA
+from . import files, recipes
 
 LEVELS = ("low", "medium", "high")
-UNREAL_GROUPS = ("ViewDistanceQuality", "AntiAliasingQuality", "ShadowQuality", "PostProcessQuality",
-                 "TextureQuality", "EffectsQuality", "FoliageQuality", "ShadingQuality")
+UNREAL_GROUPS = (
+    "ViewDistanceQuality",
+    "AntiAliasingQuality",
+    "ShadowQuality",
+    "PostProcessQuality",
+    "TextureQuality",
+    "EffectsQuality",
+    "FoliageQuality",
+    "ShadingQuality",
+)
 
 
 def engine(folder):
@@ -34,6 +40,7 @@ def edit_ini(text, changes):
         while at and not out[at - 1].strip():
             at -= 1
         out[at:at] = ["%s=%s" % kv for kv in left.pop(section, {}).items()]
+
     for line in lines:
         m = re.match(r"\s*\[(.+)\]\s*$", line)
         if m:
@@ -85,12 +92,8 @@ def read(path):
 
 
 def write(path, text, enc):
-    if path.exists():
-        b = DATA / "backup" / ("%s.%d" % (path.name, time.time()))
-        b.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, b)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(text.encode(enc, "surrogateescape" if enc != "utf-16" else "strict"))
+    files.backup(path)
+    files.replace(path, text.encode(enc, "surrogateescape" if enc != "utf-16" else "strict"))
 
 
 def replace(folder, edits):
@@ -135,8 +138,13 @@ def fit(key, folder, users_dir, width, height, table=None):
         want = {s: {k: v.format(w=width, h=height) for k, v in kv.items()} for s, kv in t["resolution"].items()}
         paths = [users_dir / t["file"]]
     elif not t and engine(folder) == "unreal":
-        want = {"/Script/Engine.GameUserSettings": {p + a: str(n) for p in ("ResolutionSize", "LastUserConfirmedResolutionSize")
-                                                   for a, n in (("X", width), ("Y", height))}}
+        want = {
+            "/Script/Engine.GameUserSettings": {
+                p + a: str(n)
+                for p in ("ResolutionSize", "LastUserConfirmedResolutionSize")
+                for a, n in (("X", width), ("Y", height))
+            }
+        }
         paths = unreal_targets(folder, users_dir / "AppData/Local")
     else:
         return False
@@ -226,7 +234,7 @@ def ready(key, users_dir, table=None):
 def number(v):
     try:
         return float(v)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return v
 
 
@@ -258,9 +266,11 @@ def current(key, folder, users_dir, table=None):
             same = [number(have[s, k]) == number(v) for s, kv in want.items() for k, v in kv.items() if (s, k) in have]
             if same and all(same):
                 out["level"] = level
-            size = (have.get(("Viewport", "Resolution"), "").strip('"')
-                    or "x".join(have.get(("video", a), "") for a in ("ScreenWidth", "ScreenHeight")).strip("x")
-                    or "x".join(next((v for (_, k), v in have.items() if k == "ResolutionSize" + a), "") for a in "XY"))
+            size = (
+                have.get(("Viewport", "Resolution"), "").strip('"')
+                or "x".join(have.get(("video", a), "") for a in ("ScreenWidth", "ScreenHeight")).strip("x")
+                or "x".join(next((v for (_, k), v in have.items() if k == "ResolutionSize" + a), "") for a in "XY")
+            )
             if re.fullmatch(r"\d+x\d+", size):
                 out["resolution"] = size
     return out

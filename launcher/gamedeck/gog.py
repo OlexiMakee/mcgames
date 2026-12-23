@@ -3,6 +3,7 @@
 GOG games have no copy protection, so they start directly, without GOG Galaxy. Installed games are found by the
 goggame-<id>.info file that GOG puts into every copy, so it does not matter who installed them: this launcher, Galaxy
 or GOG's own installer."""
+
 import json
 import os
 import re
@@ -11,17 +12,19 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
+from . import files
 from .net import UA, get_json
 from .paths import CACHE, DATA, GOG_GALAXY_GAMES, GOG_IN_BOTTLE, GOG_MAC, GOGDL
 from .store import read_json, write_json
 
 ACCOUNT = DATA / "gog"
 AUTH = ACCOUNT / "auth.json"
-SIGN_IN = ("https://auth.gog.com/auth?client_id=46899977096215655&redirect_uri=https%3A%2F%2Fembed.gog.com%2F"
-           "on_login_success%3Forigin%3Dclient&response_type=code&layout=galaxy")
+SIGN_IN = (
+    "https://auth.gog.com/auth?client_id=46899977096215655&redirect_uri=https%3A%2F%2Fembed.gog.com%2F"
+    "on_login_success%3Forigin%3Dclient&response_type=code&layout=galaxy"
+)
 PRODUCTS = CACHE / "gog_products.json"
 _infos = {}  # Path of an info file: (time of its last change, content)
-_sizes = {}
 
 
 def command(*args):
@@ -35,14 +38,21 @@ def environment():
 
 def gogdl(*args, timeout=60):
     ACCOUNT.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run(command(*args), capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
-                       env={**os.environ, **environment()})
+    r = subprocess.run(
+        command(*args),
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        stdin=subprocess.DEVNULL,
+        env={**os.environ, **environment()},
+    )
     if r.returncode:
         raise RuntimeError("gogdl %s failed" % args[0])  # Its output can hold the account's tokens.
     return r.stdout
 
 
 # ---- the account
+
 
 def has_account():
     return AUTH.exists() and AUTH.stat().st_size > 2
@@ -76,12 +86,21 @@ def credentials():
 
 # ---- what the person owns
 
+
 def owned_ids(cred, ask=None):
-    ask = ask or (lambda url: json.load(urllib.request.urlopen(urllib.request.Request(
-        url, headers={**UA, "Authorization": "Bearer " + cred["access_token"]}), timeout=30)))
+    ask = ask or (
+        lambda url: json.load(
+            urllib.request.urlopen(
+                urllib.request.Request(url, headers={**UA, "Authorization": "Bearer " + cred["access_token"]}),
+                timeout=30,
+            )
+        )
+    )
     out, page = [], ""
     while True:
-        d = ask("https://galaxy-library.gog.com/users/%s/releases%s" % (cred["user_id"], page and "?page_token=" + page))
+        d = ask(
+            "https://galaxy-library.gog.com/users/%s/releases%s" % (cred["user_id"], page and "?page_token=" + page)
+        )
         # Galaxy also lists games of other stores that were linked to it.
         out += [x["external_id"] for x in d.get("items", []) if x.get("platform_id") == "gog"]
         page = d.get("next_page_token")
@@ -95,15 +114,19 @@ def product(d):
         return {"skip": True}
     has = d.get("content_system_compatibility") or {}
     art = (d.get("images") or {}).get("logo2x") or ""
-    return {"name": d["title"], "mac": bool(has.get("osx")), "windows": bool(has.get("windows")),
-            "art": "https:" + art if art.startswith("//") else art}
+    return {
+        "name": d["title"],
+        "mac": bool(has.get("osx")),
+        "windows": bool(has.get("windows")),
+        "art": "https:" + art if art.startswith("//") else art,
+    }
 
 
 def products(ids):
     known = read_json(PRODUCTS, {})
     new = [i for i in ids if i not in known]
     for at in range(0, len(new), 50):
-        for d in get_json("https://api.gog.com/products?ids=" + ",".join(new[at:at + 50])):
+        for d in get_json("https://api.gog.com/products?ids=" + ",".join(new[at : at + 50])):
             known[str(d["id"])] = product(d)
     if new:
         write_json(PRODUCTS, known)
@@ -117,11 +140,12 @@ def library():
     try:
         cred = credentials()
         return products(owned_ids(cred)) if cred else None
-    except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError):
+    except OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError:
         return None
 
 
 # ---- what is installed
+
 
 def info(path):
     """GOG's description of one copy. Asked for every second, so it is read again only after a change."""
@@ -138,18 +162,11 @@ def main_task(d):
     if not t:
         return {}
     clean = lambda p: (p or "").replace("\\", "/").strip("/")
-    return {"exe": clean(t["path"]), "args": shlex.split((t.get("arguments") or "").replace("\\", "\\\\")), "folder": clean(t.get("workingDir"))}
-
-
-def size(folder):
-    """Counted once for each state of the folder: a big game has many thousands of files."""
-    key = (folder, folder.stat().st_mtime_ns)
-    if key not in _sizes:
-        total = 0
-        for root, _, files in os.walk(folder):
-            total += sum(os.lstat(os.path.join(root, f)).st_size for f in files)
-        _sizes[key] = total
-    return _sizes[key]
+    return {
+        "exe": clean(t["path"]),
+        "args": shlex.split((t.get("arguments") or "").replace("\\", "\\\\")),
+        "folder": clean(t.get("workingDir")),
+    }
 
 
 def find(base, where):
@@ -158,9 +175,9 @@ def find(base, where):
         return
     inside = "goggame-*.info" if where == "windows" else "Contents/Resources/goggame-*.info"
     for folder in base.iterdir():
-        files = [*folder.glob(inside), *(folder.glob("*.app/" + inside) if where == "mac" else ())]
-        if files and not (folder / ".gogdl-resume").exists():
-            yield folder, files
+        infos = [*folder.glob(inside), *(folder.glob("*.app/" + inside) if where == "mac" else ())]
+        if infos and not (folder / ".gogdl-resume").exists():
+            yield folder, infos
 
 
 def bases(bottle):
@@ -170,16 +187,26 @@ def bases(bottle):
 def installed(bottle):
     out = {}
     for base, where in bases(bottle):
-        for folder, files in find(base, where):
-            for p in files:
+        for folder, infos in find(base, where):
+            for p in infos:
                 try:
                     d = info(p)
                     if d["gameId"] != d.get("rootGameId", d["gameId"]) or d["gameId"] in out:  # A DLC, or a second copy
                         continue
                     task = main_task(d)
-                    out[d["gameId"]] = {"ready": True, "dir": str(folder), "size": size(folder), "where": where, "name": d.get("name", ""),
-                                        **({"exe": task["exe"], "args": task["args"], "folder": task["folder"]} if where == "windows" and task else {})}
-                except (OSError, ValueError, KeyError):
+                    out[d["gameId"]] = {
+                        "ready": True,
+                        "dir": str(folder),
+                        "size": files.size(folder),
+                        "where": where,
+                        "name": d.get("name", ""),
+                        **(
+                            {"exe": task["exe"], "args": task["args"], "folder": task["folder"]}
+                            if where == "windows" and task
+                            else {}
+                        ),
+                    }
+                except OSError, ValueError, KeyError:
                     continue  # It is being written or removed right now.
     return out
 
@@ -191,46 +218,68 @@ def mac_app(folder):
 
 # ---- downloads
 
+
 def download_size(d, language=None):
     """gogdl's answer: '*' is common to all languages, one more part is the language."""
     parts = d["size"]
-    want = next((k for k in parts if language and k.lower().startswith(language.lower())), None) or next((k for k in parts if k.lower().startswith("en")), None)
+    want = next((k for k in parts if language and k.lower().startswith(language.lower())), None) or next(
+        (k for k in parts if k.lower().startswith("en")), None
+    )
     mine = [parts[k] for k in {"*", want} if k in parts]
-    return {"disk": sum(x["disk_size"] for x in mine), "download": sum(x["download_size"] for x in mine), "about": False}
+    return {
+        "disk": sum(x["disk_size"] for x in mine),
+        "download": sum(x["download_size"] for x in mine),
+        "about": False,
+    }
 
 
 def install_command(game, mac, bottle, language=None):
     base = GOG_MAC if mac else bottle / GOG_IN_BOTTLE
     base.mkdir(parents=True, exist_ok=True)
-    return command("download", game, "--platform", "osx" if mac else "windows", "--path", str(base), "--with-dlcs",
-                   *(["--lang", language] if language else []))
+    return command(
+        "download",
+        game,
+        "--platform",
+        "osx" if mac else "windows",
+        "--path",
+        str(base),
+        "--with-dlcs",
+        *(["--lang", language] if language else []),
+    )
 
 
 def installing(args=None):
     """Ids whose download runs now; it is detached and survives the launcher window."""
-    args = args if args is not None else subprocess.run(["/bin/ps", "-Axo", "args="], capture_output=True, text=True).stdout
+    args = (
+        args
+        if args is not None
+        else subprocess.run(["/bin/ps", "-Axo", "args="], capture_output=True, text=True).stdout
+    )
     return set(re.findall(r"^%s .*? download (\d+) " % re.escape(str(GOGDL)), args, re.M))
 
 
 def progress(log):
     """Numbers from gogdl's output: {percent, done, total, speed, eta} in bytes and seconds."""
-    if not log.exists():
-        return {}
-    with log.open("rb") as f:
-        f.seek(max(0, log.stat().st_size - 4096))
-        tail = f.read().decode("utf-8", "replace")
-    out = {}
+    out, tail = {}, files.tail(log, 4096)
     if m := re.findall(r"Progress: ([\d.]+) (\d+)/(\d+), .*?ETA: (\d+):(\d+):(\d+)", tail):
         p, done, total, h, mi, s = m[-1]
-        out = {"percent": float(p), "done": int(done), "total": int(total), "eta": int(h) * 3600 + int(mi) * 60 + int(s)}
+        out = {
+            "percent": float(p),
+            "done": int(done),
+            "total": int(total),
+            "eta": int(h) * 3600 + int(mi) * 60 + int(s),
+        }
     if m := re.findall(r"\+ Download\s*- ([\d.]+) MiB/s", tail):
         out["speed"] = int(float(m[-1]) * 1048576)
     return out
 
 
-def interrupted(bottle):
-    """A download broke off and can go on. gogdl leaves a list of finished files in the game's folder."""
-    return any((f / ".gogdl-resume").exists() for base, _ in bases(bottle) if base.is_dir() for f in base.iterdir())
+def interrupted(bottle, done):
+    """A download broke off and can go on. gogdl leaves a list of finished files in the game's folder, but not whose it
+    is; `done` is the progress of the game asked about, so that an old log of a finished one does not count."""
+    return done.get("percent", 100) < 100 and any(
+        (f / ".gogdl-resume").exists() for base, _ in bases(bottle) if base.is_dir() for f in base.iterdir()
+    )
 
 
 def forget(game):

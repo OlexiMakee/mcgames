@@ -1,10 +1,10 @@
 """The language games start in: what is offered, what was chosen, and handing it to Steam or to the game's own file."""
-import os
+
 import subprocess
 import threading
 import time
 
-from . import bottle, choices, graphics, languages, library, mac_steam, steam_client
+from . import bottle, choices, files, graphics, languages, library, mac_steam, steam_client
 from .paths import MAC_STEAM, STEAM_IN_BOTTLE
 from .proc import wait_until
 from .store import config, event
@@ -30,9 +30,13 @@ class GameLanguages:
             now.append(languages.steam_language(self.manifest(key, inst).read_text("utf-8")))
         elif key.startswith("steam:"):
             now.append(languages.client_language("windows", bottle.bottle_path()))
-        return {"choice": choice, "known": known, "default": default,
-                "now": next((x for x in (*now, "english") if x in ids), None),
-                "options": [{**x, "code": languages.CODE[x["id"]]} for x in found]}
+        return {
+            "choice": choice,
+            "known": known,
+            "default": default,
+            "now": next((x for x in (*now, "english") if x in ids), None),
+            "options": [{**x, "code": languages.CODE[x["id"]]} for x in found],
+        }
 
     def chosen(self, key, inst=None):
         """Chosen for the game, else the common one when the game has it, else None = leave as is."""
@@ -98,9 +102,7 @@ class GameLanguages:
                     mac_steam.stop()
                 if "mac" in clients:
                     p = MAC_STEAM / "registry.vdf"
-                    tmp = p.with_suffix(".gamedeck")
-                    tmp.write_text(languages.set_mac_client_language(p.read_text("utf-8"), want), "utf-8")
-                    os.replace(tmp, p)
+                    files.replace(p, languages.set_mac_client_language(p.read_text("utf-8"), want).encode())
                 self.write(pending.get("mac", []))
                 if was:
                     mac_steam.start()
@@ -108,9 +110,7 @@ class GameLanguages:
 
     def write(self, rows):
         for p, language in rows:
-            tmp = p.with_suffix(".gamedeck")
-            tmp.write_text(languages.set_steam_language(p.read_text("utf-8"), language), "utf-8")
-            os.replace(tmp, p)
+            files.replace(p, languages.set_steam_language(p.read_text("utf-8"), language).encode())
             event("language_written", file=p.name, language=language)
 
     def sync_soon(self):
@@ -125,6 +125,7 @@ class GameLanguages:
                 event("error", action="language", error=str(e)[:300])
             finally:
                 self.busy.pop("language", None)
+
         with self.lock:
             if "language" in self.busy:
                 return

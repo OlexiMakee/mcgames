@@ -1,4 +1,5 @@
 """Finished sessions and the player's answers about them."""
+
 from .paths import DATA
 from .store import append_jsonl, read_jsonl
 
@@ -30,7 +31,11 @@ def fps_table(rows):
     out = {}
     for s in reversed(rows):
         for g in s["summary"].get("by_settings", []):
-            row = {"translator": s["settings"].get("graphicsBackend"), **g,
-                   "level": g["level"] or s["settings"].get("level"), "start": s["start"]}
+            row = {
+                "translator": s["settings"].get("graphicsBackend"),
+                **g,
+                "level": g["level"] or s["settings"].get("level"),
+                "start": s["start"],
+            }
             out.setdefault(tuple(row[k] for k in ("translator", "resolution", "level", "fps_cap")), row)
     return list(out.values())[:8]

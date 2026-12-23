@@ -1,17 +1,37 @@
 """Puts the parts together and gathers what the window shows. Each part does one job:
 
-    profiles   which settings a game gets          running    what runs now, stop, kill all
-    languages  the language games start in         player     Play
-    games      install and remove                  components, parts  extra launchers and the common parts
-    learning   advice after a session              stores     Steam, Epic and GOG behind the same methods
-    clients    the stores' own programs"""
+profiles   which settings a game gets          running    what runs now, stop, kill all
+languages  the language games start in         player     Play
+games      install and remove                  components, parts  extra launchers and the common parts
+learning   advice after a session              stores     Steam, Epic and GOG behind the same methods
+clients    the stores' own programs"""
+
 import subprocess
 import threading
 import time
 from pathlib import Path
 
-from . import apps, bottle, choices, displays, epic, gog, graphics, hardware, history, languages, library, remove, rules, setup, sizes, steam_client, vibration
-from .clients import Clients
+from . import (
+    apps,
+    bottle,
+    choices,
+    displays,
+    engine,
+    epic,
+    gog,
+    graphics,
+    hardware,
+    history,
+    languages,
+    library,
+    remove,
+    rules,
+    setup,
+    sizes,
+    steam_client,
+    vibration,
+)
+from .clients import CLIENTS, Clients
 from .game_languages import GameLanguages
 from .installs import CommonParts, Components, Games
 from .learning import SUGGESTIONS, Learning
@@ -32,9 +52,11 @@ WATCHED = (library.GAMES, SUGGESTIONS, choices.FILE, history.FEEDBACK, history.S
 def support():
     """Only web links and plain text get to the page: this file is edited by hand."""
     d = read_json(RECIPES / "support.json", {})
-    return {"repository": d.get("repository", ""),
-            "links": [x for x in d.get("links", []) if str(x.get("url", "")).startswith("https://")],
-            "wallets": [x for x in d.get("wallets", []) if x.get("address")]}
+    return {
+        "repository": d.get("repository", ""),
+        "links": [x for x in d.get("links", []) if str(x.get("url", "")).startswith("https://")],
+        "wallets": [x for x in d.get("wallets", []) if x.get("address")],
+    }
 
 
 def played_at(game, sessions):
@@ -53,7 +75,9 @@ def change_config(**c):
         raise ValueError("bad_settings")
     if kind:
         c[kind] = c["theme"]
-    if c.get("lang", "en") not in ("en", "uk") or not all(isinstance(c.get(k, True), bool) for k in ("sidebar", "mac_info")):
+    if c.get("lang", "en") not in ("en", "uk") or not all(
+        isinstance(c.get(k, True), bool) for k in ("sidebar", "mac_info")
+    ):
         raise ValueError("bad_settings")
     if c.get("game_language") not in (None, *languages.MAIN):
         raise ValueError("bad_settings")
@@ -74,11 +98,13 @@ class Service:
         self.learning = Learning(self.profiles)
         self.clients = Clients(self.running, self.profiles, self.player.lock)
         if watch:
-            self.running.monitor = Monitor(library.installed, self.profiles.settings_for, self.learning.session_ended,
-                                           self.profiles.graphics_now)
+            self.running.monitor = Monitor(
+                library.installed, self.profiles.settings_for, self.learning.session_ended, self.profiles.graphics_now
+            )
             self.running.monitor.start()
             self.keeper = Keeper(self.running, self.player.lock)
             self.keeper.start()
+            threading.Thread(target=engine.keep, daemon=True).start()
 
     # ---- what the window shows
 
@@ -88,15 +114,29 @@ class Service:
         games, starting = self.running.games(rows, inst), self.running.starting
         downloads = self.games.downloads(inst)
         files = tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in WATCHED)
-        return {"removed": self.removed, "running": cur and {**cur, "live": mon.live}, "running_games": sorted(games),
-                "starting": starting and starting["key"], "steam_asks": self.running.steam_asks, "start_error": self.running.start_error,
-                "downloads": downloads, "removing": self.games.removing,
-                "component": self.components.state(rows), "setup_job": self.parts.job,
-                "ask": self.learning.ask, "busy": dict(self.busy), "clients": self.clients.state(rows, library.load()["games"], inst, sorted(games), downloads), "mic": self.mic,
-                "displays": displays.connected(), "gamepads": hardware.gamepads(), "disk": hardware.disk(),
-                "ram_gb": self.profiles.hw["ram_gb"], "overlay": choices.overlay_on(cur and cur["key"]),
-                **{k: c[k] for k in ("lang", "overlay_items", "theme", "theme_light", "theme_dark", "sidebar", "mac_info")},
-                "stamp": "%x" % (hash((files, tuple(sorted((k, v["ready"]) for k, v in inst.items())))) & 0xffffffffffff)}
+        return {
+            "removed": self.removed,
+            "running": cur and {**cur, "live": mon.live},
+            "running_games": sorted(games),
+            "starting": starting and starting["key"],
+            "steam_asks": self.running.steam_asks,
+            "start_error": self.running.start_error,
+            "downloads": downloads,
+            "removing": self.games.removing,
+            "component": self.components.state(rows),
+            "setup_job": self.parts.job,
+            "ask": self.learning.ask,
+            "busy": dict(self.busy),
+            "clients": self.clients.state(rows, library.load()["games"], inst, sorted(games), downloads),
+            "mic": self.mic,
+            "displays": displays.connected(),
+            "gamepads": hardware.gamepads(),
+            "disk": hardware.disk(),
+            "ram_gb": self.profiles.hw["ram_gb"],
+            "overlay": choices.overlay_on(cur and cur["key"]),
+            **{k: c[k] for k in ("lang", "overlay_items", "theme", "theme_light", "theme_dark", "sidebar", "mac_info")},
+            "stamp": "%x" % (hash((files, tuple(sorted((k, v["ready"]) for k, v in inst.items())))) & 0xFFFFFFFFFFFF),
+        }
 
     def state(self):
         lib, inst, past = library.load(), library.installed(), history.by_game()
@@ -104,30 +144,67 @@ class Service:
         for key, g in lib["games"].items():
             own = past.get(key, [])
             p = self.profiles.profile(key, g, inst, curated, users, own)
-            games.append({"key": key, **g, "verdict": p["verdict"], "bits32": p["bits32"], "score": p["score"], "where": p["where"], "marks": p["marks"], "installed": inst.get(key),
-                          "played_at": played_at(g, own)})
-        return {"games": games, "hardware": self.profiles.hw, "config": config(), "refreshed": lib["at"],
-                "refresh": read_json(CACHE / "refresh.json", {}), "epic_signed_in": epic.has_account(), "gog_signed_in": gog.has_account(), "gog_url": gog.SIGN_IN,
-                "store_language": self.languages.of_store(), "setup": setup.state(),
-                "steam_signed_in": steam_client.signed_in(), "support": support(), **self.live()}
+            games.append(
+                {
+                    "key": key,
+                    **g,
+                    "verdict": p["verdict"],
+                    "bits32": p["bits32"],
+                    "score": p["score"],
+                    "where": p["where"],
+                    "marks": p["marks"],
+                    "installed": inst.get(key),
+                    "played_at": played_at(g, own),
+                }
+            )
+        return {
+            "games": games,
+            "hardware": self.profiles.hw,
+            "config": config(),
+            "refreshed": lib["at"],
+            "refresh": read_json(CACHE / "refresh.json", {}),
+            "epic_signed_in": epic.has_account(),
+            "gog_signed_in": gog.has_account(),
+            "gog_url": gog.SIGN_IN,
+            "store_language": self.languages.of_store(),
+            "setup": setup.state(),
+            "steam_signed_in": steam_client.signed_in(),
+            "support": support(),
+            "all_clients": list(CLIENTS),
+            "main_languages": [{"id": x, "code": languages.CODE[x]} for x in languages.MAIN],
+            **self.live(),
+        }
 
     def game(self, key):
         g, inst = library.load()["games"][key], library.installed()
         mine, own = inst.get(key), history.by_game().get(key, [])
         p = self.profiles.profile(key, g, inst, own=own, engine=mine and graphics.engine(mine["dir"]))
         have = apps.installed(bottle.bottle_path())
-        return {"key": key, **g, "played_at": played_at(g, own), "installed": mine, "profile": p,
-                "apps": {x[4:]: have[x[4:]] for x in p["todo"] if x.startswith("app:")},
-                "graphics": self.profiles.graphics_state(key, mine, p), "setup": setup_state(key, mine, p),
-                "display": choices.of(key).get("display"), "category": choices.of(key).get("category"), "moves_live": bool(graphics.followed(key)),
-                "picks_monitor": bool(mine and mine["where"] == "windows" and graphics.picks_monitor(key)),
-                "language": self.languages.state(key, g, mine), "overlay": choices.overlay_on(key),
-                "vibration": vibration.state(key, mine["dir"]) if mine and mine["ready"] else None,
-                "facts": self.facts(key, g, p["where"]), "fps": history.fps_table(own), "sessions": own[-10:],
-                "suggestions": self.learning.of(key)}
+        return {
+            "key": key,
+            **g,
+            "played_at": played_at(g, own),
+            "installed": mine,
+            "profile": p,
+            "apps": {x[4:]: have[x[4:]] for x in p["todo"] if x.startswith("app:")},
+            "graphics": self.profiles.graphics_state(key, mine, p),
+            "setup": setup_state(key, mine, p),
+            "display": choices.of(key).get("display"),
+            "category": choices.of(key).get("category"),
+            "moves_live": bool(graphics.followed(key)),
+            "picks_monitor": bool(mine and mine["where"] == "windows" and graphics.picks_monitor(key)),
+            "language": self.languages.state(key, g, mine),
+            "overlay": choices.overlay_on(key),
+            "vibration": vibration.state(key, mine["dir"]) if mine and mine["ready"] else None,
+            "facts": self.facts(key, g, p["where"]),
+            "fps": history.fps_table(own),
+            "sessions": own[-10:],
+            "suggestions": self.learning.of(key),
+        }
 
     def size(self, key):
-        """What an installation would take, asked when the game's page is open. The first answer can take a few seconds."""
+        """What an installation would take, asked when the game's page is open. The first answer can take a few
+        seconds."""
         g, inst = library.load()["games"][key], library.installed()
         p = self.profiles.profile(key, g, inst)
         return sizes.of(key, g, p, self.languages.chosen(key), STORES[g["store"]])
@@ -136,13 +213,27 @@ class Service:
         """What the wikis and other players say."""
         ev = self.profiles.facts(key, g)
         pcgw, agw, whisky = ev["pcgw"] or {}, ev["agw"] or {}, ev["whisky"] or {}
-        return {"d3d": pcgw.get("d3d"), "arch": {k: pcgw.get(k) for k in ("mac32", "mac64", "mac_arm")},
-                "native": agw.get("native"), "rosetta": agw.get("rosetta"), "crossover": agw.get("crossover"), "wine": agw.get("wine"),
-                "players": self.profiles.closest(rules.reports(ev, where)), "pad": pcgw.get("pad"), "anticheat": pcgw.get("anticheat"),
-                "reports": agw.get("reports", []), "agw_notes": (agw.get("notes") or "").split("{{")[0].strip(),
-                "bridgeplay": ev["bridgeplay"], "whisky": whisky.get("rating"), "whisky_notes": whisky.get("notes") or [],
-                "highball": ev["highball"] and {k: ev["highball"][k] for k in ("note", "url", "value")}, "odds": ev["odds"], "hand": ev["hand"], "steam": ev["steam"],
-                "pages": {k: ev[k]["page"] for k in ("pcgw", "agw") if ev[k]}}
+        return {
+            "d3d": pcgw.get("d3d"),
+            "arch": {k: pcgw.get(k) for k in ("mac32", "mac64", "mac_arm")},
+            "native": agw.get("native"),
+            "rosetta": agw.get("rosetta"),
+            "crossover": agw.get("crossover"),
+            "wine": agw.get("wine"),
+            "players": self.profiles.closest(rules.reports(ev, where)),
+            "pad": pcgw.get("pad"),
+            "anticheat": pcgw.get("anticheat"),
+            "reports": agw.get("reports", []),
+            "agw_notes": (agw.get("notes") or "").split("{{")[0].strip(),
+            "bridgeplay": ev["bridgeplay"],
+            "whisky": whisky.get("rating"),
+            "whisky_notes": whisky.get("notes") or [],
+            "highball": ev["highball"] and {k: ev["highball"][k] for k in ("note", "url", "value")},
+            "odds": ev["odds"],
+            "hand": ev["hand"],
+            "steam": ev["steam"],
+            "pages": {k: ev[k]["page"] for k in ("pcgw", "agw") if ev[k]},
+        }
 
     # ---- upkeep
 
@@ -153,6 +244,7 @@ class Service:
                 self.profiles.reload()
             finally:
                 self.busy.pop("refresh", None)
+
         with self.lock:
             if "refresh" in self.busy:
                 return
@@ -163,6 +255,7 @@ class Service:
             work()
 
     def parts_ready(self):
+        engine.keep()
         self.profiles.reload()
         self.refresh()
 
@@ -210,7 +303,11 @@ class Service:
         inst = library.installed()
         if self.running.games() or self.running.starting:
             raise RuntimeError("game_is_running")
-        if any(not d.get("stopped") for d in self.games.downloads(inst).values()) or self.components.state(processes()) or self.parts.job:
+        if (
+            any(not d.get("stopped") for d in self.games.downloads(inst).values())
+            or self.components.state(processes())
+            or self.parts.job
+        ):
             raise RuntimeError("download_runs")
         bottle.kill()
         remove.remove(parts)
@@ -228,7 +325,11 @@ class Service:
 
     def open_mic_settings(self):
         """Only macOS itself can change the answer."""
-        subprocess.run(["/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"], check=True, timeout=20)
+        subprocess.run(
+            ["/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"],
+            check=True,
+            timeout=20,
+        )
 
     def epic_login(self, code):
         epic.login(code.strip())

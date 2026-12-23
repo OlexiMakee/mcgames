@@ -1,0 +1,139 @@
+# Program: Python modules
+
+Written by `tools/map.py`, not by hand.
+
+## setup.py: Everything a new Mac needs before the first Windows game
+
+setup.py. [gamedeck/setup.py](../gamedeck/setup.py)
+
+- `run`
+- `download`
+- `has_rosetta`
+- `has_engine`
+- `has_bottle`
+- `has_steam`
+- `has_controller`: The registry is several MB and is asked for often, so the answer is kept until the file changes
+- `add_rosetta`
+- `add_whisky`
+- `add_engine`
+- `add_dxmt`
+- `fix_engine`
+- `add_bottle`: Whisky makes the bottle in its own folder; the games are big, so it moves next to the launcher
+- `listed`
+- `windows`
+- `add_steam`
+- `add_controller`
+- `add_gogdl`
+- `add_helpers`
+- `state`
+- `install`: -> {step: error} of what did not work
+
+## sizes.py: How much a game takes before it is installed
+
+sizes.py. [gamedeck/sizes.py](../gamedeck/sizes.py)
+
+- `measured`
+- `remember`: A game that goes was here: how much it took is better known than from any store
+- `of`: {disk, download, about} in bytes, or None when the store does not say. about: only the shop's rounded figure
+
+## steam.py: Steam library: local client files for ownership, public store API for names
+
+steam.py. [gamedeck/steam.py](../gamedeck/steam.py)
+
+- `playtime`: {appid
+- `favorites`
+- `is_ready`: Steam drops commands sent before this line
+- `installed`: appid -> facts from appmanifest files
+- `manifest`: Minimal manifest
+- `owned_ids`
+- `store_languages`: {appid: {language: voiced}}
+- `twice`: Two big parts of nearly one size are often the same files for two kinds of installation, as in Portal, and Steam's public record does not say which one it takes
+- `depots_size`: Sum of the parts Steam would download: for this system and language, without DLCs and common Microsoft files
+- `shop_size`: The rounded figure of the system requirements
+- `size`
+- `picture`: Newer games keep the cover under a name with a hash, so the address cannot be guessed from the id
+- `store_items`
+
+## steam_client.py: The Windows Steam client in the bottle: is it up, start, stop, hand it a command
+
+steam_client.py. [gamedeck/steam_client.py](../gamedeck/steam_client.py)
+
+- `folder`
+- `exe`
+- `asks`: Steam holds the game back until the player answers a question in its window
+- `running`
+- `signed_in`: Someone has signed in to this Steam
+- `tell`: Hand arguments to the client: a second steam.exe passes them on to the running one
+- `start`: Start it with the hidden HUD; games inherit it
+- `stop`: Ask it to close
+- `closing`: It was asked to close a moment ago and is still there
+- `settle`: A client on its way out would swallow the next command, and its helper changes the bottle's DLLs
+- `open_window`: Its own window, for signing in
+
+## steam_keeper.py: Windows Steam lives only as long as a Windows game or a download needs it
+
+steam_keeper.py. [gamedeck/steam_keeper.py](../gamedeck/steam_keeper.py)
+
+- `uploading`: Games whose saves are still on their way to the cloud
+- `saves_pending`
+- `newest`
+- `downloading`: A Windows Steam game is on its way and data still arrives
+- class `Keeper`:
+- `Keeper.run`
+- `Keeper.busy`: Something in the bottle needs Steam, or would suffer from another program started there
+- `Keeper.step`
+- `Keeper.close`
+- `Keeper.give_back`: Not while anything from the Mac's Steam plays: the restart would cut off its saves
+- `Keeper.leave`: The launcher quits: nobody would close Steam later
+
+## store.py: Plain-file storage
+
+store.py. [gamedeck/store.py](../gamedeck/store.py)
+
+- `read_json`
+- `write_json`
+- `append_jsonl`
+- `read_jsonl`
+- `event`
+- `config`
+- `set_config`
+
+## stores.py: One class per store, all with the same methods
+
+stores.py. [gamedeck/stores.py](../gamedeck/stores.py)
+
+- `open_url`
+- class `Steam`:
+- `Steam.launch_mac`
+- `Steam.launch_windows`
+- `Steam.size`
+- `Steam.install`
+- `Steam.install_branch`: Steam reads the branch from the manifest at start-up and downloads that version
+- `Steam.uninstall`: Steam removes its games itself: it knows the files and syncs the saves first
+- class `Epic`:
+- `Epic.language`
+- `Epic.launch_mac`
+- `Epic.launch_windows`
+- `Epic.size`
+- `Epic.install`
+- `Epic.uninstall`: legendary deletes the files it installed; anything else in the folder, such as mods or saves, stays
+- class `Gog`:
+- `Gog.launch_mac`
+- `Gog.launch_windows`: Straight from the folder
+- `Gog.size`
+- `Gog.install`
+- `Gog.uninstall`: To the Trash, not deleted: some GOG games keep their saves in their own folder
+
+## vibration.py: Optional rumble booster for the games in recipes/vibration.json
+
+vibration.py. [gamedeck/vibration.py](../gamedeck/vibration.py)
+
+- `state`: True on, False off, None not supported
+- `switch`
+
+## windows.py: Which programs have a window on the screen now
+
+windows.py. [gamedeck/windows.py](../gamedeck/windows.py)
+
+- `pids`: Set of process ids, or None when macOS could not be asked
+- `shown`: Does a program whose path matches have a window?

@@ -23,7 +23,9 @@ final class SMC {
     }
 
     private func call(_ r: Request) -> Request? {
-        var input = r, out = Request(), size = MemoryLayout<Request>.stride
+        var input = r
+        var out = Request()
+        var size = MemoryLayout<Request>.stride
         let ok = IOConnectCallStructMethod(port, 2, &input, MemoryLayout<Request>.stride, &out, &size)
         return ok == kIOReturnSuccess && out.result == 0 ? out : nil
     }
@@ -32,7 +34,7 @@ final class SMC {
         var r = Request()
         r.key = name.utf8.reduce(0) { $0 << 8 | UInt32($1) }
         r.command = 9
-        guard let info = call(r), info.info.type == 0x666C_7420 else { return nil } // "flt "
+        guard let info = call(r), info.info.type == 0x666C_7420 else { return nil }  // "flt "
         r.info.size = info.info.size
         r.command = 5
         guard let v = call(r) else { return nil }
@@ -53,30 +55,41 @@ func chip() -> String {
 
 // Sensor names differ per chip generation (list: exelban/stats, MIT). Unknown chip = no temperature, never a guess.
 let m4 = chip().hasPrefix("Apple M4")
-let cpuKeys = m4 ? ["Te05", "Te0S", "Te09", "Te0H", "Tp01", "Tp05", "Tp09", "Tp0D", "Tp0V", "Tp0Y", "Tp0b", "Tp0e"] : []
+let cpuKeys =
+    m4 ? ["Te05", "Te0S", "Te09", "Te0H", "Tp01", "Tp05", "Tp09", "Tp0D", "Tp0V", "Tp0Y", "Tp0b", "Tp0e"] : []
 let gpuKeys = m4 ? ["Tg0G", "Tg0H", "Tg0K", "Tg0L", "Tg0d", "Tg0e", "Tg0j", "Tg0k"] : []
 
 func ticks() -> (busy: Double, all: Double) {
-    var info = host_cpu_load_info(), n = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.size / 4)
+    var info = host_cpu_load_info()
+    var n = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.size / 4)
     _ = withUnsafeMutablePointer(to: &info) {
-        $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &n) }
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) {
+            host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &n)
+        }
     }
-    let t = info.cpu_ticks, idle = Double(t.2), busy = Double(t.0) + Double(t.1) + Double(t.3)
+    let t = info.cpu_ticks
+    let idle = Double(t.2)
+    let busy = Double(t.0) + Double(t.1) + Double(t.3)
     return (busy, busy + idle)
 }
 
 /// Same formula as "Memory Used" in Activity Monitor: app + wired + compressed.
 func ramUsedMB() -> Int {
-    var vm = vm_statistics64(), n = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / 4)
+    var vm = vm_statistics64()
+    var n = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / 4)
     _ = withUnsafeMutablePointer(to: &vm) {
-        $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &n) }
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) {
+            host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &n)
+        }
     }
-    let pages = Int(vm.internal_page_count) - Int(vm.purgeable_count) + Int(vm.wire_count) + Int(vm.compressor_page_count)
+    let pages =
+        Int(vm.internal_page_count) - Int(vm.purgeable_count) + Int(vm.wire_count) + Int(vm.compressor_page_count)
     return (pages * Int(getpagesize())) >> 20
 }
 
 func swapMB() -> Double {
-    var s = xsw_usage(), size = MemoryLayout<xsw_usage>.size
+    var s = xsw_usage()
+    var size = MemoryLayout<xsw_usage>.size
     sysctlbyname("vm.swapusage", &s, &size, nil, 0)
     return Double(s.xsu_used) / 1_048_576
 }
@@ -84,7 +97,9 @@ func swapMB() -> Double {
 func gpu() -> (load: Int?, vramMB: Int?) {
     let s = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOAccelerator"))
     defer { IOObjectRelease(s) }
-    let p = IORegistryEntryCreateCFProperty(s, "PerformanceStatistics" as CFString, nil, 0)?.takeRetainedValue() as? [String: Any]
+    let p =
+        IORegistryEntryCreateCFProperty(s, "PerformanceStatistics" as CFString, nil, 0)?.takeRetainedValue()
+        as? [String: Any]
     return (p?["Device Utilization %"] as? Int, (p?["In use system memory"] as? Int).map { $0 >> 20 })
 }
 
@@ -93,9 +108,13 @@ let smc = SMC()
 var last = ticks()
 while true {
     sleep(1)
-    let now = ticks(), g = gpu(), thermal = ProcessInfo.processInfo.thermalState.rawValue
-    var out: [String: Any] = ["cpu": Int(100 * (now.busy - last.busy) / max(1, now.all - last.all)), "ram_mb": ramUsedMB(),
-                              "swap_mb": swapMB().rounded(), "thermal": thermal >= 2]
+    let now = ticks()
+    let g = gpu()
+    let thermal = ProcessInfo.processInfo.thermalState.rawValue
+    var out: [String: Any] = [
+        "cpu": Int(100 * (now.busy - last.busy) / max(1, now.all - last.all)), "ram_mb": ramUsedMB(),
+        "swap_mb": swapMB().rounded(), "thermal": thermal >= 2,
+    ]
     last = now
     out["gpu"] = g.load
     out["vram_mb"] = g.vramMB

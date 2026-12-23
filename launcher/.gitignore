@@ -5,12 +5,10 @@
 /data/
 /native/bin/
 /native/vibration/*.dll
-# Development notes of the author
-/AGENTS.md
+# Working notes of whoever develops here. The index for memory_os is published: AGENTS.md, map/, tools/index.py.
 /agent_context/
 /docs/
 /memory/
-/memory_os.config.json
 /specs/
 __pycache__/
 .pytest_cache/

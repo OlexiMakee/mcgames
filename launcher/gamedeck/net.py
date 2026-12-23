@@ -1,3 +1,5 @@
+"""Requests to public services: text, JSON and files, without anything about the person in them."""
+
 import hashlib
 import json
 import time
@@ -17,7 +19,7 @@ def get_text(url, timeout=25, tries=3):
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503) or i == tries - 1:
                 raise
-        except (urllib.error.URLError, TimeoutError):
+        except urllib.error.URLError, TimeoutError:
             if i == tries - 1:
                 raise
         time.sleep(4 * (i + 1))

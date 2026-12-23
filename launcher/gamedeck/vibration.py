@@ -2,6 +2,7 @@
 
 It replaces a file in the game folder. Dark Souls warns on its start screen that mods can restrict
 online play, so it is off unless the player turns it on, and off restores the original byte for byte."""
+
 import shutil
 from pathlib import Path
 

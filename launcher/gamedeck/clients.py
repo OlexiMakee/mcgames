@@ -2,6 +2,7 @@
 
 McGames starts games without most of them. But a game started from inside one of them is found by its folder, like any
 other, and gets the same numbers and session record."""
+
 import os
 import re
 import signal
@@ -21,13 +22,33 @@ CLIENTS = {
     "mac_steam": ("mac", "steam", r"/steam_osx$", r"/Steam\.AppBundle/"),
     "steam": ("windows", "steam", r"\\steam\.exe$", r"\\Steam\\(?!steamapps\\)"),
     "mac_epic": ("mac", "epic", r"/Epic Games Launcher\.app/Contents/MacOS/[^/]+$", None),
-    "epic": ("windows", "epic", r"\\Epic Games\\Launcher\\.*\\EpicGamesLauncher\.exe$", r"\\Epic Games\\(Launcher|Epic Online Services)\\"),
+    "epic": (
+        "windows",
+        "epic",
+        r"\\Epic Games\\Launcher\\.*\\EpicGamesLauncher\.exe$",
+        r"\\Epic Games\\(Launcher|Epic Online Services)\\",
+    ),
     "mac_gog": ("mac", "gog", r"/GOG Galaxy\.app/Contents/MacOS/[^/]+$", None),
     "gog": ("windows", "gog", r"\\GOG Galaxy\\GalaxyClient\.exe$", r"\\GOG Galaxy\\(?!Games\\)"),
-    "rockstar": ("windows", None, r"\\Rockstar Games\\Launcher\\Launcher\.exe$", r"\\Rockstar Games\\(Launcher|Social Club)\\"),
-    "ubisoft": ("windows", None, r"\\Ubisoft Game Launcher\\(UbisoftConnect|upc)\.exe$", r"\\Ubisoft Game Launcher\\(?!games\\)"),
+    "rockstar": (
+        "windows",
+        None,
+        r"\\Rockstar Games\\Launcher\\Launcher\.exe$",
+        r"\\Rockstar Games\\(Launcher|Social Club)\\",
+    ),
+    "ubisoft": (
+        "windows",
+        None,
+        r"\\Ubisoft Game Launcher\\(UbisoftConnect|upc)\.exe$",
+        r"\\Ubisoft Game Launcher\\(?!games\\)",
+    ),
     "ea": ("windows", None, r"\\EA Desktop\\EADesktop\.exe$", r"\\EA Desktop\\"),
-    "battlenet": ("windows", None, r"\\Battle\.net\\(Battle\.net|Battle\.net\.\d+\\Battle\.net)\.exe$", r"\\Battle\.net\\"),
+    "battlenet": (
+        "windows",
+        None,
+        r"\\Battle\.net\\(Battle\.net|Battle\.net\.\d+\\Battle\.net)\.exe$",
+        r"\\Battle\.net\\",
+    ),
 }
 MAC_APPS = {"mac_steam": "Steam", "mac_epic": "Epic Games Launcher", "mac_gog": "GOG Galaxy"}
 MAC_FOLDERS = ("/Applications", os.path.expanduser("~/Applications"))
@@ -66,7 +87,6 @@ class Clients:
     def __init__(self, running, profiles, lock):
         self.running, self.profiles, self.lock = running, profiles, lock
         self.opened = {}  # name: when the person asked for it, until its window is there
-        self.needs = {}  # {key: launchers the game starts through}; the rules are too slow for every poll
 
     def installed(self):
         root = bottle.bottle_path()
@@ -76,33 +96,59 @@ class Clients:
 
     def game(self, key, games, inst):
         g, i = games.get(key), inst.get(key, {})
-        if key not in self.needs and g and i:
-            todo = self.profiles.profile(key, g, {key: i})["todo"] if i.get("where") == "windows" else []
-            self.needs[key] = [x[4:] for x in todo if x.startswith("app:")]
-        return {"key": key, "store": key.split(":")[0], "where": i.get("where"), "apps": self.needs.get(key, [])}
+        needs = self.profiles.launchers(key, g, i) if g and i else []
+        return {"key": key, "store": key.split(":")[0], "where": i.get("where"), "apps": needs}
 
     def state(self, rows, games, inst, running, downloads):
-        """[{id, on, side, why, mb, free, opening}] of every client that is installed or open. free: it may be opened now."""
+        """[{id, on, side, why, mb, free, opening}] of every client that is installed or open. free: it may be opened
+        now."""
         have, now = self.installed(), self.running.starting
         facts = lambda keys: [self.game(k, games, inst) for k in keys]
-        loading = [{**self.game(k, games, inst), "by": d["by"]} for k, d in downloads.items() if d.get("by") and not d.get("stopped")]
+        loading = [
+            {**self.game(k, games, inst), "by": d["by"]}
+            for k, d in downloads.items()
+            if d.get("by") and not d.get("stopped")
+        ]
         out, busy = [], bool(now) or any(inst.get(k, {}).get("where") == "windows" for k in running)
-        for name, (side, *_ ) in CLIENTS.items():
+        for name, (side, *_) in CLIENTS.items():
             on, free = main_process(name, rows), side == "mac" or not busy
             if not on:
                 if have.get(name):
-                    out.append({"id": name, "side": side, "on": False, "why": [], "mb": 0, "free": free, "opening": self.opening(name, False)})
+                    out.append(
+                        {
+                            "id": name,
+                            "side": side,
+                            "on": False,
+                            "why": [],
+                            "mb": 0,
+                            "free": free,
+                            "opening": self.opening(name, False),
+                        }
+                    )
                 continue
             mine = programs(name, rows)
             seen = windows.pids()
             shown = None if seen is None else any(r[0] in seen for r in mine)
             extra = {}
             if name == "steam":
-                extra = {"asks": bool(self.running.steam_asks), "sign_in": not steam_client.signed_in(), "saves": steam_keeper.saves_pending()}
+                extra = {
+                    "asks": bool(self.running.steam_asks),
+                    "sign_in": not steam_client.signed_in(),
+                    "saves": steam_keeper.saves_pending(),
+                }
             elif name == "mac_steam":
                 extra = {"replaced": mac_steam.lost()}
-            out.append({"id": name, "side": side, "on": True, "free": free, "opening": self.opening(name, shown), "mb": sum(r[2] for r in mine),
-                        "why": why(name, shown, facts(running), facts([now["key"]] if now else []), loading, extra)})
+            out.append(
+                {
+                    "id": name,
+                    "side": side,
+                    "on": True,
+                    "free": free,
+                    "opening": self.opening(name, shown),
+                    "mb": sum(r[2] for r in mine),
+                    "why": why(name, shown, facts(running), facts([now["key"]] if now else []), loading, extra),
+                }
+            )
         return out
 
     def opening(self, name, shown):
@@ -114,7 +160,9 @@ class Clients:
     def windows_busy(self):
         """A Windows game runs or starts. Another program started now would replace the DLLs it shares with them."""
         inst = library.installed()
-        return bool(self.running.starting) or any(inst.get(k, {}).get("where") == "windows" for k in self.running.games(installed=inst))
+        return bool(self.running.starting) or any(
+            inst.get(k, {}).get("where") == "windows" for k in self.running.games(installed=inst)
+        )
 
     def open(self, name):
         if not self.installed().get(name):
@@ -141,7 +189,8 @@ class Clients:
             threading.Thread(target=self.second_try, args=(name, start), daemon=True).start()
 
     def second_try(self, name, start, wait=12):
-        """Wine now and then drops a program in its first seconds. Once more, unless the person closed it or a game began."""
+        """Wine now and then drops a program in its first seconds. Once more, unless the person closed it or a game
+        began."""
         time.sleep(wait)
         with self.lock:
             if name in self.opened and not main_process(name, processes()) and not self.windows_busy():
@@ -165,7 +214,7 @@ class Clients:
             for r in programs(name, rows if sig == signal.SIGTERM else processes()):
                 try:
                     os.kill(r[0], sig)
-                except (ProcessLookupError, PermissionError):
+                except ProcessLookupError, PermissionError:
                     pass
             try:
                 return wait_until(lambda: not main_process(name, processes()), 6)

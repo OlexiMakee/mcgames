@@ -1,6 +1,7 @@
 """Builds recipes/graphics.json from the presets that ship with The Witcher 3 (DirectX 11 table).
 
 Run again after a game update: .venv/bin/python -m tools.witcher3_presets <graphicsdx11.xml>"""
+
 import json
 import sys
 import xml.etree.ElementTree as ET
@@ -13,8 +14,13 @@ from gamedeck.store import read_json, write_json
 def build(xml_text):
     root = ET.fromstring(xml_text)
     group = next(g for g in root.iter("Group") if g.get("id") == "Graphics")
-    options = {v.get("id"): {o.get("id"): [(e.get("overrideGroup"), e.get("varId"), e.get("value")) for e in o.iter("Entry")]
-                             for o in v.iter("Option")} for v in group.iter("Var")}
+    options = {
+        v.get("id"): {
+            o.get("id"): [(e.get("overrideGroup"), e.get("varId"), e.get("value")) for e in o.iter("Entry")]
+            for o in v.iter("Option")
+        }
+        for v in group.iter("Var")
+    }
     out = {}
     for preset in group.iter("Preset"):
         level = preset.get("displayName")
@@ -36,8 +42,11 @@ if __name__ == "__main__":
     raw = Path(sys.argv[1]).read_bytes()
     text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
     table = read_json(RECIPES / "graphics.json", {})
-    table["steam:292030"] = {"file": "Documents/The Witcher 3/user.settings", "cloud": True,
-                             "resolution": {"Viewport": {"Resolution": '"%dx%d"'}},
-                             "levels": build(text.split("?>", 1)[-1])}
+    table["steam:292030"] = {
+        "file": "Documents/The Witcher 3/user.settings",
+        "cloud": True,
+        "resolution": {"Viewport": {"Resolution": '"%dx%d"'}},
+        "levels": build(text.split("?>", 1)[-1]),
+    }
     write_json(RECIPES / "graphics.json", table)
     print(json.dumps({k: sum(map(len, v.values())) for k, v in table["steam:292030"]["levels"].items()}))

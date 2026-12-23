@@ -1,14 +1,14 @@
 """Whisky bottle: location, registration, per-program settings plists."""
+
 import hashlib
 import os
 import plistlib
-import shutil
 import subprocess
-import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from .paths import BOTTLES, DATA, WHISKY_CMD, WHISKY_LIBS, WHISKY_REGISTRY
+from . import files
+from .paths import BOTTLES, WHISKY_CMD, WHISKY_LIBS, WHISKY_REGISTRY
 from .store import config, set_config
 
 OVERRIDE_KEYS = {"graphicsBackend", "dxvk"}
@@ -19,7 +19,8 @@ def bottle_path():
 
 
 def adopt():
-    """Games kept from an earlier McGames: its settings are gone, but the only Windows in the folder is the right one."""
+    """Games kept from an earlier McGames: its settings are gone, but the only Windows in the folder is the right
+    one."""
     found = [p.parent.name for p in BOTTLES.glob("*/Metadata.plist")]
     if len(found) == 1 and found[0] != config()["bottle"]:
         set_config(bottle=found[0])
@@ -32,8 +33,13 @@ def kill():
     """End every Windows program of this bottle and nothing from other bottles: its own Wine server does it."""
     if not WINESERVER.exists():
         return
-    subprocess.run([str(WINESERVER), "-k9"], env={**os.environ, "WINEPREFIX": str(bottle_path())},
-                   stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
+    subprocess.run(
+        [str(WINESERVER), "-k9"],
+        env={**os.environ, "WINEPREFIX": str(bottle_path())},
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=20,
+    )
 
 
 def registered():
@@ -54,9 +60,26 @@ def ensure_registered():
 
 def override_dll(exe_name, dll, mode):
     """Per-game Wine DLL choice. "" switches the DLL off, "b" is Wine's own, "n,b" prefers the game's."""
-    subprocess.run([str(WHISKY_CMD), "run", config()["bottle"], r"C:\windows\system32\reg.exe", "--follow", "--", "add",
-                    r"HKCU\Software\Wine\AppDefaults\%s\DllOverrides" % exe_name, "/v", dll, "/d", mode, "/f"],
-                   check=True, capture_output=True, timeout=60)
+    subprocess.run(
+        [
+            str(WHISKY_CMD),
+            "run",
+            config()["bottle"],
+            r"C:\windows\system32\reg.exe",
+            "--follow",
+            "--",
+            "add",
+            r"HKCU\Software\Wine\AppDefaults\%s\DllOverrides" % exe_name,
+            "/v",
+            dll,
+            "/d",
+            mode,
+            "/f",
+        ],
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
 
 
 def no_crash_window():
@@ -64,9 +87,28 @@ def no_crash_window():
     path = bottle_path() / "user.reg"
     if path.exists() and '"ShowCrashDialog"=dword:00000000' in path.read_text(errors="replace"):
         return
-    subprocess.run([str(WHISKY_CMD), "run", config()["bottle"], r"C:\windows\system32\reg.exe", "--follow", "--", "add",
-                    r"HKCU\Software\Wine\WineDbg", "/v", "ShowCrashDialog", "/t", "REG_DWORD", "/d", "0", "/f"],
-                   check=True, capture_output=True, timeout=60)
+    subprocess.run(
+        [
+            str(WHISKY_CMD),
+            "run",
+            config()["bottle"],
+            r"C:\windows\system32\reg.exe",
+            "--follow",
+            "--",
+            "add",
+            r"HKCU\Software\Wine\WineDbg",
+            "/v",
+            "ShowCrashDialog",
+            "/t",
+            "REG_DWORD",
+            "/d",
+            "0",
+            "/f",
+        ],
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
 
 
 # Libraries that lead to D3DMetal. A game that draws through DXMT must not load them.
@@ -113,8 +155,26 @@ def set_client_language(language):
     Only while Steam is closed: it writes the old one back on exit.
     --follow waits for reg.exe; without it Steam could start first."""
     for key in (r"HKCU\Software\Valve\Steam", r"HKCU\Software\Valve\Steamsteamglobal"):
-        subprocess.run([str(WHISKY_CMD), "run", config()["bottle"], r"C:\windows\system32\reg.exe", "--follow", "--", "add",
-                        key, "/v", "Language", "/d", language, "/f"], check=True, capture_output=True, timeout=60)
+        subprocess.run(
+            [
+                str(WHISKY_CMD),
+                "run",
+                config()["bottle"],
+                r"C:\windows\system32\reg.exe",
+                "--follow",
+                "--",
+                "add",
+                key,
+                "/v",
+                "Language",
+                "/d",
+                language,
+                "/f",
+            ],
+            check=True,
+            capture_output=True,
+            timeout=60,
+        )
 
 
 def without_steam_overlay(exe_name):
@@ -127,8 +187,13 @@ def without_steam_overlay(exe_name):
 def prepare(exe, args=()):
     """Whisky deploys the program's DLLs into the bottle and returns the shell command that starts it."""
     tail = ["--", *args] if args else []
-    return subprocess.run([str(WHISKY_CMD), "run", config()["bottle"], str(exe), "--command", *tail],
-                          check=True, capture_output=True, text=True, timeout=60).stdout.strip()
+    return subprocess.run(
+        [str(WHISKY_CMD), "run", config()["bottle"], str(exe), "--command", *tail],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    ).stdout.strip()
 
 
 def applaunch(steam_exe, game_exe, args):
@@ -142,9 +207,10 @@ def applaunch(steam_exe, game_exe, args):
 def settings_file(exe, bottle=None):
     """Whisky names the file '<stem>-<first 4 bytes of sha256(bottle-relative path)>.plist'."""
     bottle = bottle or bottle_path()
-    rel = str(exe)[len(str(bottle)):] if str(exe).startswith(str(bottle)) else str(exe)
-    return bottle / "Program Settings" / ("%s-%s.plist" % (
-        Path(exe).stem, hashlib.sha256(rel.encode()).hexdigest()[:8]))
+    rel = str(exe)[len(str(bottle)) :] if str(exe).startswith(str(bottle)) else str(exe)
+    return (
+        bottle / "Program Settings" / ("%s-%s.plist" % (Path(exe).stem, hashlib.sha256(rel.encode()).hexdigest()[:8]))
+    )
 
 
 def read_settings(exe, bottle=None):
@@ -170,13 +236,8 @@ def write_settings(exe, overrides=None, environment=None, bottle=None):
         new["environment"] = {k: v for k, v in env.items() if v is not None}
     if new == cur and p.exists():
         return False
-    if p.exists():
-        backup = DATA / "backup" / ("%s.%d" % (p.name, time.time()))
-        backup.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(p, backup)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("wb") as f:
-        plistlib.dump(new, f)
+    files.backup(p)
+    files.replace(p, plistlib.dumps(new))
     return True
 
 

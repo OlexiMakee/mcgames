@@ -1,4 +1,5 @@
 """Which programs have a window on the screen now. A store without one works in the background."""
+
 import json
 import re
 import subprocess
@@ -16,7 +17,7 @@ def pids(max_age=3):
         try:
             out = subprocess.run([str(TOOL)], capture_output=True, text=True, timeout=10, check=True).stdout
             _seen["pids"] = set(json.loads(out))
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except OSError, ValueError, subprocess.SubprocessError:
             _seen["pids"] = None
         _seen["at"] = time.monotonic()
     return _seen["pids"]

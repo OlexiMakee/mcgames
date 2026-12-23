@@ -1,4 +1,5 @@
 """What the player chose for each game, and what the launcher has already written for it."""
+
 import threading
 
 from .paths import DATA

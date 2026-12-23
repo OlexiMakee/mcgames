@@ -1,4 +1,5 @@
 """What a finished session teaches: advice from the numbers and from the player's answer."""
+
 import threading
 import time
 
@@ -24,10 +25,17 @@ class Learning:
         past = [x for x in history.sessions() if x["key"] == s["key"] and x["id"] != s["id"]]
         b = s["settings"].get("graphicsBackend")
         other = [x for x in past if x["settings"].get("graphicsBackend") != b]
-        tried = {x["settings"].get("graphicsBackend") for x in other
-                 if x["exit"] == "early" or "crash" in x["log"]
-                 or (x["summary"]["fps_avg"] and s["summary"]["fps_avg"]
-                     and x["summary"]["fps_avg"] < s["summary"]["fps_avg"])}
+        tried = {
+            x["settings"].get("graphicsBackend")
+            for x in other
+            if x["exit"] == "early"
+            or "crash" in x["log"]
+            or (
+                x["summary"]["fps_avg"]
+                and s["summary"]["fps_avg"]
+                and x["summary"]["fps_avg"] < s["summary"]["fps_avg"]
+            )
+        }
         base = next((x["summary"] for x in reversed(other) if x["summary"]["fps_samples"] >= advisor.MIN_SAMPLES), None)
         found = advisor.advise(s, s["settings"], self.profiles.hw, base, tried, s["settings"].get("level"))
         self.suggest(s, found)
@@ -42,11 +50,23 @@ class Learning:
         s = next(x for x in history.sessions() if x["id"] == session)
         if rating not in rules.FEEDBACK or not set(problems) <= PROBLEMS:
             raise ValueError("bad_settings")
-        history.add_feedback({"session": session, "key": s["key"], "rating": rating,
-                                "problems": sorted(problems), "at": int(time.time())})
-        tried = {x["settings"].get("graphicsBackend") for x in history.by_game()[s["key"]]
-                 if x.get("feedback", {}).get("rating") == "bad"}
-        found = advisor.from_feedback(rating, problems, s, s["settings"], self.profiles.hw, tried, s["settings"].get("level"))
+        history.add_feedback(
+            {
+                "session": session,
+                "key": s["key"],
+                "rating": rating,
+                "problems": sorted(problems),
+                "at": int(time.time()),
+            }
+        )
+        tried = {
+            x["settings"].get("graphicsBackend")
+            for x in history.by_game()[s["key"]]
+            if x.get("feedback", {}).get("rating") == "bad"
+        }
+        found = advisor.from_feedback(
+            rating, problems, s, s["settings"], self.profiles.hw, tried, s["settings"].get("level")
+        )
         if found or rating == "good":
             self.suggest(s, found, "f")
 

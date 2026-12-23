@@ -1,4 +1,5 @@
 """Watches for running library games, however they were started, and records each session."""
+
 import ctypes
 import json
 import os
@@ -39,18 +40,27 @@ def processes():
     return rows
 
 
+def windows_running(rows=None):
+    """Any Windows program: a game, a store, Wine's own services."""
+    return any(r[3].lower().endswith(".exe") for r in (processes() if rows is None else rows))
+
+
 # They wait for the Rockstar launcher or for BattlEye and stay open even when the game never starts.
 STARTERS = re.compile(r"\\(Play(GTA|RDR|LAN|MP|Bully)\w*|\w+_BE)\.exe$", re.I)
 
 
 def game_programs(folder):
     """Names of the game's own programs in its folder, without starters and helpers."""
-    return sorted(p.name for p in Path(folder).glob("*.exe") if not STARTERS.search("\\" + p.name) and not HELPERS.search(p.name)
-                  and "uninstall" not in p.name.lower())
+    return sorted(
+        p.name
+        for p in Path(folder).glob("*.exe")
+        if not STARTERS.search("\\" + p.name) and not HELPERS.search(p.name) and "uninstall" not in p.name.lower()
+    )
 
 
 def windows_part(folder):
-    """The folder as it ends in a Windows path. The whole path inside the bottle: Epic's launcher has its own `Portal` folder."""
+    """The folder as it ends in a Windows path. The whole path inside the bottle: Epic's launcher
+    has its own `Portal` folder."""
     return "\\%s\\" % (folder.partition("/drive_c/")[2] or os.path.basename(folder)).replace("/", "\\")
 
 
@@ -62,15 +72,23 @@ def find_games(rows, installed):
         needle = windows_part(d) if inst["where"] == "windows" else d + "/"
         for r in rows:
             hit = needle.lower() in r[3].lower() if inst["where"] == "windows" else r[3].startswith(needle)
-            if hit and not HELPERS.search(r[3]) and not STARTERS.search(r[3]) and (key not in found or r[2] > found[key][2]):
+            if (
+                hit
+                and not HELPERS.search(r[3])
+                and not STARTERS.search(r[3])
+                and (key not in found or r[2] > found[key][2])
+            ):
                 found[key] = r
     return found
 
 
 def swap_grows(samples, seconds=60, mb=200):
-    """macOS has moved at least `mb` more to the disk within the last `seconds`. Swap seldom shrinks, so only growth tells."""
+    """macOS has moved at least `mb` more to the disk within the last `seconds`. Swap seldom shrinks, so only growth
+    tells."""
     now = samples[-1]
-    old = [s["swap_mb"] for s in samples[-2 * seconds:] if now["t"] - s["t"] <= seconds and s.get("swap_mb") is not None]
+    old = [
+        s["swap_mb"] for s in samples[-2 * seconds :] if now["t"] - s["t"] <= seconds and s.get("swap_mb") is not None
+    ]
     return bool(old) and now.get("swap_mb") is not None and now["swap_mb"] - min(old) >= mb
 
 
@@ -200,7 +218,7 @@ class Monitor(threading.Thread):
     def setup(self, key, inst):
         try:
             return self.setup_for(key, inst)
-        except (OSError, UnicodeError):
+        except OSError, UnicodeError:
             return {}  # The game may be rewriting the file right now.
 
     def record(self, key, row):
@@ -210,8 +228,14 @@ class Monitor(threading.Thread):
         path = DATA / "sessions" / (sid + ".jsonl")
         wine = WineFps(before) if inst["where"] == "windows" else None
         self.stopped_by_user = False
-        self.current = {"id": sid, "key": key, "start": int(start), "exe": row[3], "where": inst["where"],
-                        "settings": self.settings_for(key)}
+        self.current = {
+            "id": sid,
+            "key": key,
+            "start": int(start),
+            "exe": row[3],
+            "where": inst["where"],
+            "settings": self.settings_for(key),
+        }
         fps.start()
         sensors.start()
         samples, missing, last, hidden, setup = [], 0, start, False, None
@@ -250,10 +274,18 @@ class Monitor(threading.Thread):
             log.setdefault("crash", {"count": 1, "sample": "crash report"})
         summary = advisor.summarize(samples)
         # A short visit that drew frames and left no crash in the log is just the player quitting.
-        early = (seconds < advisor.MIN_SECONDS and not self.stopped_by_user
-                 and (not summary["fps_samples"] or "crash" in log))
-        done = {**self.current, "seconds": seconds, "exit": "early" if early else "normal",
-                "summary": summary, "log": log}
+        early = (
+            seconds < advisor.MIN_SECONDS
+            and not self.stopped_by_user
+            and (not summary["fps_samples"] or "crash" in log)
+        )
+        done = {
+            **self.current,
+            "seconds": seconds,
+            "exit": "early" if early else "normal",
+            "summary": summary,
+            "log": log,
+        }
         done.pop("pid", None)
         if early and "mac_sound" in log:
             # The player's Play starts the game again by itself, and this says nothing about the game.

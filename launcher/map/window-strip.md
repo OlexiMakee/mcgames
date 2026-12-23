@@ -1,0 +1,52 @@
+# Window: strip.js
+
+Written by `tools/map.py`, not by hand.
+
+## strip.js quit: Ends the running game
+
+Ends the running game.
+
+- Actions: `stop`
+- Words (`i18n.js`): `stopGame`, `stopping`
+- Shown: Close game; Closing the game.
+
+## strip.js game: Left side of the bottom bar: the game that starts or runs, and what it waits for
+
+Left side of the bottom bar: the game that starts or runs, and what it waits for.
+
+- Actions: `hud`
+- Words (`i18n.js`): `steamAsks`, `isStarting`, `noFps`, `hudHide`, `hudShow`
+- Shown: Steam asks a question. Answer it in the Steam window, then the game starts.; starting; FPS: no data; Hide numbers; Show numbers
+
+## strip.js chip: An icon that opens a small card above itself while the pointer or the keyboard is on it
+
+An icon that opens a small card above itself while the pointer or the keyboard is on it.
+
+## strip.js download: A download in the bottom bar, as a ring that fills
+
+A download in the bottom bar, as a ring that fills.
+
+## strip.js client: A store's program in the bottom bar: is it open, what for, open or close it
+
+A store's program in the bottom bar: is it open, what for, open or close it.
+
+- Words (`i18n.js`): `clientOpening`, `clientOff`, `clientMemory`, `locale`
+- Shown: Opening ….; Not running.; … GB of memory; en-GB
+
+## strip.js clientButtons: A program that a game or a download needs cannot be closed from here
+
+A program that a game or a download needs cannot be closed from here.
+
+- Actions: `close_client`, `open_client`
+- Words (`i18n.js`): `clientWait`, `clientOpening`, `clientOpen`, `clientUsed`, `clientClosing`, `clientClose`
+- Shown: Close the Windows game first.; Opening ….; Open; A game or a download uses it.; … is closing.; Close
+
+## strip.js strip: The bottom bar
+
+The bottom bar.
+
+## strip.js killAll: Sure?
+
+- Actions: `kill_all`
+- Words (`i18n.js`): `killSure`, `kill`, `killNote`
+- Shown: Sure?; Kill all; Kill all closes the game and everything this launcher started. Unsaved progress is lost.

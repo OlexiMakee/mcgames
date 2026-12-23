@@ -1,7 +1,9 @@
 """The folder the person chose for Windows games, and where that choice is remembered.
 
 Everything that grows or belongs to the person lives in it: Windows with its games, settings, downloads. The program
-itself holds none of that, so it can be updated, moved or thrown away like any other. This file must not import paths."""
+itself holds none of that, so it can be updated, moved or thrown away like any other. This file must not import
+paths."""
+
 import json
 import os
 import tempfile
@@ -31,7 +33,7 @@ def suggested():
 def remembered(file=None):
     try:
         return Path(json.loads((file or FILE).read_text("utf-8"))["folder"])
-    except (OSError, ValueError, KeyError, TypeError):
+    except OSError, ValueError, KeyError, TypeError:
         return None
 
 
@@ -44,7 +46,10 @@ def state(file=None):
     now = remembered(file)
     if now is None and ours(suggested()):
         now = remember(suggested(), file)
-    return {"state": "new" if now is None else "chosen" if now.is_dir() else "missing", "folder": str(now or suggested())}
+    return {
+        "state": "new" if now is None else "chosen" if now.is_dir() else "missing",
+        "folder": str(now or suggested()),
+    }
 
 
 def remember(path, file=None):
@@ -95,4 +100,5 @@ def main(args):
 
 if __name__ == "__main__":
     import sys
+
     main(sys.argv[1:])

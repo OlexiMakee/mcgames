@@ -1,4 +1,5 @@
 """Programs that must outlive the launcher window, and waiting for them."""
+
 import os
 import re
 import subprocess
@@ -18,11 +19,12 @@ def spawn(cmd, tag, **env):
     log = log_file(tag)
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("wb" if log.exists() and log.stat().st_size > MAX_LOG else "ab") as f:
-        subprocess.Popen(cmd, stdout=f, stderr=f, stdin=subprocess.DEVNULL, start_new_session=True,
-                         env={**os.environ, **env})
+        subprocess.Popen(
+            cmd, stdout=f, stderr=f, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, **env}
+        )
 
 
-def wait_until(done, seconds=40, error="steam_did_not_start"):
+def wait_until(done, seconds=40, error="no_answer"):
     for _ in range(seconds):
         if done():
             return
@@ -31,7 +33,12 @@ def wait_until(done, seconds=40, error="steam_did_not_start"):
 
 
 def to_trash(folder):
-    script = "ObjC.import('Foundation'); function run(a) { return $.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(a[0]), null, null); }"
-    subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", script, str(folder)], capture_output=True, timeout=120)
+    script = (
+        "ObjC.import('Foundation'); function run(a) { return $.NSFileManager.defaultManager"
+        ".trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(a[0]), null, null); }"
+    )
+    subprocess.run(
+        ["/usr/bin/osascript", "-l", "JavaScript", "-e", script, str(folder)], capture_output=True, timeout=120
+    )
     if folder.exists():
         raise RuntimeError("uninstall_incomplete")

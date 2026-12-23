@@ -14,6 +14,7 @@ which launchers they need and their size comes from the stores and the databases
 | Path | What |
 |---|---|
 | gamedeck/ | Python core. `rules.py` and `advisor.py` hold every decision |
+| map/ | What every part is for, for people and memory_os |
 | web/ | Window content; `i18n.js` holds all text, Ukrainian and English |
 | native/ | `app/` is the window (`build.sh` rebuilds it); also the Epic wrapper, optional rumble booster |
 | data/ | Personal, never published: games, sessions, suggestions, user choices, events, backups |
@@ -39,35 +40,16 @@ Epic games find their reports by the Steam number from PCGamingWiki.
 32-bit games run in Wine's WoW64 mode: only their own code is 32-bit, Wine and the Mac libraries are 64-bit. Checked with a small program:
 WineD3D (DirectX 9), DXMT (DirectX 11) and OpenGL draw. D3DMetal is 64-bit only, so the rules never choose it for such a game.
 
-Tests: `.venv/bin/python -m pytest tests -q`, in a Python 3.14 environment with `requirements.txt` and pytest.
+Tests: `.venv/bin/python -m pytest tests -q`, in a Python 3.14 environment with `requirements.txt` and pytest. They get an empty
+folder of their own and never see real games. GitHub runs them at every push, then installs McGames from nothing on a clean Mac
+(`.github/workflows/check.yml`).
 
-Traps:
+Rules for changes, also for AI agents: [AGENTS.md](AGENTS.md). What each file, page part and action is for: [map/README.md](map/README.md),
+written by `tools/map.py`. `tools/index.py` puts all of it into [memory_os](https://github.com/OlexiMakee/memory_os) for searching.
 
-- system32 is shared by the bottle: the last program Whisky prepared decides which translator all games get. Prepare Steam first, the game second (`bottle.applaunch`).
-- DXMT has no `SwapDeviceContextState`, so Steam's overlay kills the game: it is off for DXMT games (`bottle.without_steam_overlay`).
-- Games rewrite their settings on the first run on a new computer: `Profiles.check_graphics` writes the level once more.
-- Games open on the macOS main monitor unless their own settings name another: `output` in `recipes/graphics.json` (GTA V, Witcher 3). The monitor choice is offered only for those; the launcher never changes the main monitor.
-- GTA V freezes on a black screen while another window has the focus, so `PauseOnFocusLoss` is written as 0.
-- The running app reads `data/*.json` and `recipes/*.json` live but keeps its old code: restart it after changing the format of those files.
-- macOS 26 sometimes kills an Intel program that opens the sound device a second time (`!status` in `mmdevapi_private.h`; Apple Developer Forums, thread 824550). `Player.watch_sound` starts the game again, up to 3 times, and such a start is not recorded.
-- Metal's HUD does not see OpenGL games (DirectX 9 through WineD3D): their FPS comes from Wine's own `+fps` log (`monitor.WineFps`).
-- One account, two Steams on one Mac (two computers are fine): both come from one address, so starting Windows Steam signs the Mac one out (`Session Replaced` in its connection_log) and it never signs in again by itself, so Mac games lose cloud saves. `mac_steam.prepare` closes Windows Steam and restarts the Mac one before a Mac game.
-- Windows Steam never idles: it stays while its own window is on the screen (`native/windows.swift`); otherwise `steam_keeper` closes it 30 s after a Windows game, once `cloud_log.txt` shows the saves uploaded (10 min at most). It stays for a live download, and 10 min after a sign-in, install or failed start. Then the Mac one is restarted if it was open and lost the account, never during a Mac game.
-- Steam runs hidden, and before the first start it may ask something (a licence, Steam Input). `Player.watch_question` shows its window; the player answers.
-- FPS that sits on one value is a limit, not a weak processor (`advisor.fps_cap`).
-- DXMT is 0.81, newer than Whisky's 0.80. `gamedeck/dxmt.py` installs or restores it; Whisky accepts only D3D DLLs without Wine's builtin marker.
-- Steam drops commands sent before "System startup time" appears in its console log (`steam.is_ready`).
-- A session's FPS is split by settings (`advisor.segments`): resolution, level, held FPS limit. One mean over a whole session once showed 35 for a game locked at 30.
-- Game language: Steam reads `UserConfig.language` of a manifest only at start-up, so Steam is closed for the change. Epic gets `--language` at launch. Some games keep their own language (`language` in `recipes/graphics.json`).
-- Steam client language in the bottle needs two registry keys: `Valve\Steam` and `Valve\Steamsteamglobal`. The first alone leaves the client's windows in the old language.
-- Rockstar launcher: starts only on DXMT ("failed to initialize" otherwise). Its sign-in page stays white, because no translator here draws into another process's window; `native/rockstar-helper.c` stands in for `SocialClubHelper.exe` and adds `--in-process-gpu`. The original is `SocialClubHelper_real.exe`.
-- Epic games that need the Rockstar launcher: it accepts them only from a parent process named `EpicGamesLauncher.exe`; otherwise it opens its own shop, where the Epic copy looks unbought. `native/epic-parent.c` is that parent (`GAMEDECK_PARENT` in `native/whisky-wrap`). Ownership is still checked with Epic through the one-time code from legendary, so the Epic store itself is not needed.
-- GTA V: BattlEye hangs at "Updating...", so `recipes/curated.json` passes Rockstar's own `-nobattleye` (story mode only). `PlayGTAV.exe` and `*_BE.exe` do not count as the running game (`STARTERS` in `monitor.py`).
-- A game started by another launcher does not get Whisky's DLL choices. After the GPTK import GTA V drew through DXMT but loaded D3DMetal's `d3d12` and `nvapi64`, and died inside D3DMetal as the story began (0xc0000005). `bottle.keep_off_d3dmetal` switches those DLLs off for the game's own exe.
-- Never set `ROSETTA_ADVERTISE_AVX=1` for the Rockstar launcher: its service stops answering ("Failed to connect to the Rockstar Games Library Service"). Environment written by `write_settings` stays until removed.
+What went wrong once, and why the code is as it is: [TRAPS.md](TRAPS.md).
 
-CLI: `.venv/bin/python -m gamedeck state|game|launch|apply|hud|refresh`. Tests: `.venv/bin/python -m pytest tests -q`.
-- A game started by another launcher does not inherit Whisky's DXMT rules: `bottle.use_dxmt` writes them for the game's own exe. Without them GTA V silently ran on D3DMetal and froze or crashed (0xc000001d in the intro video) at random. Check what is really loaded with `vmmap <pid> | grep winemetal`.
+CLI: `.venv/bin/python -m gamedeck state|game|launch|apply|hud|refresh`.
 
 ## Stores' own programs
 
@@ -80,14 +62,15 @@ McGames starts games without them. They are for those who want them: Settings, S
 - GOG Galaxy needs `wined3d` to start (Whisky's standard settings switch off d3d12.dll) and `--disable-gpu` to draw its pages. It overwrites `QTWEBENGINE_CHROMIUM_FLAGS`, so the flag goes into its own config.json (`apps.fix_galaxy`).
 - Galaxy needs about 25 s to show its window, so the icon says "opening" until then. Wine sometimes drops a program in its first seconds; `Clients.second_try` starts it once more.
 - The Rockstar launcher opened without a game died as its main window appeared: it took D3DMetal's `nvapi64`, which lacks a function it calls. `apps.prepare` switches that DLL off for `Launcher.exe`.
-- The Mac's own programs are looked for in both `/Applications` and `~/Applications` (Epic installs itself there). Games installed by Epic for Mac itself are not read yet.
+- The Mac's own programs are looked for in both `/Applications` and `~/Applications` (Epic installs itself there). Games that Epic's Mac launcher installed are read from its `LauncherInstalled.dat` and started through it (`epic.of_mac_client`); tested only with a pretend game.
 - Tested: Steam, Epic, GOG Galaxy up to the sign-in page, Rockstar. Ubisoft Connect, EA App, Battle.net: only that their installers open.
 
 ## Size before installation
 
 `sizes.py` asks the store when a game's page is open and keeps the answer for two weeks. Steam: the parts for this system and language from the
 public record at api.steamcmd.net, else the rounded figure of the shop. Epic and GOG: legendary and gogdl. DLCs are not counted. Checked against
-installed games: within 1% except where Steam's parts overlap (Portal: 8.2 GB announced, 4.4 GB on disk) or DLCs come along (The Witcher 3).
+installed games: within 1% except where Steam's parts overlap (Portal: 8.2 GB announced, 4.4 GB on disk). There the page says "up to", and a game
+that was installed here once shows its real size. The other exception is when DLCs come along (The Witcher 3).
 
 ## GOG
 
@@ -102,9 +85,11 @@ Its pages sometimes fail to load in 30 seconds (`launcher.log`: "Setting error c
 
 ## Microphone
 
-macOS ties the answer to the app's signing requirement. An ad-hoc signature has the hash of the build there, so every rebuild asked
-again. `build.sh` signs with a requirement on the identifier alone, which stays the same. The price: another local program that calls
-itself `local.gamedeck` would get the same answer.
+macOS ties the answer to the app's signing requirement. `native/sign.sh` makes a certificate on this Mac at the first build and keeps
+it in `~/Library/Application Support/McGames/signing`; the requirement is the identifier and this certificate. So a new build keeps the
+answer, and another program that only calls itself `local.gamedeck` does not get it. Free, no Apple account. macOS keeps the
+requirement of the build that asked: on a Mac that had 0.4 or older, `tccutil reset Microphone local.gamedeck` makes it ask once more
+and remember the stricter one.
 
 ## Moving a game between monitors
 
@@ -125,7 +110,7 @@ resume later), the running Mac game. Other bottles and Mac Steam stay.
 Play does all of this before every start, so a fresh download works the same way. The game menu shows each step's state (`Service.setup_state`).
 
 1. Whisky with DXMT 0.81 (`gamedeck/dxmt.py`).
-2. `engine.correct`: Wine's `macdrv_DestroyWindow` releases the window's surfaces under the window lock and deadlocks with a presenting thread. GTA closes its splash window at that very moment, so the screen stayed black at random, with menu music. The correction swaps two steps in `winemac.so`; exact bytes are checked, the original is `data/backup/winemac.so.original`. A Whisky engine update brings the old file back, and the next Play corrects it again. `engine_unknown` in the event log means the engine changed and the correction must be looked at again.
+2. `engine.correct`: Wine's `macdrv_DestroyWindow` releases the window's surfaces under the window lock and deadlocks with a presenting thread. GTA closes its splash window at that very moment, so the screen stayed black at random, with menu music. The correction swaps two steps in `winemac.so`. It finds them by what they do (which functions are called, `macho.py`), not by the bytes of one build: checked on engine 4.8.11 and on 4.9.0-beta.1. A good engine is copied aside (`engine.keep`, a clone, so it takes no space on APFS). If an update of Whisky brings an engine where the place is not found, the next Play puts the copy back (`engine.ensure`) and keeps the new one as `Libraries.replaced`.
 3. Rockstar Games Launcher: button in the game menu; the person accepts the terms and signs in.
 4. `apps.fix_rockstar`: its pages stay white without `rockstar-helper.exe`.
 5. `epic-parent.c`: the game must be started by a process named `EpicGamesLauncher.exe`.

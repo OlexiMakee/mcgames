@@ -1,0 +1,79 @@
+# At every update: the tests, then an installation from nothing on a Mac that has never seen McGames.
+name: check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - run: uv venv --python 3.14 .venv && uv pip install --python .venv/bin/python -r requirements.txt pytest==9.2.0
+      - run: .venv/bin/python -m pytest tests -q
+      - run: uvx ruff@0.17.8 check . && uvx ruff@0.17.8 format --check .
+        if: always()
+      - run: npx --yes prettier@3.10.3 --check web
+        if: always()
+      - run: swift format lint --strict --configuration native/.swift-format native/*.swift native/app/*.swift
+        if: always()
+
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      APP: /Applications/McGames.app
+    steps:
+      - uses: actions/checkout@v7
+      # Installing Rosetta means accepting Apple's licence, and that is for a person to do.
+      - name: Rosetta is already here
+        run: arch -x86_64 /usr/bin/true
+      - name: Install as a person would
+        run: MCGAMES_NO_OPEN=1 ./Install.command
+      - name: A second build is the same app for macOS
+        run: |
+          requirement() { codesign -dr- "$APP" 2>/dev/null | grep designated; }
+          first="$(requirement)"
+          MCGAMES_NO_OPEN=1 ./Install.command
+          test "$first" = "$(requirement)"
+          echo "$first" | grep "certificate leaf"
+      - name: The source folder is not needed any more
+        run: mv launcher "$RUNNER_TEMP/launcher-away"
+      - name: Whisky, Wine, DXMT, a Windows bottle, Steam
+        run: |
+          cd "$APP/Contents/Resources/launcher"
+          export PYTHONDONTWRITEBYTECODE=1
+          ../python/bin/python3 -m gamedeck.place choose "$HOME/Games Windows"
+          ../python/bin/python3 -m gamedeck setup
+      - name: The window's program answers, with no games yet
+        run: |
+          cd "$APP/Contents/Resources/launcher"
+          PYTHONDONTWRITEBYTECODE=1 ../python/bin/python3 -m gamedeck state > "$RUNNER_TEMP/state.json"
+          python3 - "$RUNNER_TEMP/state.json" <<'P'
+          import json, sys
+          s = json.load(open(sys.argv[1]))
+          print(s["hardware"], s["setup"])
+          assert all(ok for _, ok in s["setup"]) and not [g for g in s["games"] if g["installed"]]
+          P
+      - name: Nothing was written into the app
+        run: codesign --verify --strict --deep "$APP"
+      - name: Event log
+        if: always()
+        run: cat "$HOME/Games Windows/data/events.jsonl" || true

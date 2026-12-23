@@ -1,3 +1,5 @@
+// Starts the window. Everything it does is in App.swift.
+
 import Cocoa
 
 let app = NSApplication.shared

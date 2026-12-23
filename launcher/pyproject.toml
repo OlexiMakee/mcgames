@@ -1,0 +1,13 @@
+# Tools only: the program itself is not installed as a package.
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "C4", "I", "PLE"]
+# E731: a one-line helper next to its only use reads better than a nested function.
+ignore = ["E731"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

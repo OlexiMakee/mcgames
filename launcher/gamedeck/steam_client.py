@@ -1,7 +1,8 @@
 """The Windows Steam client in the bottle: is it up, start, stop, hand it a command."""
+
 import time
 
-from . import bottle, hud, steam
+from . import bottle, files, hud, steam
 from .monitor import processes
 from .paths import STEAM_IN_BOTTLE, WHISKY_CMD
 from .proc import spawn, wait_until
@@ -22,11 +23,7 @@ def exe():
 def asks(appid, log=None):
     """Steam holds the game back until the player answers a question in its window."""
     log = log or folder() / "logs/console_log.txt"
-    if not log.exists():
-        return False
-    with log.open("rb") as f:
-        f.seek(max(0, log.stat().st_size - 50_000))
-        lines = [x for x in f.read().decode("utf-8", "replace").splitlines() if "[AppID %d," % appid in x]
+    lines = [x for x in files.tail(log, 50_000).splitlines() if "[AppID %d," % appid in x]
     return bool(lines) and "waiting for user response" in lines[-1]
 
 
@@ -63,7 +60,7 @@ def start():
             # Its window helper loads the bottle's DLLs last; the game's may replace them only after that.
             time.sleep(3)
             return True
-    raise RuntimeError("steam_did_not_start")
+    raise RuntimeError("no_answer")
 
 
 def stop():

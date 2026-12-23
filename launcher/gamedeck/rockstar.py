@@ -1,4 +1,6 @@
-"""The Rockstar launcher: its games start inside it, it often fails on its first pages, and it leaves programs behind."""
+"""The Rockstar launcher: its games start inside it, it often fails on its first pages, and it leaves programs
+behind."""
+
 import os
 import re
 import shutil
@@ -39,14 +41,20 @@ def fixed(prefix):
 
 def programs(rows):
     """Everything of the Rockstar launcher that runs now, without its background service."""
-    return [r for r in rows if re.search(r"\\Rockstar Games\\(Launcher|Social Club)\\", r[3], re.I)
-            and not r[3].lower().endswith("service.exe")]
+    return [
+        r
+        for r in rows
+        if re.search(r"\\Rockstar Games\\(Launcher|Social Club)\\", r[3], re.I)
+        and not r[3].lower().endswith("service.exe")
+    ]
 
 
 def failed(prefix, since=0):
     """True when the launcher's newest log, written after `since`, ends in an error: its pages did not load."""
     logs = list(prefix.glob("drive_c/users/*/Documents/Rockstar Games/Launcher/launcher.log"))
-    return any(p.stat().st_mtime >= since and "Setting error condition" in p.read_text("utf-8", "replace") for p in logs)
+    return any(
+        p.stat().st_mtime >= since and "Setting error condition" in p.read_text("utf-8", "replace") for p in logs
+    )
 
 
 def steps(folder):

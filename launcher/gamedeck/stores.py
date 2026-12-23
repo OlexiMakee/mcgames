@@ -1,11 +1,12 @@
 """One class per store, all with the same methods. A new store needs a class here and a line in STORES.
 
-    launch_mac(key, game, language)
-    launch_windows(key, game, inst, profile, exe, language)  -> None when started; a function that starts it when the
-                                                                caller must first clean up the Rockstar launcher
-    install(key, game, profile, language)
-    uninstall(key, game, inst)
-    size(game, profile, language)  -> {disk, download, about} of what install would bring, None if unknown"""
+launch_mac(key, game, language)
+launch_windows(key, game, inst, profile, exe, language)  -> None when started; a function that starts it when the
+                                                            caller must first clean up the Rockstar launcher
+install(key, game, profile, language)
+uninstall(key, game, inst)
+size(game, profile, language)  -> {disk, download, about} of what install would bring, None if unknown"""
+
 import json
 import re
 import subprocess
@@ -71,6 +72,8 @@ class Epic:
         return ["--language", languages.CODE[language]] if language else []
 
     def launch_mac(self, key, g, language):
+        if g["app"] not in epic.installed():
+            return open_url(epic.of_mac_client()[g["app"]]["url"])  # Epic's own launcher has it, and starts it.
         spawn(epic.launch_command(g["app"], True) + self.language(language), key)
 
     def launch_windows(self, key, g, inst, profile, exe, language):
@@ -124,7 +127,10 @@ class Gog:
         if not gog.has_account():
             return None
         mac = profile["where"] == "mac"
-        return gog.download_size(json.loads(gog.gogdl("info", g["app"], "--platform", "osx" if mac else "windows")), languages.CODE.get(language))
+        return gog.download_size(
+            json.loads(gog.gogdl("info", g["app"], "--platform", "osx" if mac else "windows")),
+            languages.CODE.get(language),
+        )
 
     def install(self, key, g, profile, language):
         if not gog.has_account():
@@ -133,7 +139,11 @@ class Gog:
             raise RuntimeError("gog_busy")
         log_file(key).unlink(missing_ok=True)
         code = languages.CODE.get(language)
-        spawn(gog.install_command(g["app"], profile["where"] == "mac", bottle.bottle_path(), code), key, **gog.environment())
+        spawn(
+            gog.install_command(g["app"], profile["where"] == "mac", bottle.bottle_path(), code),
+            key,
+            **gog.environment(),
+        )
 
     def uninstall(self, key, g, inst):
         """To the Trash, not deleted: some GOG games keep their saves in their own folder."""

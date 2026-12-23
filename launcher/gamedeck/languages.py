@@ -1,6 +1,7 @@
 """Game languages: what a game offers, and what Steam is told to run it in.
 
 Ids are Steam's own names. `audio` = the language is voiced."""
+
 import re
 
 from .paths import CACHE, MAC_STEAM
@@ -10,17 +11,35 @@ from .store import read_json
 MAIN = ("english", "french", "ukrainian", "russian")
 # Steam ELanguage number -> (Steam id, code for Epic, PCGamingWiki names)
 TABLE = {
-    0: ("english", "en", "English"), 1: ("german", "de", "German"), 2: ("french", "fr", "French"),
-    3: ("italian", "it", "Italian"), 4: ("koreana", "ko", "Korean"), 5: ("spanish", "es", "Spanish"),
-    6: ("schinese", "zh-CN", "Simplified Chinese"), 7: ("tchinese", "zh-TW", "Traditional Chinese"),
-    8: ("russian", "ru", "Russian"), 9: ("thai", "th", "Thai"), 10: ("japanese", "ja", "Japanese"),
-    11: ("portuguese", "pt", "Portuguese"), 12: ("polish", "pl", "Polish"), 13: ("danish", "da", "Danish"),
-    14: ("dutch", "nl", "Dutch"), 15: ("finnish", "fi", "Finnish"), 16: ("norwegian", "no", "Norwegian"),
-    17: ("swedish", "sv", "Swedish"), 18: ("hungarian", "hu", "Hungarian"), 19: ("czech", "cs", "Czech"),
-    20: ("romanian", "ro", "Romanian"), 21: ("turkish", "tr", "Turkish"),
-    22: ("brazilian", "pt-BR", "Brazilian Portuguese"), 23: ("bulgarian", "bg", "Bulgarian"),
-    24: ("greek", "el", "Greek"), 25: ("arabic", "ar", "Arabic"), 26: ("ukrainian", "uk", "Ukrainian"),
-    27: ("latam", "es-MX", "Latin American Spanish"), 28: ("vietnamese", "vi", "Vietnamese"),
+    0: ("english", "en", "English"),
+    1: ("german", "de", "German"),
+    2: ("french", "fr", "French"),
+    3: ("italian", "it", "Italian"),
+    4: ("koreana", "ko", "Korean"),
+    5: ("spanish", "es", "Spanish"),
+    6: ("schinese", "zh-CN", "Simplified Chinese"),
+    7: ("tchinese", "zh-TW", "Traditional Chinese"),
+    8: ("russian", "ru", "Russian"),
+    9: ("thai", "th", "Thai"),
+    10: ("japanese", "ja", "Japanese"),
+    11: ("portuguese", "pt", "Portuguese"),
+    12: ("polish", "pl", "Polish"),
+    13: ("danish", "da", "Danish"),
+    14: ("dutch", "nl", "Dutch"),
+    15: ("finnish", "fi", "Finnish"),
+    16: ("norwegian", "no", "Norwegian"),
+    17: ("swedish", "sv", "Swedish"),
+    18: ("hungarian", "hu", "Hungarian"),
+    19: ("czech", "cs", "Czech"),
+    20: ("romanian", "ro", "Romanian"),
+    21: ("turkish", "tr", "Turkish"),
+    22: ("brazilian", "pt-BR", "Brazilian Portuguese"),
+    23: ("bulgarian", "bg", "Bulgarian"),
+    24: ("greek", "el", "Greek"),
+    25: ("arabic", "ar", "Arabic"),
+    26: ("ukrainian", "uk", "Ukrainian"),
+    27: ("latam", "es-MX", "Latin American Spanish"),
+    28: ("vietnamese", "vi", "Vietnamese"),
     30: ("indonesian", "id", "Indonesian"),
 }
 CODE = {s: c for s, c, _ in TABLE.values()}
@@ -30,16 +49,21 @@ CACHE_FILE = CACHE / "steam_languages.json"
 
 def from_store(rows):
     """Steam store API rows -> {id: audio}."""
-    return {TABLE[r["elanguage"]][0]: bool(r.get("full_audio")) for r in rows
-            if r.get("supported") and r.get("elanguage") in TABLE}
+    return {
+        TABLE[r["elanguage"]][0]: bool(r.get("full_audio"))
+        for r in rows
+        if r.get("supported") and r.get("elanguage") in TABLE
+    }
 
 
 def from_wiki(text):
     """PCGamingWiki localization table -> {id: audio}. "hackable" is a fan patch, not a menu option."""
     out = {}
     for body in re.findall(r"\{\{L10n/switch(.*?)\n\}\}", text, re.S | re.I):
-        f = {k.lower(): v.strip().lower() if k.lower() != "language" else v.strip()
-             for k, v in re.findall(r"^\s*\|\s*(\w+)\s*=([^\n]*)", body, re.M)}
+        f = {
+            k.lower(): v.strip().lower() if k.lower() != "language" else v.strip()
+            for k, v in re.findall(r"^\s*\|\s*(\w+)\s*=([^\n]*)", body, re.M)
+        }
         name = WIKI.get(re.sub(r"\s*\{\{.*|\s*<.*", "", f.get("language", "")))
         if name and "true" in (f.get("interface"), f.get("subtitles"), f.get("audio")):
             out[name] = f.get("audio") == "true"
@@ -88,4 +112,4 @@ def set_steam_language(text, language):
         raise ValueError("no UserConfig in the manifest")
     body, line = m[2], '"language"\t\t"%s"' % language
     body = re.sub(r'"language"\s*"\w*"', line, body) if '"language"' in body else "\n\t\t" + line + body
-    return text[:m.start(2)] + body + text[m.end(2):]
+    return text[: m.start(2)] + body + text[m.end(2) :]

@@ -1,53 +1,123 @@
 // The side menu: views, facts about this Mac, settings.
-import {el, icon} from "./dom.js";
+import {el} from "./dom.js";
+import {icon} from "./icons.js";
 import {S, T, call, put, redraw, say, ui} from "./state.js";
 import {day, loading} from "./format.js";
 import {fade, glide} from "./motion.js";
 import {close} from "./game.js";
 
 export const VIEWS = {
-  favorite: g => g.favorite, installed: g => !!g.installed || loading(g.key), all: () => true,
-  ...Object.fromEntries(["native", "works", "good", "unlikely", "anticheat", "unknown", "bad"].map(v => [v, g => g.verdict === v])),
+  favorite: g => g.favorite,
+  installed: g => !!g.installed || loading(g.key),
+  all: () => true,
+  ...Object.fromEntries(
+    ["native", "works", "good", "unlikely", "anticheat", "unknown", "bad"].map(v => [v, g => g.verdict === v]),
+  ),
   issues: g => g.verdict === "issues" || g.verdict === "setup",
 };
 
 export function open(view) {
-  ui.view = view; ui.query = ""; say("");
+  ui.view = view;
+  ui.query = "";
+  say("");
   // Settings are about everything, not about the open game.
-  if (ui.open && !(view in VIEWS)) close(); else redraw();
+  if (ui.open && !(view in VIEWS)) close();
+  else redraw();
   document.querySelector("main").scrollTop = 0;
   fade(document.getElementById("grid"));
 }
 
 // Open it shows names and numbers, closed only the icons; they stay where they are, so nothing jumps.
 export function side() {
-  const row = (id, name, more = {}, ...rest) => el("button", {key: id, title: S.sidebar ? "" : name, "aria-label": name, onclick: () => open(id), ...more}, icon(more.icon || id), el("span", {className: "name"}, name), rest);
-  const item = (id, name, n, more) => row(id, name, {"aria-current": ui.view === id, ...more}, n != null && el("span", {className: "n"}, String(n)));
+  const row = (id, name, more = {}, ...rest) =>
+    el(
+      "button",
+      {key: id, title: S.sidebar ? "" : name, "aria-label": name, onclick: () => open(id), ...more},
+      icon(more.icon || id),
+      el("span", {className: "name"}, name),
+      rest,
+    );
+  const item = (id, name, n, more) =>
+    row(id, name, {"aria-current": ui.view === id, ...more}, n != null && el("span", {className: "n"}, String(n)));
   const group = names => Object.entries(names).map(([id, name]) => item(id, name, S.games.filter(VIEWS[id]).length));
-  const {native, ...mine} = T.views, fold = S.sidebar ? T.fold : T.unfold;
-  return [el("div", {id: "brand"},
-      el("button", {title: fold, "aria-label": fold, "aria-expanded": !!S.sidebar, onclick: () => flip("sidebar", true)}, icon(S.sidebar ? "less" : "more")), el("span", {className: "name"}, "McGames")),
-    group(mine), el("hr"), group({native}),
-    el("h2", {title: S.sidebar ? "" : T.windowsGames}, icon("windows"), el("span", {className: "name"}, T.windowsGames)), group(Object.fromEntries(Object.entries(T.windowsViews).filter(([id]) => id !== "bad" || S.games.some(VIEWS.bad)))),
-    el("div", {className: "foot"}, machine()), el("div", {className: "stay"},
-      item("settings", T.settings))];
+  const {native, ...mine} = T.views,
+    fold = S.sidebar ? T.fold : T.unfold;
+  return [
+    el(
+      "div",
+      {id: "brand"},
+      el(
+        "button",
+        {title: fold, "aria-label": fold, "aria-expanded": !!S.sidebar, onclick: () => flip("sidebar", true)},
+        icon(S.sidebar ? "less" : "more"),
+      ),
+      el("span", {className: "name"}, "McGames"),
+    ),
+    group(mine),
+    el("hr"),
+    group({native}),
+    el(
+      "h2",
+      {title: S.sidebar ? "" : T.windowsGames},
+      icon("windows"),
+      el("span", {className: "name"}, T.windowsGames),
+    ),
+    group(Object.fromEntries(Object.entries(T.windowsViews).filter(([id]) => id !== "bad" || S.games.some(VIEWS.bad)))),
+    el("div", {className: "foot"}, machine()),
+    el("div", {className: "stay"}, item("settings", T.settings)),
+  ];
 }
 
 // Remembered between starts. The page changes at once and does not wait for the answer.
 export function flip(key, moves) {
-  const on = !S[key], change = () => { put({[key]: on}); redraw(); };
+  const on = !S[key],
+    change = () => {
+      put({[key]: on});
+      redraw();
+    };
   moves ? glide(change) : change();
   call("config", {[key]: on}).catch(() => {});
 }
 
 // Facts about this Mac: two lines, and the rest on demand.
 function machine() {
-  const hw = S.hardware, d = S.disk, big = n => Math.round(n / 1e9), lines = list => list.map(x => el("p", {}, x));
-  return el("div", {id: "machine", className: S.mac_info ? "open" : ""},
-    el("button", {"aria-expanded": !!S.mac_info, onclick: () => flip("mac_info")},
-      el("span", {}, el("b", {}, hw.chip), lines([T.cores(hw.cpu_cores[0] + hw.cpu_cores[1], hw.gpu_cores), `${hw.ram_gb} ${T.gb} RAM`])), icon(S.mac_info ? "down" : "up")),
-    el("div", {className: "more"}, el("div", {}, lines([`macOS ${hw.macos}`, ...S.displays.map(T.displayName),
-        `${T.gamepad}: ${S.gamepads.map(g => g.name + (g.cable ? "" : ", Bluetooth")).join("; ") || T.noGamepad}`, T.free(big(d.free), big(d.total))]),
-      el("div", {className: d.free < 5e10 ? "meter low" : "meter"}, el("i", {}, el("i", {style: `width:${Math.round(100 * (1 - d.free / d.total))}%`}))),
-      lines([S.busy.refresh ? T.refreshing : S.refreshed ? T.refreshed(day(S.refreshed)) : T.noBase]))));
+  const hw = S.hardware,
+    d = S.disk,
+    big = n => Math.round(n / 1e9),
+    lines = list => list.map(x => el("p", {}, x));
+  return el(
+    "div",
+    {id: "machine", className: S.mac_info ? "open" : ""},
+    el(
+      "button",
+      {"aria-expanded": !!S.mac_info, onclick: () => flip("mac_info")},
+      el(
+        "span",
+        {},
+        el("b", {}, hw.chip),
+        lines([T.cores(hw.cpu_cores[0] + hw.cpu_cores[1], hw.gpu_cores), `${hw.ram_gb} ${T.gb} RAM`]),
+      ),
+      icon(S.mac_info ? "down" : "up"),
+    ),
+    el(
+      "div",
+      {className: "more"},
+      el(
+        "div",
+        {},
+        lines([
+          `macOS ${hw.macos}`,
+          ...S.displays.map(T.displayName),
+          `${T.gamepad}: ${S.gamepads.map(g => g.name + (g.cable ? "" : ", Bluetooth")).join("; ") || T.noGamepad}`,
+          T.free(big(d.free), big(d.total)),
+        ]),
+        el(
+          "div",
+          {className: d.free < 5e10 ? "meter low" : "meter"},
+          el("i", {}, el("i", {style: `width:${Math.round(100 * (1 - d.free / d.total))}%`})),
+        ),
+        lines([S.busy.refresh ? T.refreshing : S.refreshed ? T.refreshed(day(S.refreshed)) : T.noBase]),
+      ),
+    ),
+  );
 }

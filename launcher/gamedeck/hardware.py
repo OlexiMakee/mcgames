@@ -1,4 +1,5 @@
 """Facts about this Mac and the installed free tools."""
+
 import json
 import plistlib
 import re
@@ -12,7 +13,7 @@ from .paths import BASE, LEGENDARY, WHISKY_CMD, WHISKY_LIBS
 def _out(*cmd):
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.strip()
-    except (OSError, subprocess.TimeoutExpired):
+    except OSError, subprocess.TimeoutExpired:
         return ""
 
 
@@ -20,7 +21,7 @@ def _plist(path):
     try:
         with open(path, "rb") as f:
             return plistlib.load(f)
-    except (OSError, plistlib.InvalidFileException):
+    except OSError, plistlib.InvalidFileException:
         return {}
 
 
@@ -36,13 +37,19 @@ def parse_gamepads(text):
         except ValueError:
             continue
         if d.get("PrimaryUsage") in (4, 5) and d.get("Transport") and d.get("Product"):
-            found[(d["Product"], d["Transport"], d.get("LocationID"))] = {"name": d["Product"], "cable": d["Transport"] == "USB"}
+            found[(d["Product"], d["Transport"], d.get("LocationID"))] = {
+                "name": d["Product"],
+                "cable": d["Transport"] == "USB",
+            }
     return list(found.values())
 
 
 def gamepads(max_age=5):
     if time.monotonic() - _pads["at"] > max_age or not _pads["at"]:
-        _pads.update(at=time.monotonic(), list=parse_gamepads(_out("hidutil", "list", "--ndjson", "--matching", '{"PrimaryUsagePage":1}')))
+        _pads.update(
+            at=time.monotonic(),
+            list=parse_gamepads(_out("hidutil", "list", "--ndjson", "--matching", '{"PrimaryUsagePage":1}')),
+        )
     return _pads["list"]
 
 
@@ -57,8 +64,7 @@ def detect():
     engine = _plist(WHISKY_LIBS / "WhiskyWineVersion.plist")
     v = engine.get("version", {})
     libs = WHISKY_LIBS
-    d3dmetal = any((libs / "Wine/lib/external").glob("D3DMetal.framework")) or any(
-        libs.glob("*/D3DMetal.framework"))
+    d3dmetal = any((libs / "Wine/lib/external").glob("D3DMetal.framework")) or any(libs.glob("*/D3DMetal.framework"))
     return {
         "chip": _out("sysctl", "-n", "machdep.cpu.brand_string"),
         "cpu_cores": [int(_out("sysctl", "-n", "hw.perflevel%d.physicalcpu" % i) or 0) for i in (0, 1)],

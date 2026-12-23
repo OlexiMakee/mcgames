@@ -31,6 +31,7 @@ def api():
         c.request(method, path, body and json.dumps(body), headers)
         r = c.getresponse()
         return r.status, r.read()
+
     yield svc, token, req
     h.shutdown()
 
@@ -61,13 +62,16 @@ def test_a_failed_reading_is_an_answer_not_a_broken_connection(api):
 
     def broken():
         raise OSError("busy")
+
     svc.live = broken
     assert req("GET", "/api/live", **{"X-Token": token})[0] == 503
 
 
 def test_page_asks_only_for_actions_that_exist():
     import re
+
     from gamedeck.paths import WEB
+
     code = "".join(p.read_text("utf-8") for p in WEB.glob("*.js"))
     asked = set(re.findall(r'\b(?:act|call)\("([a-z_]+)"', code)) - {"live", "state", "removal"}
     assert len(asked) > 15 and asked <= set(server.actions(None))
@@ -75,6 +79,7 @@ def test_page_asks_only_for_actions_that_exist():
 
 def test_every_page_module_is_served(api):
     import re
+
     req = api[2]
     names = re.findall(r'from "\./(\w+\.js)"', "".join(p.read_text("utf-8") for p in server.WEB.glob("*.js")))
     assert names and all(req("GET", "/" + n)[0] == 200 for n in set(names))

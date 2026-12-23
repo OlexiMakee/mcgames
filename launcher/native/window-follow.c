@@ -22,7 +22,10 @@ static void follow(HWND w, HMONITOR first) {
         LONG style = GetWindowLongW(w, GWL_STYLE);
         LONG bare = (style & ~(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)) | WS_POPUP;
         MONITORINFO m = {sizeof m};
-        if (!GetMonitorInfoW(first ? first : MonitorFromWindow(w, MONITOR_DEFAULTTOPRIMARY), &m)) { first = NULL; continue; }
+        if (!GetMonitorInfoW(first ? first : MonitorFromWindow(w, MONITOR_DEFAULTTOPRIMARY), &m)) {
+            first = NULL;
+            continue;
+        }
         first = NULL;
         if (style == bare && !memcmp(&now, &m.rcMonitor, sizeof now)) continue;
         if (style != bare) SetWindowLongW(w, GWL_STYLE, bare);

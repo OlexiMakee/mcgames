@@ -1,4 +1,5 @@
-"""A newer DXMT inside Whisky's engine. The replaced files are kept, so `restore` brings them back."""
+"""A newer DXMT inside Whisky's engine. The replaced files are kept in the backup folder."""
+
 import hashlib
 import os
 import shutil
@@ -8,7 +9,8 @@ from .paths import DATA, WHISKY_LIBS
 BACKUP = DATA / "backup/dxmt-original"
 WINE = "Wine/lib/wine"
 MARKER, STUB = b"Wine builtin DLL", slice(64, 96)
-# winemetal.so of DXMT 0.80, the one that came with engine 4.8.11. Any other version is left alone: it may be newer than ours.
+# winemetal.so of DXMT 0.80, the one that came with engine 4.8.11. Any other version is left alone: it may be newer
+# than ours.
 SHIPPED = "117a9e5f959a7c13e156947b07f18f055804ee8f2023f0ae461f3f23184d6e18"
 
 
@@ -25,7 +27,7 @@ def like_original(new, old):
     """Whisky refuses D3D DLLs that carry Wine's builtin marker, and upstream releases do. The marker sits in the
     unused DOS stub, so taking those 32 bytes from the shipped DLL changes no code."""
     if new[STUB].startswith(MARKER) and not old[STUB].startswith(MARKER):
-        return new[:STUB.start] + old[STUB] + new[STUB.stop:]
+        return new[: STUB.start] + old[STUB] + new[STUB.stop :]
     return new
 
 
@@ -54,9 +56,3 @@ def install(release, libs=WHISKY_LIBS, backup=BACKUP):
         shutil.copy2(libs / rel, backup / rel)
     for src, rel in pairs:
         put(src, libs / rel, backup / rel)
-
-
-def restore(libs=WHISKY_LIBS, backup=BACKUP):
-    for p in backup.rglob("*"):
-        if p.is_file():
-            put(p, libs / p.relative_to(backup))

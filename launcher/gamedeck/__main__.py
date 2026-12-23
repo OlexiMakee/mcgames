@@ -1,4 +1,5 @@
 """Command line: python -m gamedeck <command>. JSON on stdout, exit 1 on a refused action."""
+
 import argparse
 import json
 import sys
@@ -20,7 +21,14 @@ def run_setup():
 
     failed = setup.install(report)
     for name, ok in setup.state():
-        print("%s %s%s" % ("ok     " if ok and name not in failed else "missing", name, ": " + failed[name] if name in failed else ""))
+        print(
+            "%s %s%s"
+            % (
+                "ok     " if ok and name not in failed else "missing",
+                name,
+                ": " + failed[name] if name in failed else "",
+            )
+        )
     return 1 if failed else 0
 
 
@@ -32,8 +40,11 @@ def main(argv=None):
     sub.add_parser("refresh", help="update the library and web evidence now")
     sub.add_parser("setup", help="install or repair Whisky, Wine, DXMT, Windows Steam")
     sub.add_parser("hud", help="show or hide the numbers over the running game")
-    for name, text in (("game", "profile, evidence and history of one game"), ("launch", "apply profile and play"),
-                       ("apply", "write the profile into Whisky without playing")):
+    for name, text in (
+        ("game", "profile, evidence and history of one game"),
+        ("launch", "apply profile and play"),
+        ("apply", "write the profile into Whisky without playing"),
+    ):
         sub.add_parser(name, help=text).add_argument("key", help="steam:<appid> or epic:<app name>")
     a = ap.parse_args(argv)
     if a.cmd == "setup":
@@ -43,10 +54,15 @@ def main(argv=None):
         serve(svc)
         return 0
     try:
-        out = {"state": svc.state, "refresh": lambda: svc.refresh(background=False), "hud": svc.toggle_overlay,
-               "game": lambda: svc.game(a.key), "launch": lambda: svc.player.launch(a.key),
-               "apply": lambda: svc.profiles.write(a.key)}[a.cmd]()
-    except (RuntimeError, KeyError) as e:
+        out = {
+            "state": svc.state,
+            "refresh": lambda: svc.refresh(background=False),
+            "hud": svc.toggle_overlay,
+            "game": lambda: svc.game(a.key),
+            "launch": lambda: svc.player.launch(a.key),
+            "apply": lambda: svc.profiles.write(a.key),
+        }[a.cmd]()
+    except (RuntimeError, ValueError, KeyError) as e:
         print(json.dumps({"error": str(e)}))
         return 1
     print(json.dumps(out, ensure_ascii=False))

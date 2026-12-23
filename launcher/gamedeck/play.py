@@ -1,15 +1,29 @@
 """Play: puts everything a game needs in place, in the right order, and starts it on the chosen monitor."""
+
 import os
 import signal
 import threading
 import time
-from pathlib import Path
 
-from . import advisor, apps, bottle, choices, displays, engine, epic, graphics, hud, library, mac_steam, rockstar, steam_client
-from .monitor import log_sizes, new_log_lines, processes
-from .running import START_SECONDS
+from . import (
+    advisor,
+    apps,
+    bottle,
+    choices,
+    displays,
+    engine,
+    epic,
+    graphics,
+    hud,
+    library,
+    mac_steam,
+    rockstar,
+    steam_client,
+)
+from .monitor import log_sizes, new_log_lines, processes, windows_running
 from .paths import ROOT, WHISKY_CMD
 from .proc import spawn
+from .running import START_SECONDS
 from .store import config, event
 
 FOLLOW = ROOT / "native/bin/window-follow.exe"
@@ -34,7 +48,8 @@ class Player:
         self.lock = threading.RLock()
 
     def launch(self, key, replace=False):
-        """One game at a time: two would share the memory and the same bottle DLLs. `replace` closes the running one first."""
+        """One game at a time: two would share the memory and the same bottle DLLs. `replace` closes the running one
+        first."""
         run = self.running
         inst = library.installed().get(key) if replace else None
         if inst and inst["ready"] and not run.starting:
@@ -88,7 +103,7 @@ class Player:
         extra, have = [x[4:] for x in p["todo"] if x.startswith("app:")], apps.installed(bottle.bottle_path())
         if not all(have[x] for x in extra):
             raise RuntimeError("component_missing")
-        if not engine.correct():
+        if not engine.ensure(lambda: not windows_running()):
             event("engine_unknown")
         for x in extra:
             apps.prepare(x)
@@ -102,7 +117,8 @@ class Player:
     # ---- monitors
 
     def use_display(self, key, inst):
-        """Tell the game its monitor and match the resolution to it. Games without such a setting open on the main one."""
+        """Tell the game its monitor and match the resolution to it. Games without such a setting open on the main
+        one."""
         if inst["where"] != "windows":
             return
         monitors, user = displays.connected(max_age=0), choices.of(key)
@@ -129,8 +145,19 @@ class Player:
         for row in processes():
             if row[3].lower().endswith("\\" + FOLLOW.name):
                 os.kill(row[0], signal.SIGTERM)
-        spawn([str(WHISKY_CMD), "run", config()["bottle"], str(FOLLOW), "--", name, str(d["x"] + d["width"] // 2),
-                    str(d["y"] + d["height"] // 2)], "window")
+        spawn(
+            [
+                str(WHISKY_CMD),
+                "run",
+                config()["bottle"],
+                str(FOLLOW),
+                "--",
+                name,
+                str(d["x"] + d["width"] // 2),
+                str(d["y"] + d["height"] // 2),
+            ],
+            "window",
+        )
 
     def window_moved(self, key, display):
         """The player dragged the game to another monitor. While the chosen one is unplugged the choice stays:

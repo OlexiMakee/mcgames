@@ -1,9 +1,10 @@
 """Downloads and removals: games, the extra launchers some games need, and the common parts."""
+
 import threading
 import time
 
-from . import apps, bottle, choices, epic, gog, library, setup
-from .monitor import processes
+from . import apps, bottle, choices, epic, gog, library, setup, sizes
+from .monitor import processes, windows_running
 from .paths import CACHE, WHISKY_CMD
 from .proc import spawn, wait_until
 from .store import config, event
@@ -36,6 +37,7 @@ class Games:
             self.removing = key
         try:
             event("uninstall", key=key, where=inst["where"])
+            sizes.remember(key, inst)
             self.stores[g["store"]].uninstall(key, g, inst)
         finally:
             self.removing = None
@@ -44,9 +46,16 @@ class Games:
     def downloads(installed):
         """{key: numbers for the bar}. {"stopped": True} = a download of Epic or GOG that broke off and can go on.
         `by` names the client that downloads; without it this launcher does."""
-        out = {k: {"done": i["done"], "total": i["total"], "percent": 100 * i["done"] / i["total"] if i["total"] else 0,
-                   "by": "mac_steam" if i["where"] == "mac" else "steam"}
-               for k, i in installed.items() if not i["ready"] and k.startswith("steam:")}
+        out = {
+            k: {
+                "done": i["done"],
+                "total": i["total"],
+                "percent": 100 * i["done"] / i["total"] if i["total"] else 0,
+                "by": "mac_steam" if i["where"] == "mac" else "steam",
+            }
+            for k, i in installed.items()
+            if not i["ready"] and k.startswith("steam:")
+        }
         # Logs of finished games stay on the disk; only the others are worth asking about.
         logs = [x for x in (CACHE / "run").glob("epic-*.log") if "epic:" + x.stem[5:] not in installed]
         active = epic.installing() if logs else set()
@@ -62,8 +71,12 @@ class Games:
         logs = [x for x in (CACHE / "run").glob("gog-*.log") if "gog:" + x.stem[4:] not in installed]
         active = gog.installing() if logs else set()
         for log in logs:
-            if log.stem[4:] in active or gog.interrupted(bottle.bottle_path()):
-                out["gog:" + log.stem[4:]] = {"percent": 0, **gog.progress(log), **({} if log.stem[4:] in active else {"stopped": True})}
+            if log.stem[4:] in active or gog.interrupted(bottle.bottle_path(), gog.progress(log)):
+                out["gog:" + log.stem[4:]] = {
+                    "percent": 0,
+                    **gog.progress(log),
+                    **({} if log.stem[4:] in active else {"stopped": True}),
+                }
         return out
 
 
@@ -116,7 +129,7 @@ class Components:
         apps.prepare(name)
         spawn([str(WHISKY_CMD), "run", config()["bottle"], *apps.install_command(name)], "app-" + name)
         event("app_installer", app=name)
-        wait_until(lambda: apps.installing(processes(), name), 60)
+        wait_until(lambda: apps.installing(processes(), name), 60, "installer_did_not_start")
         while apps.installing(processes(), name):
             apps.prepare(name)
             time.sleep(1)
@@ -138,7 +151,7 @@ class CommonParts:
         with self.lock:
             if self.job and "failed" not in self.job:
                 return
-            if any(r[3].lower().endswith(".exe") for r in processes()):
+            if windows_running():
                 raise RuntimeError("windows_running")
             self.job = {"step": "", "done": 0, "total": 0}
         threading.Thread(target=self.work, daemon=True).start()

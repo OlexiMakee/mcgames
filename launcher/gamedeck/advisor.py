@@ -1,11 +1,17 @@
 """Pure rules over one finished session: measurements + log signatures -> suggestions.
 
 A suggestion is {code, change, facts}. `change` is None when only the player can act."""
+
 import re
 
 SIGNATURES = (
-    ("missing_dll", re.compile(
-        r"Library (\S+\.dll) \(which is needed by L\"[^\"]*(?:steamapps\\\\common|Epic Games)[^\"]*\"\) not found", re.I)),
+    (
+        "missing_dll",
+        re.compile(
+            r"Library (\S+\.dll) \(which is needed by L\"[^\"]*(?:steamapps\\\\common|Epic Games)[^\"]*\"\) not found",
+            re.I,
+        ),
+    ),
     ("no_d3d12", re.compile(r"d3d12.*(not supported|failed|not found)|D3D12CreateDevice.*fail", re.I)),
     ("device_lost", re.compile(r"DEVICE_REMOVED|DEVICE_LOST|VK_ERROR_DEVICE_LOST|device lost", re.I)),
     ("out_of_memory", re.compile(r"out of memory|E_OUTOFMEMORY|VK_ERROR_OUT_OF", re.I)),
@@ -57,6 +63,7 @@ def segments(samples, size=15):
                 runs.append((key, []))
             runs[-1][1].append(block[:])
         block.clear()
+
     for s in samples:
         if s.get("setup", setup) != setup:
             close()
@@ -68,14 +75,22 @@ def segments(samples, size=15):
     groups, out = {}, []
     for i, (key, blocks) in enumerate(runs):
         # The blocks where settings changed mix two results.
-        blocks = blocks[bool(i):len(blocks) - (i < len(runs) - 1)] or (blocks if len(runs) == 1 else [])
+        blocks = blocks[bool(i) : len(blocks) - (i < len(runs) - 1)] or (blocks if len(runs) == 1 else [])
         if blocks:
             groups.setdefault(key, []).extend(s for b in blocks for s in b)
     for (res, level, cap), rows in groups.items():
         fps, gpu = [s["fps"] for s in rows if s.get("fps")], [s["gpu"] for s in rows if s.get("gpu") is not None]
-        out.append({"resolution": res, "level": level, "fps_cap": cap, "fps_avg": round(sum(fps) / len(fps), 1),
-                    "fps_low": round(percentile(fps, 0.05), 1), "fps_samples": len(fps),
-                    "gpu": round(percentile(gpu, 0.5)) if gpu else None})
+        out.append(
+            {
+                "resolution": res,
+                "level": level,
+                "fps_cap": cap,
+                "fps_avg": round(sum(fps) / len(fps), 1),
+                "fps_low": round(percentile(fps, 0.05), 1),
+                "fps_samples": len(fps),
+                "gpu": round(percentile(gpu, 0.5)) if gpu else None,
+            }
+        )
     # Menus and videos barely load the GPU; next to real play they only blur the picture.
     busy = max((g["gpu"] or 0 for g in out), default=0)
     out = [g for g in out if busy < 60 or (g["gpu"] or 0) >= 30]
@@ -85,8 +100,10 @@ def segments(samples, size=15):
 def summarize(samples):
     """samples: [{fps, gpu, cpu, rss_mb, swap_mb, thermal}] with None for missing readings.
     The headline FPS is that of the settings played longest: a mean over different limits describes none of them."""
+
     def col(k):
         return [s[k] for s in samples if s.get(k) is not None]
+
     fps = [x for x in col("fps") if x > 0]
     swap = col("swap_mb")
     seg = segments(samples)
@@ -102,7 +119,8 @@ def summarize(samples):
         "rss_mb": max(col("rss_mb"), default=None),
         "swap_growth_mb": round(max(swap) - swap[0]) if swap else 0,
         "hot": any(col("thermal")),
-        **main, "by_settings": seg,
+        **main,
+        "by_settings": seg,
     }
 
 
@@ -172,8 +190,12 @@ def advise(session, settings, hw, baseline=None, tried=(), level=None):
     elif s["fps_avg"] < 40:
         if (s["gpu"] or 0) >= 85:
             lower = {"medium": "low", "high": "medium"}.get(level)
-            add("gpu_limited", {"level": lower} if lower else other_backend() if windows else None,
-                fps=s["fps_avg"], gpu=s["gpu"])
+            add(
+                "gpu_limited",
+                {"level": lower} if lower else other_backend() if windows else None,
+                fps=s["fps_avg"],
+                gpu=s["gpu"],
+            )
         elif windows:
             add("cpu_limited", fps=s["fps_avg"], gpu=s["gpu"])
     elif s["fps_low"] < s["fps_avg"] * 0.5:

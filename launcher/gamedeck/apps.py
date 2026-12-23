@@ -1,25 +1,38 @@
 """The Windows programs of the stores. Some games refuse to start without one. Offered, never installed silently."""
-import json
-import os
 
-from . import bottle, rockstar
+import json
+
+from . import bottle, files, rockstar
 from .net import fetch
 from .paths import CACHE
 
 # Official installer addresses of each vendor.
 APPS = {
-    "ea": {"url": "https://origin-a.akamaihd.net/EA-Desktop-Client-Download/installer-releases/EAappInstaller.exe",
-           "exe": "drive_c/Program Files/Electronic Arts/EA Desktop/EA Desktop/EADesktop.exe"},
-    "ubisoft": {"url": "https://static3.cdn.ubi.com/orbit/launcher_installer/UbisoftConnectInstaller.exe",
-                "exe": "drive_c/Program Files (x86)/Ubisoft/Ubisoft Game Launcher/UbisoftConnect.exe"},
-    "rockstar": {"url": "https://gamedownloads.rockstargames.com/public/installer/Rockstar-Games-Launcher.exe",
-                 "exe": "drive_c/Program Files/Rockstar Games/Launcher/Launcher.exe"},
-    "epic": {"url": "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncherInstaller.msi",
-             "exe": "drive_c/Program Files/Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe"},
-    "gog": {"url": "https://webinstallers.gog-statics.com/download/GOG_Galaxy_2.0.exe",
-            "exe": "drive_c/Program Files/GOG Galaxy/GalaxyClient.exe"},
-    "battlenet": {"url": "https://downloader.battle.net/download/getInstallerForGame?os=win&gameProgram=BATTLENET_APP&version=Live",
-                  "file": "Battle.net-Setup.exe", "exe": "drive_c/Program Files (x86)/Battle.net/Battle.net Launcher.exe"},
+    "ea": {
+        "url": "https://origin-a.akamaihd.net/EA-Desktop-Client-Download/installer-releases/EAappInstaller.exe",
+        "exe": "drive_c/Program Files/Electronic Arts/EA Desktop/EA Desktop/EADesktop.exe",
+    },
+    "ubisoft": {
+        "url": "https://static3.cdn.ubi.com/orbit/launcher_installer/UbisoftConnectInstaller.exe",
+        "exe": "drive_c/Program Files (x86)/Ubisoft/Ubisoft Game Launcher/UbisoftConnect.exe",
+    },
+    "rockstar": {
+        "url": "https://gamedownloads.rockstargames.com/public/installer/Rockstar-Games-Launcher.exe",
+        "exe": "drive_c/Program Files/Rockstar Games/Launcher/Launcher.exe",
+    },
+    "epic": {
+        "url": "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncherInstaller.msi",
+        "exe": "drive_c/Program Files/Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe",
+    },
+    "gog": {
+        "url": "https://webinstallers.gog-statics.com/download/GOG_Galaxy_2.0.exe",
+        "exe": "drive_c/Program Files/GOG Galaxy/GalaxyClient.exe",
+    },
+    "battlenet": {
+        "url": "https://downloader.battle.net/download/getInstallerForGame?os=win&gameProgram=BATTLENET_APP&version=Live",
+        "file": "Battle.net-Setup.exe",
+        "exe": "drive_c/Program Files (x86)/Battle.net/Battle.net Launcher.exe",
+    },
 }
 
 
@@ -29,7 +42,10 @@ def installed(prefix):
 
 # The Rockstar launcher fails to initialize with DXVK and D3DMetal. GOG Galaxy does not start without d3d12.dll, which
 # Whisky's standard settings switch off.
-SETTINGS = {"rockstar": {"graphicsBackend": "dxmt", "dxvk": False}, "gog": {"graphicsBackend": "wined3d", "dxvk": False}}
+SETTINGS = {
+    "rockstar": {"graphicsBackend": "dxmt", "dxvk": False},
+    "gog": {"graphicsBackend": "wined3d", "dxvk": False},
+}
 ENVIRONMENT = {"gog": {"QT_QUICK_BACKEND": "software"}}
 GALAXY_CONFIG = "drive_c/ProgramData/GOG.com/Galaxy/config.json"
 
@@ -38,7 +54,9 @@ def programs(name, prefix):
     """Everything that needs SETTINGS: the launcher is started by its installer, by itself and by its updater."""
     if name != "rockstar":
         return [prefix / APPS[name]["exe"]]
-    return [installer(name)] + [prefix / rockstar.FOLDER / "Launcher" / n for n in ("Launcher.exe", "LauncherPatcher.exe")]
+    return [installer(name)] + [
+        prefix / rockstar.FOLDER / "Launcher" / n for n in ("Launcher.exe", "LauncherPatcher.exe")
+    ]
 
 
 def fix_galaxy(prefix):
@@ -49,16 +67,13 @@ def fix_galaxy(prefix):
     file = prefix / GALAXY_CONFIG
     try:
         d = json.loads(file.read_text("utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         d = {}
     flags = d.get("chromiumClientAppArguments")
     flags = flags if isinstance(flags, dict) else {"--disable-renderer-accessibility": ""}
     if "--disable-gpu" not in flags:
         d["chromiumClientAppArguments"] = {**flags, "--disable-gpu": ""}
-        file.parent.mkdir(parents=True, exist_ok=True)
-        new = file.with_name("config.new")
-        new.write_text(json.dumps(d, indent=5), "utf-8")
-        os.replace(new, file)
+        files.replace(file, json.dumps(d, indent=5).encode())
     return True
 
 

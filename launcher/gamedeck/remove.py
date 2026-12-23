@@ -1,6 +1,7 @@
 """Taking McGames off this Mac. Everything goes to the Trash, so nothing is lost until the person empties it.
 
 The program and its downloaded data always go. Everything else is a separate choice, off until it is ticked."""
+
 import os
 import shutil
 import subprocess
@@ -54,7 +55,7 @@ def remove(names, app=APP, trash=to_trash):
     if CACHE.exists():
         trash(CACHE)
     trash(Path(app))
-    shutil.rmtree(place.SUPPORT, ignore_errors=True)  # The remembered folder and a tool of 12 MB
+    shutil.rmtree(place.SUPPORT, ignore_errors=True)  # The remembered folder, signing key, engine copy, gogdl
     drop_empty(BASE)
 
 

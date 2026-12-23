@@ -1,4 +1,6 @@
 """Steam library: local client files for ownership, public store API for names."""
+
+import itertools
 import json
 import re
 import urllib.parse
@@ -22,7 +24,7 @@ def playtime(localconfig_text):
     m = re.search(r'"apps"\s*\{', localconfig_text, re.I)
     if not m:
         return {}
-    rest, depth, end = localconfig_text[m.end():], 1, 0
+    rest, depth, end = localconfig_text[m.end() :], 1, 0
     while depth and end < len(rest):
         depth += (rest[end] == "{") - (rest[end] == "}")
         end += 1
@@ -67,7 +69,8 @@ def installed(steamapps):
             "ready": bool(int(f.get("StateFlags", 0)) & 4),
             "dir": str(Path(steamapps) / "common" / f.get("installdir", "")),
             "size": int(f.get("SizeOnDisk", 0) or 0),
-            "done": int(f.get("BytesDownloaded", 0) or 0), "total": int(f.get("BytesToDownload", 0) or 0),
+            "done": int(f.get("BytesDownloaded", 0) or 0),
+            "total": int(f.get("BytesToDownload", 0) or 0),
         }
     return out
 
@@ -75,9 +78,11 @@ def installed(steamapps):
 def manifest(appid, name, folder, branch, language="english"):
     """Minimal manifest: StateFlags 2 = update required, so Steam queues the download itself."""
     esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
-    return ('"AppState"\n{\n\t"appid"\t\t"%d"\n\t"Universe"\t\t"1"\n\t"name"\t\t"%s"\n\t"StateFlags"\t\t"2"\n'
-            '\t"installdir"\t\t"%s"\n\t"UserConfig"\n\t{\n\t\t"language"\t\t"%s"\n\t\t"BetaKey"\t\t"%s"\n\t}\n'
-            '\t"MountedConfig"\n\t{\n\t}\n}\n') % (appid, esc(name), esc(folder), language, esc(branch))
+    return (
+        '"AppState"\n{\n\t"appid"\t\t"%d"\n\t"Universe"\t\t"1"\n\t"name"\t\t"%s"\n\t"StateFlags"\t\t"2"\n'
+        '\t"installdir"\t\t"%s"\n\t"UserConfig"\n\t{\n\t\t"language"\t\t"%s"\n\t\t"BetaKey"\t\t"%s"\n\t}\n'
+        '\t"MountedConfig"\n\t{\n\t}\n}\n'
+    ) % (appid, esc(name), esc(folder), language, esc(branch))
 
 
 def owned_ids(bottle):
@@ -86,7 +91,7 @@ def owned_ids(bottle):
         p = d / "config/localconfig.vdf"
         if p.exists():
             for a, now in playtime(p.read_text("utf-8", "replace")).items():
-                pt[a] = tuple(map(max, now, pt.get(a, (0, 0))))
+                pt[a] = tuple(map(max, now, pt.get(a, (0, 0)), strict=False))
     lib = MAC_STEAM / "appcache/librarycache"
     ids = set(pt) | favorites(bottle)
     if lib.exists():
@@ -98,8 +103,11 @@ def store_languages(ids):
     """{appid: {language: voiced}}"""
     ids, out = sorted(ids), {}
     for i in range(0, len(ids), 50):
-        q = {"ids": [{"appid": a} for a in ids[i:i + 50]], "context": {"language": "english", "country_code": "US"},
-             "data_request": {"include_supported_languages": True}}
+        q = {
+            "ids": [{"appid": a} for a in ids[i : i + 50]],
+            "context": {"language": "english", "country_code": "US"},
+            "data_request": {"include_supported_languages": True},
+        }
         for x in get_json(STORE + urllib.parse.quote(json.dumps(q)))["response"].get("store_items", []):
             out[x.get("appid") or x["id"]] = languages.from_store(x.get("supported_languages", []))
     return out
@@ -109,9 +117,18 @@ DEPOTS = "https://api.steamcmd.net/v1/info/%d"  # Steam's own public record of a
 SHOP = "https://store.steampowered.com/api/appdetails?l=english&appids=%d"
 
 
+def twice(sizes):
+    """Two big parts of nearly one size are often the same files for two kinds of installation, as in Portal, and
+    Steam's
+    public record does not say which one it takes."""
+    big = sorted(x for x in sizes if x > 1e9)
+    return any(a / b > 0.85 for a, b in itertools.pairwise(big))
+
+
 def depots_size(app, mac, language, branch="public"):
     """Sum of the parts Steam would download: for this system and language, without DLCs and common Microsoft files."""
     disk = down = 0
+    common = []
     for d in app.get("depots", {}).values():
         if not isinstance(d, dict) or d.get("dlcappid") or d.get("sharedinstall"):
             continue
@@ -121,23 +138,36 @@ def depots_size(app, mac, language, branch="public"):
             continue
         if c.get("language") and c["language"] != language or c.get("osarch") == "32" or c.get("lowviolence") == "1":
             continue
+        if not c.get("language"):
+            common.append(int(m.get("size", 0)))
         disk, down = disk + int(m.get("size", 0)), down + int(m.get("download", 0))
-    return {"disk": disk, "download": down, "about": False} if disk else None
+    return {"disk": disk, "download": down, "about": False, "most": twice(common)} if disk else None
 
 
 def shop_size(app, mac):
     """The rounded figure of the system requirements."""
     text = re.sub(r"<[^>]+>", " ", str((app.get("mac_requirements" if mac else "pc_requirements") or {})))
-    m = re.search(r"(?:Storage|Hard (?:Drive|Disk)(?: Space)?|Hard Disk Space)\W+(\d+(?:[.,]\d+)?)\s*(GB|MB)", text, re.I)
-    return m and {"disk": int(float(m[1].replace(",", ".")) * (1e9 if m[2].upper() == "GB" else 1e6)), "download": None, "about": True}
+    m = re.search(
+        r"(?:Storage|Hard (?:Drive|Disk)(?: Space)?|Hard Disk Space)\W+(\d+(?:[.,]\d+)?)\s*(GB|MB)", text, re.I
+    )
+    return m and {
+        "disk": int(float(m[1].replace(",", ".")) * (1e9 if m[2].upper() == "GB" else 1e6)),
+        "download": None,
+        "about": True,
+    }
 
 
 def size(appid, mac, language=None, branch=None):
     try:
-        got = depots_size(get_json(DEPOTS % appid, timeout=12, tries=1)["data"][str(appid)], mac, language or "english", branch or "public")
+        got = depots_size(
+            get_json(DEPOTS % appid, timeout=12, tries=1)["data"][str(appid)],
+            mac,
+            language or "english",
+            branch or "public",
+        )
         if got:
             return got
-    except (OSError, ValueError, KeyError):
+    except OSError, ValueError, KeyError:
         pass  # A free service of volunteers; the shop answers too, only less exactly.
     return shop_size(get_json(SHOP % appid, timeout=12, tries=1)[str(appid)].get("data", {}), mac)
 
@@ -153,14 +183,17 @@ def picture(assets):
 def store_items(ids):
     ids, out = sorted(ids), {}
     for i in range(0, len(ids), 50):
-        q = {"ids": [{"appid": a} for a in ids[i:i + 50]],
-             "context": {"language": "english", "country_code": "US"},
-             "data_request": {"include_platforms": True, "include_basic_info": True,
-                              "include_assets": True}}
+        q = {
+            "ids": [{"appid": a} for a in ids[i : i + 50]],
+            "context": {"language": "english", "country_code": "US"},
+            "data_request": {"include_platforms": True, "include_basic_info": True, "include_assets": True},
+        }
         r = get_json(STORE + urllib.parse.quote(json.dumps(q)))
         for x in r["response"].get("store_items", []):
             if x.get("type") == 0 and x.get("name") and not NOT_GAMES.search(x["name"]):
                 out[x.get("appid") or x["id"]] = {
-                    "name": x["name"], "mac": bool(x.get("platforms", {}).get("mac")),
-                    "art": picture(x.get("assets", {}))}
+                    "name": x["name"],
+                    "mac": bool(x.get("platforms", {}).get("mac")),
+                    "art": picture(x.get("assets", {})),
+                }
     return out

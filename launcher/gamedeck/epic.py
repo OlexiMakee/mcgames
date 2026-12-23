@@ -1,15 +1,19 @@
 """Epic library: Epic launcher cache offline, legendary once the user signs in."""
+
 import json
 import os
 import re
 import subprocess
+import urllib.parse
 from pathlib import Path
 
-from .paths import EPIC_CACHE, EPIC_IN_BOTTLE, EPIC_MAC, EPIC_MANIFESTS, LEGENDARY, ROOT
+from . import files
+from .paths import EPIC_CACHE, EPIC_IN_BOTTLE, EPIC_MAC, EPIC_MAC_LIST, EPIC_MANIFESTS, LEGENDARY, ROOT
 from .store import event
 
 NOT_GAMES = re.compile(
-    r"\b(DLC|Soundtrack|Artbook|Season Pass|Skin Pack|Starter Pack|Redistributable|Unreal Engine)\b", re.I)
+    r"\b(DLC|Soundtrack|Artbook|Season Pass|Skin Pack|Starter Pack|Redistributable|Unreal Engine)\b", re.I
+)
 
 
 def _load(path):
@@ -22,18 +26,27 @@ def cached_library(root=EPIC_CACHE):
         lib = acc / "library-cache.json"
         if not lib.exists():
             continue
-        status = _load(acc / "platform-availability-cache.json")["statuses"] if (
-            acc / "platform-availability-cache.json").exists() else {}
-        times = {x["artifactId"]: x["totalTime"] for x in _load(acc / "playtime-cache.json")["items"]} if (
-            acc / "playtime-cache.json").exists() else {}
+        status = (
+            _load(acc / "platform-availability-cache.json")["statuses"]
+            if (acc / "platform-availability-cache.json").exists()
+            else {}
+        )
+        times = (
+            {x["artifactId"]: x["totalTime"] for x in _load(acc / "playtime-cache.json")["items"]}
+            if (acc / "playtime-cache.json").exists()
+            else {}
+        )
         for x in _load(lib)["items"]:
             a, title = x["appId"], x.get("title")
             if not title or NOT_GAMES.search(title):
                 continue
             key = ":".join((a["namespaceId"], a["itemId"], a["appName"]))
             out[a["appName"]] = {
-                "name": title, "mac": status.get(key, {}).get("status") == "available",
-                "minutes": times.get(a["appName"], 0) // 60, "item": a["itemId"]}
+                "name": title,
+                "mac": status.get(key, {}).get("status") == "available",
+                "minutes": times.get(a["appName"], 0) // 60,
+                "item": a["itemId"],
+            }
     if out:
         catalog = root / "catalog-cache.json"
         items = _load(catalog).get("items", {}) if catalog.exists() else {}
@@ -63,8 +76,16 @@ def signed_in():
 
 def launchers(metadata):
     """Epic says itself which games it hands over to another company's program."""
-    said = " ".join(str(v.get("value")) for k, v in (metadata.get("customAttributes") or {}).items() if k in ("ThirdPartyManagedApp", "ThirdPartyManagedProvider"))
-    return [name for name, rx in (("ea", r"\bEA\b|Origin"), ("ubisoft", r"Ubisoft|Uplay"), ("rockstar", r"Rockstar")) if re.search(rx, said)]
+    said = " ".join(
+        str(v.get("value"))
+        for k, v in (metadata.get("customAttributes") or {}).items()
+        if k in ("ThirdPartyManagedApp", "ThirdPartyManagedProvider")
+    )
+    return [
+        name
+        for name, rx in (("ea", r"\bEA\b|Origin"), ("ubisoft", r"Ubisoft|Uplay"), ("rockstar", r"Rockstar"))
+        if re.search(rx, said)
+    ]
 
 
 def size(app, mac):
@@ -79,9 +100,13 @@ def online_library():
         for g in json.loads(legendary("list", "--platform", platform, "--json", timeout=300)):
             # The same account also owns Unreal assets and tools.
             if "games" not in {c.get("path") for c in g.get("metadata", {}).get("categories", [])} or (
-                    NOT_GAMES.search(g["app_title"])):
+                NOT_GAMES.search(g["app_title"])
+            ):
                 continue
-            e = out.setdefault(g["app_name"], {"name": g["app_title"], "mac": False, "minutes": 0, "launchers": launchers(g.get("metadata", {}))})
+            e = out.setdefault(
+                g["app_name"],
+                {"name": g["app_title"], "mac": False, "minutes": 0, "launchers": launchers(g.get("metadata", {}))},
+            )
             e["mac"] = e["mac"] or platform == "Mac"
             art = {i.get("type"): i.get("url") for i in g.get("metadata", {}).get("keyImages", [])}
             e["art"] = art.get("DieselGameBox") or art.get("DieselGameBoxTall") or ""
@@ -103,14 +128,24 @@ def installed():
     try:
         stamp = path.stat().st_mtime_ns
         if stamp != _installed["stamp"]:
-            games = {k: {"ready": True, "dir": g["install_path"], "size": g["install_size"], "platform": g["platform"],
-                         "exe": g["executable"]} for k, g in _load(path).items() if not g.get("is_dlc")}
+            games = {
+                k: {
+                    "ready": True,
+                    "dir": g["install_path"],
+                    "size": g["install_size"],
+                    "platform": g["platform"],
+                    "exe": g["executable"],
+                }
+                for k, g in _load(path).items()
+                if not g.get("is_dlc")
+            }
             _installed.update(stamp=stamp, games=games)
     except FileNotFoundError:
         return {}
-    except (ValueError, KeyError):
+    except ValueError, KeyError:
         pass  # legendary is writing the file right now; the last good list stays.
-    return dict(_installed["games"])
+    # A game deleted by hand, or on a disk that is not connected, stays in the list.
+    return {k: g for k, g in _installed["games"].items() if Path(g["dir"]).is_dir()}
 
 
 _client = {"stamp": None, "games": {}}
@@ -119,25 +154,61 @@ _client = {"stamp": None, "games": {}}
 def of_client(bottle):
     """{app: copy} of what Epic's own launcher in the bottle has installed. DLCs are part of their game."""
     folder = bottle / EPIC_MANIFESTS
-    files = [*folder.glob("*.item"), *folder.glob("Pending/*.item")]
+    items = [*folder.glob("*.item"), *folder.glob("Pending/*.item")]
     try:
-        stamp = tuple(sorted((str(p), p.stat().st_mtime_ns) for p in files))
+        stamp = tuple(sorted((str(p), p.stat().st_mtime_ns) for p in items))
         if stamp == _client["stamp"]:
             return dict(_client["games"])
         games = {}
-        for p in files:
+        for p in items:
             d = _load(p)
             app, place = d["AppName"], d.get("InstallLocation", "").replace("\\", "/")
             if d.get("MainGameAppName", app) != app or not place[:3].lower() == "c:/":
                 continue
             done = not d.get("bIsIncompleteInstall") and p.parent == folder
             if app not in games or done:
-                games[app] = {"ready": done, "dir": str(bottle / "drive_c" / place[3:]), "size": d.get("InstallSize", 0),
-                              "platform": "Windows", "exe": d.get("LaunchExecutable", ""), "client": True}
+                games[app] = {
+                    "ready": done,
+                    "dir": str(bottle / "drive_c" / place[3:]),
+                    "size": d.get("InstallSize", 0),
+                    "platform": "Windows",
+                    "exe": d.get("LaunchExecutable", ""),
+                    "client": True,
+                }
         _client.update(stamp=stamp, games=games)
-    except (OSError, ValueError, KeyError):
+    except OSError, ValueError, KeyError:
         pass  # The launcher is writing it right now; the last good list stays.
     return dict(_client["games"])
+
+
+_mac_client = {"stamp": None, "rows": []}
+
+
+def of_mac_client(file=EPIC_MAC_LIST):
+    """{app: copy} of what Epic's own Mac launcher has installed. Its list also holds DLCs, under the game's folder, and
+    games whose folder was deleted by hand; the caller drops the first, the second are left out here."""
+    try:
+        stamp = file.stat().st_mtime_ns
+        if stamp != _mac_client["stamp"]:
+            _mac_client.update(stamp=stamp, rows=_load(file)["InstallationList"])
+    except FileNotFoundError:
+        return {}
+    except ValueError, KeyError:
+        pass  # The launcher is writing it right now; the last good list stays.
+    return {
+        d["AppName"]: {
+            "ready": True,
+            "dir": d["InstallLocation"],
+            "size": files.size(folder),
+            "platform": "Mac",
+            "exe": "",
+            "client": True,
+            "url": "com.epicgames.launcher://apps/%s?action=launch&silent=true"
+            % urllib.parse.quote(":".join((d["NamespaceId"], d["ItemId"], d["AppName"])), safe=""),
+        }
+        for d in _mac_client["rows"]
+        if (folder := Path(d["InstallLocation"])).is_dir()
+    }
 
 
 def adopt(app, bottle):
@@ -171,8 +242,17 @@ def logout():
 
 def install_command(app, mac, bottle):
     base = EPIC_MAC if mac else bottle / EPIC_IN_BOTTLE
-    return [str(LEGENDARY), "-y", "install", app, "--platform", "Mac" if mac else "Windows",
-            "--base-path", str(base), "--skip-sdl"]
+    return [
+        str(LEGENDARY),
+        "-y",
+        "install",
+        app,
+        "--platform",
+        "Mac" if mac else "Windows",
+        "--base-path",
+        str(base),
+        "--skip-sdl",
+    ]
 
 
 # Rockstar's launcher starts an Epic game only under a parent named EpicGamesLauncher.exe. native/epic-parent.c
@@ -187,16 +267,20 @@ def installing():
 
 def progress(log):
     """Numbers from legendary's output: {percent, done, total, speed, eta} in bytes and seconds."""
-    if not log.exists():
-        return {}
-    with log.open("rb") as f:
-        head = f.read(8192).decode("utf-8", "replace")
-        f.seek(max(0, log.stat().st_size - 4096))
-        tail = f.read().decode("utf-8", "replace")
+    head, tail = files.head(log, 8192), files.tail(log, 4096)
     out, mib = {}, lambda v: int(float(v) * 1048576)
-    for name, rx, text, conv in (("total", r"Download size: ([\d.]+) MiB", head, mib), ("done", r"Downloaded: ([\d.]+) MiB", tail, mib),
-                                 ("speed", r"\+ Download\s*- ([\d.]+) MiB/s", tail, mib), ("percent", r"Progress: ([\d.]+)%", tail, float),
-                                 ("eta", r"ETA: (\d+:\d+:\d+)", tail, lambda v: sum(int(x) * k for x, k in zip(v.split(":"), (3600, 60, 1))))):
+    for name, rx, text, conv in (
+        ("total", r"Download size: ([\d.]+) MiB", head, mib),
+        ("done", r"Downloaded: ([\d.]+) MiB", tail, mib),
+        ("speed", r"\+ Download\s*- ([\d.]+) MiB/s", tail, mib),
+        ("percent", r"Progress: ([\d.]+)%", tail, float),
+        (
+            "eta",
+            r"ETA: (\d+:\d+:\d+)",
+            tail,
+            lambda v: sum(int(x) * k for x, k in zip(v.split(":"), (3600, 60, 1), strict=False)),
+        ),
+    ):
         found = re.findall(rx, text)
         if found:
             out[name] = conv(found[-1])

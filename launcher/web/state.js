@@ -2,35 +2,57 @@
 import {I18N} from "./i18n.js";
 
 export const $ = id => document.getElementById(id);
-export let S = null, T = I18N.en;
+export let S = null,
+  T = I18N.en;
 export const ui = {view: "installed", open: null, detail: null, query: "", store: "", note: "", sizes: {}};
-export const put = part => { S = {...S, ...part}; T = I18N[S.lang] || I18N.en; };
+export const put = part => {
+  S = {...S, ...part};
+  T = I18N[S.lang] || I18N.en;
+};
 
 const token = location.hash.slice(1);
 export const call = async (path, body) => {
-  const r = await fetch("/api/" + path, {method: body ? "POST" : "GET", headers: {"X-Token": token}, body: body && JSON.stringify(body)});
+  const r = await fetch("/api/" + path, {
+    method: body ? "POST" : "GET",
+    headers: {"X-Token": token},
+    body: body && JSON.stringify(body),
+  });
   const j = await r.json();
   if (!r.ok) throw Object.assign(new Error(j.error), {code: j.error});
   return j;
 };
 
 let paint = () => {};
-export const onChange = f => { paint = f; };
+export const onChange = f => {
+  paint = f;
+};
 export const redraw = () => paint();
-export const say = text => { ui.note = text; $("note").textContent = text; $("note").hidden = !text; };
+export const say = text => {
+  ui.note = text;
+  $("note").textContent = text;
+  $("note").hidden = !text;
+};
 
+// Loads the page of the open game.
 export const details = key => call("game?key=" + encodeURIComponent(key));
+// Loads the whole state and draws the page again.
 export async function load() {
   put(await call("state"));
   if (ui.open) ui.detail = await details(ui.open);
   redraw();
 }
 
-// A handler that sends the action, loads the result and says how it went.
+// A handler that sends the action, loads the result and says how it went. `done`: words, or a function of the answer.
 export const act = (path, body, done) => async ev => {
   const b = ev?.currentTarget;
   if (b) b.disabled = true;
-  try { await call(path, body || {}); await load(); say((typeof done === "function" ? done() : done) || ""); }
-  catch (e) { say(T.error[e.code] || T.error.failed); }
-  finally { if (b) b.disabled = !!b.props?.disabled; }
+  try {
+    const reply = await call(path, body || {});
+    await load();
+    say((typeof done === "function" ? done(reply.result) : done) || "");
+  } catch (e) {
+    say(T.error[e.code] || T.error.failed);
+  } finally {
+    if (b) b.disabled = !!b.props?.disabled;
+  }
 };

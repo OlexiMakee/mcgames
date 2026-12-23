@@ -1,6 +1,7 @@
 """What single games need, shipped as data in recipes/. No game is named in the code.
 
 A key is a store and its number. A text instead of a record means "the same as that key": one game bought elsewhere."""
+
 from .paths import RECIPES
 from .store import read_json
 

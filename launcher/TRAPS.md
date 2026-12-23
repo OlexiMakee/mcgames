@@ -1,0 +1,123 @@
+# Traps
+
+What went wrong once and why the code is as it is. One heading per trap, so a search finds it.
+
+## DirectX translator is shared by the whole bottle
+
+system32 is shared by the bottle: the last program Whisky prepared decides which translator all games get. Prepare Steam
+first, the game second (`bottle.applaunch`).
+
+## Steam overlay kills DXMT games
+
+DXMT has no `SwapDeviceContextState`, so Steam's overlay kills the game: it is off for DXMT games
+(`bottle.without_steam_overlay`).
+
+## Games overwrite their graphics settings on the first run
+
+Games rewrite their settings on the first run on a new computer: `Profiles.check_graphics` writes the level once more.
+
+## Games open on the main monitor
+
+Games open on the macOS main monitor unless their own settings name another: `output` in `recipes/graphics.json` (GTA V,
+Witcher 3). The monitor choice is offered only for those; the launcher never changes the main monitor.
+
+## GTA V freezes on a black screen without focus
+
+GTA V freezes on a black screen while another window has the focus, so `PauseOnFocusLoss` is written as 0.
+
+## Restart McGames after a change of data formats
+
+The running app reads `data/*.json` and `recipes/*.json` live but keeps its old code: restart it after changing the
+format of those files.
+
+## macOS closes a game at its second use of the sound device
+
+macOS 26 sometimes kills an Intel program that opens the sound device a second time (`!status` in `mmdevapi_private.h`;
+Apple Developer Forums, thread 824550). `Player.watch_sound` starts the game again, up to 3 times, and such a start is
+not recorded.
+
+## FPS of OpenGL games
+
+Metal's HUD does not see OpenGL games (DirectX 9 through WineD3D): their FPS comes from Wine's own `+fps` log
+(`monitor.WineFps`).
+
+## Two Steams on one Mac sign each other out, cloud saves are lost
+
+One account, two Steams on one Mac (two computers are fine): both come from one address, so starting Windows Steam signs
+the Mac one out (`Session Replaced` in its connection_log) and it never signs in again by itself, so Mac games lose
+cloud saves. `mac_steam.prepare` closes Windows Steam and restarts the Mac one before a Mac game.
+
+## When Windows Steam closes
+
+Windows Steam never idles: it stays while its own window is on the screen (`native/windows.swift`); otherwise
+`steam_keeper` closes it 30 s after a Windows game, once `cloud_log.txt` shows the saves uploaded (10 min at most). It
+stays for a live download, and 10 min after a sign-in, install or failed start. Then the Mac one is restarted if it was
+open and lost the account, never during a Mac game.
+
+## Steam asks a question behind the scenes
+
+Steam runs hidden, and before the first start it may ask something (a licence, Steam Input). `Player.watch_question`
+shows its window; the player answers.
+
+## FPS that sits on one value
+
+FPS that sits on one value is a limit, not a weak processor (`advisor.fps_cap`).
+
+## DXMT version
+
+DXMT is 0.81, newer than Whisky's 0.80. `gamedeck/dxmt.py` installs or restores it; Whisky accepts only D3D DLLs without
+Wine's builtin marker.
+
+## Steam drops early commands
+
+Steam drops commands sent before "System startup time" appears in its console log (`steam.is_ready`).
+
+## FPS of a session is split by settings
+
+A session's FPS is split by settings (`advisor.segments`): resolution, level, held FPS limit. One mean over a whole
+session once showed 35 for a game locked at 30.
+
+## Game language
+
+Game language: Steam reads `UserConfig.language` of a manifest only at start-up, so Steam is closed for the change. Epic
+gets `--language` at launch. Some games keep their own language (`language` in `recipes/graphics.json`).
+
+## Language of the Steam client
+
+Steam client language in the bottle needs two registry keys: `Valve\Steam` and `Valve\Steamsteamglobal`. The first alone
+leaves the client's windows in the old language.
+
+## Rockstar launcher: white sign-in page, failed to initialize
+
+Rockstar launcher: starts only on DXMT ("failed to initialize" otherwise). Its sign-in page stays white, because no
+translator here draws into another process's window; `native/rockstar-helper.c` stands in for `SocialClubHelper.exe` and
+adds `--in-process-gpu`. The original is `SocialClubHelper_real.exe`.
+
+## Epic games that need the Rockstar launcher
+
+Epic games that need the Rockstar launcher: it accepts them only from a parent process named `EpicGamesLauncher.exe`;
+otherwise it opens its own shop, where the Epic copy looks unbought. `native/epic-parent.c` is that parent
+(`GAMEDECK_PARENT` in `native/whisky-wrap`). Ownership is still checked with Epic through the one-time code from
+legendary, so the Epic store itself is not needed.
+
+## GTA V and BattlEye
+
+GTA V: BattlEye hangs at "Updating...", so `recipes/curated.json` passes Rockstar's own `-nobattleye` (story mode only).
+`PlayGTAV.exe` and `*_BE.exe` do not count as the running game (`STARTERS` in `monitor.py`).
+
+## GTA V crashes inside D3DMetal
+
+A game started by another launcher does not get Whisky's DLL choices. After the GPTK import GTA V drew through DXMT but
+loaded D3DMetal's `d3d12` and `nvapi64`, and died inside D3DMetal as the story began (0xc0000005).
+`bottle.keep_off_d3dmetal` switches those DLLs off for the game's own exe.
+
+## Rockstar service stops answering with AVX
+
+Never set `ROSETTA_ADVERTISE_AVX=1` for the Rockstar launcher: its service stops answering ("Failed to connect to the
+Rockstar Games Library Service"). Environment written by `write_settings` stays until removed.
+
+## GTA V silently on D3DMetal, froze or crashed at random
+
+A game started by another launcher does not inherit Whisky's DXMT rules: `bottle.use_dxmt` writes them for the game's
+own exe. Without them GTA V silently ran on D3DMetal and froze or crashed (0xc000001d in the intro video) at random.
+Check what is really loaded with `vmmap <pid> | grep winemetal`.

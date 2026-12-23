@@ -1,6 +1,8 @@
 """Connected monitors, and which one a game opens on.
 
-Nothing here rearranges the desk: a game gets its monitor through its own settings file (`output` in recipes/graphics.json)."""
+Nothing here rearranges the desk: a game gets its monitor through its own settings file (`output` in
+recipes/graphics.json)."""
+
 import json
 import subprocess
 import time
@@ -16,7 +18,7 @@ def connected(max_age=5):
         try:
             out = subprocess.run([str(TOOL)], capture_output=True, text=True, timeout=10, check=True).stdout
             _seen["list"] = json.loads(out)
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except OSError, ValueError, subprocess.SubprocessError:
             _seen["list"] = []
         _seen["at"] = time.monotonic()
     return _seen["list"]

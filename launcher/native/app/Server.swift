@@ -10,19 +10,26 @@ final class Server {
 
     /// `ready` once it answers, `stopped` if it ends by itself. False = it could not be started at all.
     func start(_ python: URL, in dir: URL, ready: @escaping () -> Void, stopped: @escaping () -> Void) -> Bool {
-        let p = Process(), out = Pipe()
+        let p = Process()
+        let out = Pipe()
         p.executableURL = python
         p.arguments = ["-m", "gamedeck", "serve"]
         p.currentDirectoryURL = dir
         // The app is sealed by its signature: nothing may be written into it. Its own path is needed to remove it.
-        p.environment = ProcessInfo.processInfo.environment.merging(["PYTHONDONTWRITEBYTECODE": "1", "MCGAMES_APP": Bundle.main.bundlePath]) { $1 }
+        p.environment = ProcessInfo.processInfo.environment.merging([
+            "PYTHONDONTWRITEBYTECODE": "1", "MCGAMES_APP": Bundle.main.bundlePath,
+        ]) { $1 }
         p.standardOutput = out
         p.standardInput = toServer
         out.fileHandleForReading.readabilityHandler = { h in
             guard let j = try? JSONSerialization.jsonObject(with: h.availableData) as? [String: Any],
-                  let port = j["port"] as? Int, let token = j["token"] as? String else { return }
+                let port = j["port"] as? Int, let token = j["token"] as? String
+            else { return }
             h.readabilityHandler = nil
-            DispatchQueue.main.async { (self.base, self.token) = ("http://127.0.0.1:\(port)", token); ready() }
+            DispatchQueue.main.async {
+                (self.base, self.token) = ("http://127.0.0.1:\(port)", token)
+                ready()
+            }
         }
         p.terminationHandler = { _ in DispatchQueue.main.async(execute: stopped) }
         do { try p.run() } catch { return false }

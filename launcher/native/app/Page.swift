@@ -7,7 +7,9 @@ final class PageView: WKWebView {
 
     override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
         menu.removeAllItems()
-        for (name, action) in zip(names, [#selector(NSText.cut(_:)), #selector(NSText.copy(_:)), #selector(NSText.paste(_:))]) {
+        for (name, action) in zip(
+            names, [#selector(NSText.cut(_:)), #selector(NSText.copy(_:)), #selector(NSText.paste(_:))])
+        {
             menu.addItem(NSMenuItem(title: name, action: action, keyEquivalent: ""))
         }
     }
@@ -18,13 +20,19 @@ final class PageRules: NSObject, WKNavigationDelegate, WKUIDelegate {
     let own: (URL) -> Bool
     init(own: @escaping (URL) -> Bool) { self.own = own }
 
-    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    func webView(
+        _ w: WKWebView, decidePolicyFor a: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
         guard let u = a.request.url, a.targetFrame?.isMainFrame ?? true, !own(u) else { return decisionHandler(.allow) }
         if u.scheme == "https" { NSWorkspace.shared.open(u) }
         decisionHandler(.cancel)
     }
 
-    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
+    func webView(
+        _ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction,
+        windowFeatures f: WKWindowFeatures
+    ) -> WKWebView? {
         if let u = a.request.url, u.scheme == "https" { NSWorkspace.shared.open(u) }
         return nil
     }

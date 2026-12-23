@@ -1,7 +1,9 @@
 """The Mac's own Steam client: is it up, is it signed in, restart it.
 
 One account works on two computers at once, but not in two Steams on one Mac: both come from one address, so the server
-takes Windows Steam for this one signing in again. This one never comes back by itself, and its games miss cloud saves."""
+takes Windows Steam for this one signing in again. This one never comes back by itself, and its games miss cloud
+saves."""
+
 import re
 import subprocess
 
@@ -78,7 +80,8 @@ def prepare():
 
 
 def reclaim():
-    """Restart this Steam if it is open and lost its account to the other one. The caller makes sure that no game runs."""
+    """Restart this Steam if it is open and lost its account to the other one. The caller makes sure that no game
+    runs."""
     if not running() or not replaced(read()):
         return False
     stop()

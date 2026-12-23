@@ -8,41 +8,71 @@ import {guide} from "./setup.js";
 import {show} from "./game.js";
 
 // The score says how well a Windows game runs here, so Mac games go after them.
-const points = g => g.where === "windows" ? g.score ?? -1 : -2;
-const SORT = {recent: (a, b) => b.played_at - a.played_at || b.minutes - a.minutes, hours: (a, b) => b.minutes - a.minutes, name: () => 0, score: (a, b) => points(b) - points(a) || b.minutes - a.minutes};
+const points = g => (g.where === "windows" ? (g.score ?? -1) : -2);
+const SORT = {
+  recent: (a, b) => b.played_at - a.played_at || b.minutes - a.minutes,
+  hours: (a, b) => b.minutes - a.minutes,
+  name: () => 0,
+  score: (a, b) => points(b) - points(a) || b.minutes - a.minutes,
+};
 export const isPage = () => ui.view === "settings";
 
 function games() {
   const q = ui.query.trim().toLowerCase();
-  return S.games.filter(q ? () => true : VIEWS[ui.view]).filter(g => (!ui.store || g.store === ui.store) && g.name.toLowerCase().includes(q))
-    .sort((a, b) => isRunning(b) - isRunning(a) || loading(b.key) - loading(a.key) || SORT[S.config.sort](a, b) || a.name.localeCompare(b.name));
+  return S.games
+    .filter(q ? () => true : VIEWS[ui.view])
+    .filter(g => (!ui.store || g.store === ui.store) && g.name.toLowerCase().includes(q))
+    .sort(
+      (a, b) =>
+        isRunning(b) - isRunning(a) ||
+        loading(b.key) - loading(a.key) ||
+        SORT[S.config.sort](a, b) ||
+        a.name.localeCompare(b.name),
+    );
 }
 
+// Corner of a card: installed, downloading, starts, runs, or its score.
 function status(g) {
   if (S.removing === g.key) return T.removing;
   if (S.starting === g.key) return T.isStarting;
   if (isRunning(g)) return T.isRunning;
-  if (loading(g.key) || g.installed && !g.installed.ready) return T.loading;
+  if (loading(g.key) || (g.installed && !g.installed.ready)) return T.loading;
   return g.installed ? T.isInstalled : g.score != null ? `${g.score}/100` : "";
 }
 
-const card = g => el("button", {key: g.key, className: isRunning(g) ? "card on" : "card", onclick: () => show(g.key), "aria-pressed": ui.open === g.key},
-  art(g), loading(g.key) && download(g.key, true),
-  el("div", {}, el("b", {title: g.name}, g.name), el("span", {className: "when"}, el("span", {}, lastPlayed(g)), marks(g)),
-    el("span", {className: "meta"}, el("span", {className: "v " + g.verdict}, T.verdict[g.verdict]), el("span", {className: isRunning(g) ? "live" : ""}, status(g)))));
+const card = g =>
+  el(
+    "button",
+    {
+      key: g.key,
+      className: isRunning(g) ? "card on" : "card",
+      onclick: () => show(g.key),
+      "aria-pressed": ui.open === g.key,
+    },
+    art(g),
+    loading(g.key) && download(g.key, true),
+    el(
+      "div",
+      {},
+      el("b", {title: g.name}, g.name),
+      el("span", {className: "when"}, el("span", {}, lastPlayed(g)), marks(g)),
+      el(
+        "span",
+        {className: "meta"},
+        el("span", {className: "v " + g.verdict}, T.verdict[g.verdict]),
+        el("span", {className: isRunning(g) ? "live" : ""}, status(g)),
+      ),
+    ),
+  );
 
 // -> {name, count, content}
 export function library() {
   if (ui.view === "settings") return {name: T.settings, content: settings()};
-  const list = games(), first = ui.query.trim() ? null : guide();
-  return {name: T.views[ui.view] || T.windowsViews[ui.view], count: T.count(list.length),
-    content: [first, list.length ? list.map(card) : !first && el("p", {className: "empty"}, T.none)]};
-}
-
-export function tip(s) {
-  const ch = s.change, name = ch?.graphicsBackend && translator(ch.graphicsBackend), level = ch?.level && T.level[ch.level];
-  return el("div", {key: s.id, className: "tip"}, el("p", {}, T.tip[s.code](s.facts, name, level)),
-    el("div", {className: "row"},
-      ch && el("button", {className: "main", onclick: act("suggestion", {id: s.id, accept: true}, () => T.applied)}, ch.rollback ? T.rollback : T.apply),
-      el("button", {onclick: act("suggestion", {id: s.id, accept: false})}, ch ? T.no : T.ok)));
+  const list = games(),
+    first = ui.query.trim() ? null : guide();
+  return {
+    name: T.views[ui.view] || T.windowsViews[ui.view],
+    count: T.count(list.length),
+    content: [first, list.length ? list.map(card) : !first && el("p", {className: "empty"}, T.none)],
+  };
 }

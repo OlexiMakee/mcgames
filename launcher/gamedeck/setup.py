@@ -1,5 +1,6 @@
 """Everything a new Mac needs before the first Windows game. Each step looks first and does only what is missing, so
 running it again is safe and also repairs. Versions are pinned to the ones the recipes were tested with."""
+
 import plistlib
 import shutil
 import subprocess
@@ -8,20 +9,29 @@ import time
 from pathlib import Path
 
 from . import bottle, dxmt, engine
+from .monitor import windows_running
 from .net import fetch
 from .paths import CACHE, GOGDL, ROOT, STEAM_IN_BOTTLE, WHISKY_CMD, WHISKY_LIBS
 from .store import event, set_config
 
-WHISKY = {"url": "https://github.com/frankea/Whisky/releases/download/app-v3.10.6/Whisky-3.10.6.dmg",
-          "sha256": "0151aecb9e6d95b3b64009c6ae5276894a474847c869c70e4e4d8fd26540f5a7"}
-ENGINE = {"url": "https://github.com/frankea/Whisky/releases/download/v4.8.11/Libraries.tar.gz",
-          "sha256": "3eaf9e3679942b614ad7360ee99edbdb4fd4e053653d1adefa680b3d4307b852"}
-DXMT = {"url": "https://github.com/3Shain/dxmt/releases/download/v0.81/dxmt-v0.81.tar.gz",
-        "sha256": "476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3"}
+WHISKY = {
+    "url": "https://github.com/frankea/Whisky/releases/download/app-v3.10.6/Whisky-3.10.6.dmg",
+    "sha256": "0151aecb9e6d95b3b64009c6ae5276894a474847c869c70e4e4d8fd26540f5a7",
+}
+ENGINE = {
+    "url": "https://github.com/frankea/Whisky/releases/download/v4.8.11/Libraries.tar.gz",
+    "sha256": "3eaf9e3679942b614ad7360ee99edbdb4fd4e053653d1adefa680b3d4307b852",
+}
+DXMT = {
+    "url": "https://github.com/3Shain/dxmt/releases/download/v0.81/dxmt-v0.81.tar.gz",
+    "sha256": "476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3",
+}
 # Valve replaces this file without notice, so there is no checksum to pin; it comes from Valve over HTTPS.
 STEAM = {"url": "https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe"}
-GOGDL_FILE = {"url": "https://github.com/Heroic-Games-Launcher/heroic-gogdl/releases/download/v1.4.1/gogdl_macos_arm64",
-              "sha256": "5ddf2ae5382c8366ff97a48f7472bc3f60fe9cfb05cc9884282ca0e9bcfdd32f"}
+GOGDL_FILE = {
+    "url": "https://github.com/Heroic-Games-Launcher/heroic-gogdl/releases/download/v1.4.1/gogdl_macos_arm64",
+    "sha256": "5ddf2ae5382c8366ff97a48f7472bc3f60fe9cfb05cc9884282ca0e9bcfdd32f",
+}
 HELPERS = ("window-follow.exe", "rockstar-helper.exe", "EpicGamesLauncher.exe")
 # Wine shows these as raw Sony pads, which most games ignore. Without Hidraw they become Xbox pads with vibration.
 DUALSENSE = ("054C/0CE6", "054C/0DF2")
@@ -41,6 +51,7 @@ def download(item, progress):
 
 
 # ---- what is there
+
 
 def has_rosetta():
     return subprocess.run(["/usr/bin/arch", "-x86_64", "/usr/bin/true"], capture_output=True).returncode == 0
@@ -72,6 +83,7 @@ def has_controller():
 
 
 # ---- how to get it
+
 
 def add_rosetta(progress):
     # Its licence is the person's to accept, so only the Terminal installer can do this.
@@ -113,7 +125,7 @@ def add_dxmt(progress, libs=WHISKY_LIBS, backup=dxmt.BACKUP):
 
 
 def fix_engine(progress):
-    if not engine.correct():
+    if not engine.ensure(lambda: not windows_running()):
         raise RuntimeError("this Wine engine is not the tested one, its fix was left out")
 
 
@@ -145,7 +157,7 @@ def listed():
         try:
             with (p / "Metadata.plist").open("rb") as f:
                 out.append({"name": plistlib.load(f)["info"]["name"], "path": p})
-        except (OSError, KeyError, plistlib.InvalidFileException):
+        except OSError, KeyError, plistlib.InvalidFileException:
             continue
     return out
 
@@ -164,9 +176,20 @@ def add_steam(progress):
 
 def add_controller(progress):
     for pad in DUALSENSE:
-        windows(r"C:\windows\system32\reg.exe", "--follow", "--", "add",
-                r"HKLM\System\CurrentControlSet\Services\winebus\Devices" + "\\" + pad,
-                "/v", "Hidraw", "/t", "REG_DWORD", "/d", "0", "/f")
+        windows(
+            r"C:\windows\system32\reg.exe",
+            "--follow",
+            "--",
+            "add",
+            r"HKLM\System\CurrentControlSet\Services\winebus\Devices" + "\\" + pad,
+            "/v",
+            "Hidraw",
+            "/t",
+            "REG_DWORD",
+            "/d",
+            "0",
+            "/f",
+        )
     # Wine writes its registry to the file a little later; until then the step would look undone.
     for _ in range(40):
         if has_controller():
@@ -217,7 +240,7 @@ def install(report=lambda **job: None, steps=STEPS):
             continue
         report(step=name, done=0, total=0)
         try:
-            do(lambda done, total: report(step=name, done=done, total=total))
+            do(lambda done, total, name=name: report(step=name, done=done, total=total))
             ready.add(name)
             event("setup", step=name)
         except (OSError, RuntimeError, ValueError, StopIteration, subprocess.SubprocessError) as e:
