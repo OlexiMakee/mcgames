@@ -10,12 +10,15 @@ final class App: NSObject, NSApplicationDelegate {
     let server = Server(), overlay = Overlay()
     lazy var rules = PageRules { [server] in server.owns($0) }
     var theme: [String] = []
-    var focused = 0, asked = "", lang = "en", placed = "", steady = 0
+    var focused = 0, asked = "", lang = "en", placed = "", steady = 0, leaving = false
     func tr(_ uk: String, _ en: String) -> String { lang == "en" ? en : uk }
     /// Both menus and one column of cards side by side: see the widths in style.css.
     let smallest = NSSize(width: 900, height: 600)
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        let inside = Bundle.main.resourceURL!, code = inside.appendingPathComponent("launcher"), python = inside.appendingPathComponent("python/bin/python3")
+        NSApp.activate(ignoringOtherApps: true)
+        guard Place(python: python, code: code).ready() else { return NSApp.terminate(nil) }
         web = PageView(frame: .zero, configuration: WKWebViewConfiguration())
         web.navigationDelegate = rules
         web.uiDelegate = rules
@@ -42,12 +45,11 @@ final class App: NSObject, NSApplicationDelegate {
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
             AVCaptureDevice.requestAccess(for: .audio) { _ in }
         }
-        let dir = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("launcher")
-        let started = server.start(in: dir, ready: {
+        let started = server.start(python, in: code, ready: {
             Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in self.poll() }
             self.web.load(URLRequest(url: self.server.page))
         }, stopped: { self.failed("McGames stopped. Open it again.\nЛаунчер зупинився. Відкрий його ще раз.") })
-        if !started { failed("The launcher folder must be next to McGames.app.\nПапка launcher має лежати поруч із McGames.app.") }
+        if !started { failed("McGames is damaged. Install it again.\nMcGames пошкоджений. Встанови його ще раз.") }
         hotkey()
     }
 
@@ -108,9 +110,20 @@ final class App: NSObject, NSApplicationDelegate {
         if now != known { server.post("mic", ["status": now]) }
     }
 
+    /// The Python side has put everything into the Trash; what macOS keeps for the app goes here.
+    func leave() {
+        guard !leaving else { return }
+        leaving = true
+        let id = Bundle.main.bundleIdentifier!, library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+        for x in ["WebKit", "Caches", "HTTPStorages"] { try? FileManager.default.removeItem(at: library.appendingPathComponent(x + "/" + id)) }
+        UserDefaults.standard.removePersistentDomain(forName: id)
+        failed(tr("McGames видалено. Щоб звільнити місце, очисти Смітник.", "McGames is removed. Empty the Trash to free the space."))
+    }
+
     /// Once a second. A reading that failed changes nothing: the next one follows.
     func poll() {
         server.live { j in
+            if j["removed"] as? Bool == true { return self.leave() }
             let run = j["running"] as? [String: Any], pid = run?["pid"] as? Int, at = pid.flatMap(screen(of:))
             self.overlay.show(j, on: at)
             self.follow(run?["key"] as? String, at)

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Installs everything McGames needs and builds the app next to this file. Safe to run again: it updates and repairs.
+# Builds McGames and puts it into Applications. The app then asks for a folder and installs the rest itself.
+# Safe to run again: it updates. Afterwards this folder is not needed and may be deleted.
 set -eu
 cd "$(dirname "$0")"
 say() { printf '\n== %s\n' "$1"; }
@@ -16,20 +17,13 @@ if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
   softwareupdate --install-rosetta
 fi
 
-cd launcher
-say "Python and its packages"
-if [ ! -x .venv/bin/python ]; then
-  # Apple's Python is too old for legendary, so a newer one goes into this folder only.
-  /usr/bin/python3 -m venv .tools/uv
-  .tools/uv/bin/python -m pip install --quiet --disable-pip-version-check uv==0.9.18
-  UV_PYTHON_INSTALL_DIR="$PWD/.tools/python" .tools/uv/bin/uv venv --quiet --seed --managed-python --python 3.14 .venv
+say "Building McGames (about 60 MB to download the first time)"
+if pgrep -f "McGames.app/Contents/MacOS/Games" >/dev/null; then echo "Quit McGames first, then run Install.command again."; exit 1; fi
+app="$(launcher/native/build.sh | tail -1)"
+# Up to 0.3 the games were kept inside this folder. They stay where they are.
+if [ -d launcher/bottles ] && [ ! -e "$HOME/Library/Application Support/McGames/place.json" ]; then
+  (cd "$app/Contents/Resources/launcher" && PYTHONDONTWRITEBYTECODE=1 ../python/bin/python3 -m gamedeck.place choose "$OLDPWD")
 fi
-.venv/bin/python -m pip install --quiet --disable-pip-version-check -r requirements.txt
-say "Building the app"
-native/build.sh
-say "Whisky, Wine, DXMT, Steam for Windows (about 550 MB to download)"
-.venv/bin/python -m gamedeck setup || echo "Something is missing. The app shows what, with a button to try again."
 
-say "Done"
-cd ..
-if [ -z "${MCGAMES_NO_OPEN:-}" ]; then open "McGames.app"; fi
+say "Done: $app"
+if [ -z "${MCGAMES_NO_OPEN:-}" ]; then open "$app"; fi

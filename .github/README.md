@@ -8,6 +8,7 @@ Made by [OlexiMakee](https://github.com/OlexiMakee).
 ## What it does
 
 - One library for Steam, Epic and GOG, with a compatibility score for each game.
+- Every card shows at a glance: Mac or Windows, the store, and the extra launcher the game starts through. The size is shown before you install.
 - A quiet bar shows the running game, downloads and which store programs are open and why. Games started from those programs are noticed too.
 - **Play** prepares everything a game needs: DirectX translator, graphics level, monitor, extra launchers.
 - Numbers around the MacBook's notch during play: FPS, GPU, CPU, RAM, VRAM, SWAP.
@@ -28,7 +29,10 @@ git clone https://github.com/OlexiMakee/mcgames.git
 ./mcgames/Install.command
 ```
 
-The installer checks every part and gets only what is missing:
+The installer builds **McGames.app** on your Mac and puts it into Applications. The `mcgames` folder is not needed afterwards.
+
+At the first start McGames asks where Windows games should live: it offers to create `Games Windows` in your home folder, or you
+choose another one, also on an external disk (APFS or Mac OS Extended). Then it checks every part and gets only what is missing:
 
 | Part | From |
 |---|---|
@@ -36,22 +40,25 @@ The installer checks every part and gets only what is missing:
 | [Whisky](https://github.com/frankea/Whisky) 3.10.6 with Wine engine 4.8.11 | GitHub, checksum verified |
 | [DXMT](https://github.com/3Shain/dxmt) 0.81 | GitHub, checksum verified |
 | Steam for Windows | Valve |
-| Python 3.14, only inside the launcher folder | [uv](https://github.com/astral-sh/uv) |
+| Python 3.14, only inside the app | [uv](https://github.com/astral-sh/uv) |
 | [legendary](https://github.com/derrod/legendary) for Epic Games, [zig](https://ziglang.org) for the helpers | PyPI |
 | [gogdl](https://github.com/Heroic-Games-Launcher/heroic-gogdl) for GOG | GitHub |
 
 Then the app opens. Sign in to Steam, Epic or GOG there, and install a game.
 
 If you use Whisky for other things: the installer changes its Wine engine for all bottles (DXMT 0.81 and a fix for a black
-screen). The original files are kept in `launcher/data/backup`.
+screen). The original files are kept in `data/backup` in your games folder.
 
 DirectX 12 games also need Apple's Game Porting Toolkit. Apple gives it only after you sign in with your own Apple ID, so the game's page shows how to get it.
 
-To update, run this in the `mcgames` folder:
+To update, quit McGames and run this in the `mcgames` folder:
 
 ```bash
 git pull && ./Install.command
 ```
+
+To remove it: **Settings, Remove McGames**. It asks what else should go: Windows with its games and saves, settings, Whisky with Wine.
+Nothing of that is ticked beforehand, and everything goes to the Trash first. Dragging the app to the Trash works too and leaves your games folder as it is.
 
 ## Tested games
 

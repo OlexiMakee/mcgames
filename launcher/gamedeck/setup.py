@@ -183,6 +183,7 @@ def add_gogdl(progress):
 
 
 def add_helpers(progress):
+    # The app brings them along; only the source folder has to build them.
     run("/bin/sh", ROOT / "native/build.sh", "helpers", timeout=600)
 
 

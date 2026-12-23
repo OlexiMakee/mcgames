@@ -1,0 +1,10 @@
+#!/bin/sh
+# legendary with the app's own Python. The line below is a string for Python and a command for the shell,
+# so the program is listed under the path of this file, by which McGames finds its downloads.
+'''exec' "$(dirname "$0")/../../python/bin/python3" "$0" "$@"
+' '''
+import sys
+
+from legendary.cli import main
+
+sys.exit(main())

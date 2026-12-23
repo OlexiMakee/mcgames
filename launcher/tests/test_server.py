@@ -69,7 +69,7 @@ def test_page_asks_only_for_actions_that_exist():
     import re
     from gamedeck.paths import WEB
     code = "".join(p.read_text("utf-8") for p in WEB.glob("*.js"))
-    asked = set(re.findall(r'\b(?:act|call)\("([a-z_]+)"', code)) - {"live", "state"}
+    asked = set(re.findall(r'\b(?:act|call)\("([a-z_]+)"', code)) - {"live", "state", "removal"}
     assert len(asked) > 15 and asked <= set(server.actions(None))
 
 

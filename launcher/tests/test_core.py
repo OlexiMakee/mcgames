@@ -1476,3 +1476,48 @@ def test_a_folder_from_before_is_found_without_asking(tmp_path, monkeypatch):
     assert place.state(tmp_path / "p.json")["state"] == "chosen" and place.remembered(tmp_path / "p.json") == old
     assert place.base(old) == old / "launcher" and place.base(tmp_path) == tmp_path
     assert place.choose(old, tmp_path / "p.json") == old
+
+
+def test_removal_takes_only_what_was_ticked(tmp_path, monkeypatch):
+    from gamedeck import remove
+    base, app = tmp_path / "Games Windows", tmp_path / "McGames.app"
+    for x in ("bottles/Steam", "data", "cache"):
+        (base / x).mkdir(parents=True)
+    app.mkdir()
+    for name, path in (("BASE", base), ("BOTTLES", base / "bottles"), ("DATA", base / "data"), ("CACHE", base / "cache"), ("WHISKY", ()), ("WHISKY_CMD", tmp_path / "none")):
+        monkeypatch.setattr(remove, name, path)
+    monkeypatch.setattr(remove.place, "SUPPORT", tmp_path / "support")
+    monkeypatch.setattr(remove.epic, "has_account", lambda: False)
+    gone = []
+    trash = lambda p: (gone.append(p.name), p.rename(tmp_path / ("trash-" + p.name)))
+    with pytest.raises(RuntimeError, match="remove_source"):
+        remove.remove([], None, trash)
+    with pytest.raises(ValueError):
+        remove.remove(["everything"], app, trash)
+    assert not gone
+    remove.remove(["data"], app, trash)
+    assert gone == ["data", "cache", "McGames.app"] and (base / "bottles/Steam").is_dir()  # Games stay unless ticked.
+    app.mkdir()
+    remove.remove(["games"], app, trash)
+    assert gone[3:] == ["bottles", "McGames.app"] and not base.exists()
+
+
+def test_whisky_used_for_something_else_is_not_offered(tmp_path):
+    from gamedeck import remove
+    other = tmp_path / "Other"
+    other.mkdir()
+    assert remove.whisky_is_ours(lambda: [remove.BOTTLES / "Steam", tmp_path / "gone"]) and not remove.whisky_is_ours(lambda: [other])
+
+
+def test_games_kept_from_an_earlier_mcgames(tmp_path, monkeypatch):
+    from gamedeck import bottle
+    set_to = {}
+    monkeypatch.setattr(bottle, "BOTTLES", tmp_path)
+    monkeypatch.setattr(bottle, "config", lambda: {"bottle": "Steam"})
+    monkeypatch.setattr(bottle, "set_config", lambda **k: set_to.update(k))
+    bottle.adopt()
+    assert not set_to
+    (tmp_path / "McGames").mkdir()
+    (tmp_path / "McGames/Metadata.plist").touch()
+    bottle.adopt()
+    assert set_to == {"bottle": "McGames"}

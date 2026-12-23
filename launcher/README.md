@@ -1,6 +1,15 @@
 # gamedeck
 
-Inside of McGames. UI: `../McGames.app`. A new Mac is prepared by `../Install.command`, which calls `gamedeck/setup.py`; the same steps are in the app, Settings, Components.
+Inside of McGames. `../Install.command` builds a self-contained app (`native/build.sh`: window, Python, this code, helpers) into Applications.
+
+Program and person are apart. The program is only read, and its signature seals it. Everything else is in the folder the person chose
+(`place.py` remembers it in `~/Library/Application Support/McGames`): `bottles/` Windows and its games, `data/` settings and history, `cache/`
+what can be fetched again. Up to 0.3 these were inside this `launcher` folder; such a folder is recognised and used where it is.
+`setup.py` fetches Whisky, Wine and the rest from inside the app (first start; Settings, Components). `remove.py` takes it all away again.
+
+Where new things go: a store is a class in `stores.py`; a launcher that games need is a line in `apps.py` and `clients.py`, with a module of its own if it
+is as difficult as `rockstar.py`; what one single game needs is data in `recipes/`, never code. Which games exist, where they run,
+which launchers they need and their size comes from the stores and the databases, so any library works.
 
 | Path | What |
 |---|---|
@@ -30,7 +39,7 @@ Epic games find their reports by the Steam number from PCGamingWiki.
 32-bit games run in Wine's WoW64 mode: only their own code is 32-bit, Wine and the Mac libraries are 64-bit. Checked with a small program:
 WineD3D (DirectX 9), DXMT (DirectX 11) and OpenGL draw. D3DMetal is 64-bit only, so the rules never choose it for such a game.
 
-Tests: `.venv/bin/python -m pytest tests -q`.
+Tests: `.venv/bin/python -m pytest tests -q`, in a Python 3.14 environment with `requirements.txt` and pytest.
 
 Traps:
 
@@ -73,6 +82,12 @@ McGames starts games without them. They are for those who want them: Settings, S
 - The Rockstar launcher opened without a game died as its main window appeared: it took D3DMetal's `nvapi64`, which lacks a function it calls. `apps.prepare` switches that DLL off for `Launcher.exe`.
 - The Mac's own programs are looked for in both `/Applications` and `~/Applications` (Epic installs itself there). Games installed by Epic for Mac itself are not read yet.
 - Tested: Steam, Epic, GOG Galaxy up to the sign-in page, Rockstar. Ubisoft Connect, EA App, Battle.net: only that their installers open.
+
+## Size before installation
+
+`sizes.py` asks the store when a game's page is open and keeps the answer for two weeks. Steam: the parts for this system and language from the
+public record at api.steamcmd.net, else the rounded figure of the shop. Epic and GOG: legendary and gogdl. DLCs are not counted. Checked against
+installed games: within 1% except where Steam's parts overlap (Portal: 8.2 GB announced, 4.4 GB on disk) or DLCs come along (The Witcher 3).
 
 ## GOG
 

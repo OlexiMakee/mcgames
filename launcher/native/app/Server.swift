@@ -9,11 +9,13 @@ final class Server {
     func owns(_ u: URL) -> Bool { !base.isEmpty && u.absoluteString.hasPrefix(base) }
 
     /// `ready` once it answers, `stopped` if it ends by itself. False = it could not be started at all.
-    func start(in dir: URL, ready: @escaping () -> Void, stopped: @escaping () -> Void) -> Bool {
+    func start(_ python: URL, in dir: URL, ready: @escaping () -> Void, stopped: @escaping () -> Void) -> Bool {
         let p = Process(), out = Pipe()
-        p.executableURL = dir.appendingPathComponent(".venv/bin/python")
+        p.executableURL = python
         p.arguments = ["-m", "gamedeck", "serve"]
         p.currentDirectoryURL = dir
+        // The app is sealed by its signature: nothing may be written into it. Its own path is needed to remove it.
+        p.environment = ProcessInfo.processInfo.environment.merging(["PYTHONDONTWRITEBYTECODE": "1", "MCGAMES_APP": Bundle.main.bundlePath]) { $1 }
         p.standardOutput = out
         p.standardInput = toServer
         out.fileHandleForReading.readabilityHandler = { h in

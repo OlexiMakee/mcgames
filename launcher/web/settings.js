@@ -1,9 +1,10 @@
 // The settings page.
 import {I18N} from "./i18n.js";
 import {el, icon} from "./dom.js";
-import {$, S, T, act, say} from "./state.js";
-import {langName, translator} from "./format.js";
+import {$, S, T, act, call, say} from "./state.js";
+import {gb, langName, translator} from "./format.js";
 import {setupBox} from "./setup.js";
+import {confirm} from "./confirm.js";
 import {componentBar} from "./game.js";
 import {clientButtons} from "./strip.js";
 
@@ -17,7 +18,7 @@ const pick = (key, now, id, name, dot) => el("button", {className: id === "auto"
   dot && el("i", {style: `background:linear-gradient(90deg,${dot})`}), name);
 
 export const settings = () => el("div", {key: "settings", className: "form"},
-  looks(), numbers(), microphone(), storeLanguage(), accounts(), clients(), h(T.parts), setupBox(), data(), mac(), support());
+  looks(), numbers(), microphone(), storeLanguage(), accounts(), clients(), h(T.parts), setupBox(), data(), mac(), support(), leave());
 
 const looks = () => [h(T.appLanguage),
   el("div", {className: "langs", role: "group", "aria-label": T.appLanguage}, Object.entries(I18N).map(([id, x]) => pick("lang", S.lang, id, x.name))),
@@ -65,6 +66,19 @@ function data() {
 
 const mac = () => [h(T.mac), el("p", {}, T.macInfo(S.hardware)),
   el("p", {}, `${T.translators}: ` + Object.entries(S.hardware.backends).map(([k, v]) => `${translator(k)} ${v ? T.yes : T.nope}`).join(", ") + ".")];
+
+// The program goes; what grew around it is asked about, and nothing is ticked beforehand.
+const leave = () => [h(T.leave), soft(T.leaveNote), el("button", {className: "danger", onclick: askLeave}, T.leaveButton)];
+async function askLeave(ev) {
+  const b = ev.currentTarget;
+  b.disabled = true;
+  say(T.leaveCount);
+  let r;
+  try { r = await call("removal"); say(""); } catch { return say(T.error.failed); } finally { b.disabled = false; }
+  const boxes = Object.entries(r.parts).map(([id, size]) => [id, el("input", {type: "checkbox"}), size]);
+  const text = [el("p", {}, T.leaveAsk), ...boxes.map(([id, box, size]) => el("label", {className: "part"}, box, el("span", {}, T.leavePart[id], el("small", {}, `${gb(size)} ${T.gb}. ${T.leaveWhy[id]}`)))), el("p", {}, T.leaveTrash)];
+  if (await confirm(T.leaveTitle, text, T.leaveYes)) { say(T.leaving); await act("remove", {parts: boxes.filter(x => x[1].checked).map(x => x[0])}, () => T.leaving)(); }
+}
 
 function support() {
   const d = S.support, copy = text => async () => { await navigator.clipboard.writeText(text); say(T.copied); };

@@ -28,3 +28,10 @@ def wait_until(done, seconds=40, error="steam_did_not_start"):
             return
         time.sleep(1)
     raise RuntimeError(error)
+
+
+def to_trash(folder):
+    script = "ObjC.import('Foundation'); function run(a) { return $.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(a[0]), null, null); }"
+    subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", script, str(folder)], capture_output=True, timeout=120)
+    if folder.exists():
+        raise RuntimeError("uninstall_incomplete")

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from .paths import BOTTLES, DATA, WHISKY_CMD, WHISKY_LIBS, WHISKY_REGISTRY
-from .store import config
+from .store import config, set_config
 
 OVERRIDE_KEYS = {"graphicsBackend", "dxvk"}
 
@@ -18,11 +18,20 @@ def bottle_path():
     return BOTTLES / config()["bottle"]
 
 
+def adopt():
+    """Games kept from an earlier McGames: its settings are gone, but the only Windows in the folder is the right one."""
+    found = [p.parent.name for p in BOTTLES.glob("*/Metadata.plist")]
+    if len(found) == 1 and found[0] != config()["bottle"]:
+        set_config(bottle=found[0])
+
+
 WINESERVER = WHISKY_LIBS / "Wine/bin/wineserver"
 
 
 def kill():
     """End every Windows program of this bottle and nothing from other bottles: its own Wine server does it."""
+    if not WINESERVER.exists():
+        return
     subprocess.run([str(WINESERVER), "-k9"], env={**os.environ, "WINEPREFIX": str(bottle_path())},
                    stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
 

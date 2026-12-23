@@ -7,6 +7,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from . import remove
 from .paths import WEB
 from .store import event
 
@@ -14,7 +15,7 @@ TYPES = {".ttf": "font/ttf", ".html": "text/html", ".js": "text/javascript", ".c
 KNOWN = {"not_installed", "other_game", "steam_did_not_start", "game_is_running", "epic_sign_in", "bad_code", "bad_settings",
          "language_loading", "epic_busy", "component_missing", "kill_failed", "rockstar_failed",
          "windows_running", "setup_missing", "uninstall_incomplete",
-         "gog_sign_in", "gog_busy", "bad_gog_code", "client_missing", "uninstall_in_client", "epic_import"}
+         "gog_sign_in", "gog_busy", "bad_gog_code", "client_missing", "remove_source", "download_runs", "uninstall_in_client", "epic_import"}
 
 
 def actions(svc):
@@ -40,6 +41,7 @@ def actions(svc):
         "files": lambda b: svc.show_files(b["key"]),
         "config": lambda b: svc.set_config(**b),
         "refresh": lambda b: svc.refresh(),
+        "remove": lambda b: svc.remove(b["parts"]),
         "mic": lambda b: svc.set_mic(b["status"]),
         "mic_settings": lambda b: svc.open_mic_settings(),
         "open_client": lambda b: svc.clients.open(b["id"]),
@@ -80,7 +82,7 @@ def make(svc, port=0):
                 return self.reply(200, f.read_bytes(), TYPES.get(f.suffix, "application/octet-stream"))
             if not self.allowed():
                 return self.reply(403, {"error": "forbidden"})
-            pages = {"/api/state": lambda: svc.state(), "/api/live": lambda: svc.live(), "/api/game": lambda: svc.game(parse_qs(u.query)["key"][0]), "/api/size": lambda: svc.size(parse_qs(u.query)["key"][0])}
+            pages = {"/api/state": lambda: svc.state(), "/api/live": lambda: svc.live(), "/api/game": lambda: svc.game(parse_qs(u.query)["key"][0]), "/api/removal": lambda: remove.choices(), "/api/size": lambda: svc.size(parse_qs(u.query)["key"][0])}
             if u.path not in pages:
                 return self.reply(404, {"error": "not_found"})
             try:

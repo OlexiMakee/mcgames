@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import apps, bottle, choices, displays, epic, gog, graphics, hardware, history, languages, library, rules, setup, sizes, steam_client, vibration
+from . import apps, bottle, choices, displays, epic, gog, graphics, hardware, history, languages, library, remove, rules, setup, sizes, steam_client, vibration
 from .clients import Clients
 from .game_languages import GameLanguages
 from .installs import CommonParts, Components, Games
@@ -63,7 +63,9 @@ def change_config(**c):
 class Service:
     def __init__(self, watch=True):
         self.lock, self.busy = threading.RLock(), {}
+        self.removed = False
         self.mic = None  # The Mac's answer about the microphone, reported by the window: allowed, denied, ask
+        bottle.adopt()
         self.profiles, self.running = Profiles(), Running()
         self.languages = GameLanguages(self.profiles, self.running, self.busy)
         self.player = Player(self.running, self.profiles, self.languages, STORES)
@@ -86,7 +88,7 @@ class Service:
         games, starting = self.running.games(rows, inst), self.running.starting
         downloads = self.games.downloads(inst)
         files = tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in WATCHED)
-        return {"running": cur and {**cur, "live": mon.live}, "running_games": sorted(games),
+        return {"removed": self.removed, "running": cur and {**cur, "live": mon.live}, "running_games": sorted(games),
                 "starting": starting and starting["key"], "steam_asks": self.running.steam_asks, "start_error": self.running.start_error,
                 "downloads": downloads, "removing": self.games.removing,
                 "component": self.components.state(rows), "setup_job": self.parts.job,
@@ -202,6 +204,17 @@ class Service:
         if not inst or not Path(inst["dir"]).is_dir():
             raise RuntimeError("not_installed")
         subprocess.run(["/usr/bin/open", inst["dir"]], check=True, timeout=20)
+
+    def remove(self, parts):
+        """McGames leaves this Mac. The window sees `removed` and closes itself."""
+        inst = library.installed()
+        if self.running.games() or self.running.starting:
+            raise RuntimeError("game_is_running")
+        if any(not d.get("stopped") for d in self.games.downloads(inst).values()) or self.components.state(processes()) or self.parts.job:
+            raise RuntimeError("download_runs")
+        bottle.kill()
+        remove.remove(parts)
+        self.removed = True
 
     def install_client(self, name):
         if self.clients.windows_busy():

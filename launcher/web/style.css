@@ -160,3 +160,4 @@ dialog::backdrop{background:#0007;animation:dim .18s}
 #side #brand button{width:38px;padding:10px}
 .marks{display:inline-flex;gap:5px;flex:none;color:var(--soft)}.marks .icon{width:14px;height:14px;display:block}.marks .icon:not(.brand){stroke-width:2.2}
 .when>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#panel .v .marks{margin-right:8px;vertical-align:-2px}
+.part{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px}.part small{display:block;color:var(--soft);font-size:12px;margin-top:2px}

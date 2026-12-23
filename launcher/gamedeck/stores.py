@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import apps, bottle, epic, gog, hud, languages, steam, steam_client
 from .paths import WHISKY_CMD
-from .proc import log_file, spawn, wait_until
+from .proc import log_file, spawn, to_trash, wait_until
 from .store import config
 
 
@@ -145,13 +145,6 @@ class Gog:
             raise RuntimeError("uninstall_incomplete")
         to_trash(folder)
         gog.forget(g["app"])
-
-
-def to_trash(folder):
-    script = "ObjC.import('Foundation'); function run(a) { return $.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(a[0]), null, null); }"
-    subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", script, str(folder)], capture_output=True, timeout=120)
-    if folder.exists():
-        raise RuntimeError("uninstall_incomplete")
 
 
 STORES = {"steam": Steam(), "epic": Epic(), "gog": Gog()}

@@ -165,6 +165,10 @@ def login(code):
     legendary("auth", "--code", code)
 
 
+def logout():
+    legendary("auth", "--delete")
+
+
 def install_command(app, mac, bottle):
     base = EPIC_MAC if mac else bottle / EPIC_IN_BOTTLE
     return [str(LEGENDARY), "-y", "install", app, "--platform", "Mac" if mac else "Windows",
