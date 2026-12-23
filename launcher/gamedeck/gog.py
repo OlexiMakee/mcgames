@@ -15,7 +15,7 @@ from pathlib import Path
 from . import files
 from .net import UA, get_json
 from .paths import CACHE, DATA, GOG_GALAXY_GAMES, GOG_IN_BOTTLE, GOG_MAC, GOGDL
-from .store import read_json, write_json
+from .store import event, read_json, write_json
 
 ACCOUNT = DATA / "gog"
 AUTH = ACCOUNT / "auth.json"
@@ -87,15 +87,14 @@ def credentials():
 # ---- what the person owns
 
 
+def ask_as(cred):
+    """Questions to GOG in the person's name."""
+    head = {**UA, "Authorization": "Bearer " + cred["access_token"]}
+    return lambda url: json.load(urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=30))
+
+
 def owned_ids(cred, ask=None):
-    ask = ask or (
-        lambda url: json.load(
-            urllib.request.urlopen(
-                urllib.request.Request(url, headers={**UA, "Authorization": "Bearer " + cred["access_token"]}),
-                timeout=30,
-            )
-        )
-    )
+    ask = ask or ask_as(cred)
     out, page = [], ""
     while True:
         d = ask(
@@ -106,6 +105,31 @@ def owned_ids(cred, ask=None):
         page = d.get("next_page_token")
         if not page:
             return sorted(set(out))
+
+
+def tagged(ask):
+    """Ids of the games that carry the FAVORITE tag of the library on GOG's site."""
+    out, page, pages = set(), 1, 1
+    while page <= pages:
+        d = ask("https://embed.gog.com/account/getFilteredProducts?mediaType=1&page=%d" % page)
+        mark = {str(t["id"]) for t in d.get("tags", []) if t["name"].upper() in ("FAVORITE", "FAVOURITE")}
+        if not mark:
+            return out
+        out |= {str(p["id"]) for p in d["products"] if mark & {str(t) for t in p.get("tags", [])}}
+        page, pages = page + 1, d.get("totalPages", 1)
+    return out
+
+
+def favorites():
+    """None when GOG could not be asked; the marks from last time stay then."""
+    if not has_account():
+        return set()
+    try:
+        cred = credentials()
+        return tagged(ask_as(cred)) if cred else None
+    except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as e:
+        event("error", action="gog_favorites", error=type(e).__name__)
+        return None
 
 
 def product(d):

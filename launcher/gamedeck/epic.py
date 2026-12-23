@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import urllib.parse
 from pathlib import Path
 
@@ -45,20 +46,50 @@ def cached_library(root=EPIC_CACHE):
                 "name": title,
                 "mac": status.get(key, {}).get("status") == "available",
                 "minutes": times.get(a["appName"], 0) // 60,
-                "item": a["itemId"],
+                "item": (a["namespaceId"], a["itemId"]),
             }
     if out:
         catalog = root / "catalog-cache.json"
         items = _load(catalog).get("items", {}) if catalog.exists() else {}
         flat = {k: v.get("item", v) for k, v in items.items()}
         for app, g in list(out.items()):
-            item = flat.get(g["item"], {})
+            item = flat.get(g["item"][1], {})
             if item.get("mainGameItem"):
                 del out[app]
                 continue
             art = {i.get("type"): i.get("url") for i in item.get("keyImages", [])}
             g["art"] = art.get("DieselGameBox") or art.get("DieselGameBoxTall") or ""
     return out
+
+
+def cached_favorites(root=EPIC_CACHE):
+    """What Epic's own Mac launcher saw the last time it was open."""
+    out = set()
+    for acc in root.glob("account/*"):
+        path = acc / "collection-items-EGS_STATIC_FAV_COLLECTION.json"
+        if path.exists():
+            out |= {(x["sandbox"], x["catalogId"]) for x in _load(path)["items"]}
+    return out
+
+
+def online_favorites():
+    r = subprocess.run(
+        [sys.executable, "-m", "gamedeck.epic_favorites"], capture_output=True, text=True, timeout=90, cwd=ROOT
+    )
+    if r.returncode:
+        raise RuntimeError("epic favourites: exit %d" % r.returncode)  # Its output can hold the account's number.
+    return {tuple(x) for x in json.loads(r.stdout)}
+
+
+def favorites():
+    """{(namespace, item number)}. None when nobody could say; the marks from last time stay then."""
+    if has_account():
+        try:
+            return online_favorites()
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+            event("error", action="epic_favorites", error=str(e)[:200])
+            return None
+    return cached_favorites()
 
 
 def legendary(*args, timeout=120):
@@ -105,7 +136,13 @@ def online_library():
                 continue
             e = out.setdefault(
                 g["app_name"],
-                {"name": g["app_title"], "mac": False, "minutes": 0, "launchers": launchers(g.get("metadata", {}))},
+                {
+                    "name": g["app_title"],
+                    "mac": False,
+                    "minutes": 0,
+                    "launchers": launchers(g.get("metadata", {})),
+                    "item": (g.get("metadata", {}).get("namespace"), g.get("metadata", {}).get("id")),
+                },
             )
             e["mac"] = e["mac"] or platform == "Mac"
             art = {i.get("type"): i.get("url") for i in g.get("metadata", {}).get("keyImages", [])}

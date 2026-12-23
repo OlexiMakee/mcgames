@@ -2,6 +2,34 @@
 
 Written by `tools/map.py`, not by hand.
 
+## rules.py: Pure decision tables: evidence + hardware + own history -> profile
+
+rules.py. [gamedeck/rules.py](../gamedeck/rules.py)
+
+- `power`: Rough GPU class of 'M4 BASE', only for comparing reports with this Mac
+- `closeness`: Weight of a report: this very chip counts most, a weaker one proves more than a stronger one
+- `runner`: mac or windows
+- `only_32bit`: The program file decides, without one PCGamingWiki does
+- `launchers`: The store programs this copy starts through, besides its own store: what the store says, and PCGamingWiki
+- `reports`
+- `api_versions`
+- `players_backend`: The translator other Macs report best, if it can run here
+- `failed`: The translator itself let the player down; a silent controller or low FPS says nothing about it
+- `proven`: Translator that worked in tests: the latest one the player called good, else the best measured one
+- `backend`: Tests on this Mac first, then what the network says without translators that failed here
+- `network_backend`: First matching row wins
+- `default_variant`
+- `session_value`: 0..100 from one recorded session, None when it proves nothing
+- `score`: Weighted mean
+- `outcomes`: One value for every independent source of the Windows game on Macs; a wiki page counts once, by its best result
+- `verdict`
+- `gptk_helps`: Several Macs report this game as good on D3DMetal, which is not installed here
+- `graphics_level`: Best level that a Mac no faster than this one holds at 50+ FPS; 'medium' without such reports
+- `tested_level`: Correct the network's level by tests -> (level, True if tests decided)
+- `arguments`: Command line that keeps the game away from DirectX 12 when nothing here can run it
+- `marks`: Icons of the card
+- `profile`: Full recommendation
+
 ## running.py: What runs now: the games, a start in progress, and how to end them
 
 running.py. [gamedeck/running.py](../gamedeck/running.py)

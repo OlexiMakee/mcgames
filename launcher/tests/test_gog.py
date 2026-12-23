@@ -112,3 +112,13 @@ def test_gog_size_and_the_kept_answer(tmp_path):
     ask = lambda now: sizes.of("k", {}, {"where": "windows"}, None, Store(), tmp_path / "s.json", now)
     assert ask(100) == ask(200) == {"disk": 5} and Store.asked == 1
     assert ask(100 + sizes.KEEP * 2) == {"disk": 5} and Store.asked == 2  # No answer: the old one stays.
+
+
+def test_favourites_of_gog():
+    from gamedeck import gog
+
+    tags = [{"id": "9", "name": "FAVORITE"}, {"id": "8", "name": "BACKLOG"}]
+    pages = [[{"id": 1, "tags": ["9"]}, {"id": 2, "tags": ["8"]}], [{"id": 3, "tags": ["8", "9"]}]]
+    ask = lambda url: {"tags": tags, "products": pages[int(url[-1]) - 1], "totalPages": 2}
+    assert gog.tagged(ask) == {"1", "3"}
+    assert gog.tagged(lambda url: {"tags": [], "products": [], "totalPages": 1}) == set()

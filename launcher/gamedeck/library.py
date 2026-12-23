@@ -58,7 +58,6 @@ def scan():
             "name": compat.clean_title(g["name"]),
             "mac": g["mac"],
             "minutes": g["minutes"],
-            "favorite": False,
             "art": g.get("art", ""),
             "launchers": g.get("launchers", []),
         }
@@ -73,7 +72,6 @@ def scan():
             "name": compat.clean_title(g["name"]),
             "mac": g["mac"],
             "minutes": 0,
-            "favorite": False,
             "art": g["art"],
         }
     # A copy from GOG's own installer works without an account.
@@ -86,10 +84,16 @@ def scan():
                 "name": compat.clean_title(f["name"] or i),
                 "mac": f["where"] == "mac",
                 "minutes": 0,
-                "favorite": False,
                 "art": "",
             },
         )
+    marked = epic.favorites()
+    if marked is not None:
+        marked = {app for app, g in lib.items() if g["item"] in marked}
+    for store, apps in (("epic", marked), ("gog", gog.favorites())):
+        for k, g in games.items():
+            if g["store"] == store:
+                g["favorite"] = old.get(k, {}).get("favorite", False) if apps is None else g["app"] in apps
     write_json(GAMES, {"at": int(time.time()), "games": games})
     added = sorted(set(games) - set(old))
     if old and added:

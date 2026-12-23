@@ -187,6 +187,9 @@ engine_setup.py. [gamedeck/engine_setup.py](../gamedeck/engine_setup.py)
 epic.py. [gamedeck/epic.py](../gamedeck/epic.py)
 
 - `cached_library`
+- `cached_favorites`: What Epic's own Mac launcher saw the last time it was open
+- `online_favorites`
+- `favorites`: {(namespace, item number)}
 - `legendary`
 - `signed_in`
 - `launchers`: Epic says itself which games it hands over to another company's program
@@ -205,6 +208,13 @@ epic.py. [gamedeck/epic.py](../gamedeck/epic.py)
 - `progress`: Numbers from legendary's output: {percent, done, total, speed, eta} in bytes and seconds
 - `interrupted`
 - `launch_command`
+
+## epic_favorites.py: The games in the Favourites of the signed-in Epic account, as JSON: [[namespace, item number]]. legendary has the sign-in but no command for this, so this asks Epic with legendary's own session, in a process of its own: the launcher itself does not need all of legendary in memory
+
+epic_favorites.py. [gamedeck/epic_favorites.py](../gamedeck/epic_favorites.py)
+
+- `pages`: ask(cursor) -> one answer of Epic
+- `main`
 
 ## files.py: Files of other programs: replaced in one step, copied aside before a change, read from the end
 
@@ -244,7 +254,10 @@ gog.py. [gamedeck/gog.py](../gamedeck/gog.py)
 - `code_of`: The code itself, or the address of the page on which the sign-in ends
 - `login`
 - `credentials`: Refreshed by gogdl when they are too old
+- `ask_as`: Questions to GOG in the person's name
 - `owned_ids`
+- `tagged`: Ids of the games that carry the FAVORITE tag of the library on GOG's site
+- `favorites`: None when GOG could not be asked; the marks from last time stay then
 - `product`: None for DLCs, packs and extras: only a game can be started
 - `products`
 - `library`: {id: game}, or None when GOG could not be asked; the list from last time stays then
@@ -549,31 +562,3 @@ rockstar.py. [gamedeck/rockstar.py](../gamedeck/rockstar.py)
 - `close`: A failed launcher leaves programs behind, and every later start fails on them
 - `begin`: Start a game through the launcher and watch it. shown(key): called once the game is there
 - `watch`: Its pages sometimes fail to load in 30 seconds
-
-## rules.py: Pure decision tables: evidence + hardware + own history -> profile
-
-rules.py. [gamedeck/rules.py](../gamedeck/rules.py)
-
-- `power`: Rough GPU class of 'M4 BASE', only for comparing reports with this Mac
-- `closeness`: Weight of a report: this very chip counts most, a weaker one proves more than a stronger one
-- `runner`: mac or windows
-- `only_32bit`: The program file decides, without one PCGamingWiki does
-- `launchers`: The store programs this copy starts through, besides its own store: what the store says, and PCGamingWiki
-- `reports`
-- `api_versions`
-- `players_backend`: The translator other Macs report best, if it can run here
-- `failed`: The translator itself let the player down; a silent controller or low FPS says nothing about it
-- `proven`: Translator that worked in tests: the latest one the player called good, else the best measured one
-- `backend`: Tests on this Mac first, then what the network says without translators that failed here
-- `network_backend`: First matching row wins
-- `default_variant`
-- `session_value`: 0..100 from one recorded session, None when it proves nothing
-- `score`: Weighted mean
-- `outcomes`: One value for every independent source of the Windows game on Macs; a wiki page counts once, by its best result
-- `verdict`
-- `gptk_helps`: Several Macs report this game as good on D3DMetal, which is not installed here
-- `graphics_level`: Best level that a Mac no faster than this one holds at 50+ FPS; 'medium' without such reports
-- `tested_level`: Correct the network's level by tests -> (level, True if tests decided)
-- `arguments`: Command line that keeps the game away from DirectX 12 when nothing here can run it
-- `marks`: Icons of the card
-- `profile`: Full recommendation

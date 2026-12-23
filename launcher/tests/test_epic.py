@@ -106,3 +106,33 @@ def test_games_that_epics_mac_launcher_installed(tmp_path, monkeypatch):
     assert [(k, v["where"]) for k, v in library.installed().items() if k.startswith("epic:")] == [("epic:A", "mac")]
     stores.STORES["epic"].launch_mac("epic:A", {"app": "A"}, None)
     assert opened == [got["A"]["url"]]
+
+
+def test_favourites_of_epic(tmp_path):
+    import json
+
+    from gamedeck import epic, epic_favorites
+
+    acc = tmp_path / "account/x"
+    acc.mkdir(parents=True)
+    assert epic.cached_favorites(tmp_path) == set()
+    marked = {"items": [{"sandbox": "n", "catalogId": "2"}]}
+    (acc / "collection-items-EGS_STATIC_FAV_COLLECTION.json").write_text(json.dumps(marked))
+    assert epic.cached_favorites(tmp_path) == {("n", "2")}
+    parts = {
+        None: {"records": [{"sandbox": "n", "catalogId": "A"}], "responseMetadata": {"nextCursor": "c"}},
+        "c": {"records": [{"sandbox": "n", "catalogId": "B", "artifactId": "x"}], "responseMetadata": {}},
+    }
+    assert epic_favorites.pages(parts.get) == [["n", "A"], ["n", "B"]]
+
+
+def test_favourites_stay_when_epic_does_not_answer(monkeypatch):
+    from gamedeck import epic
+
+    def silent():
+        raise RuntimeError("no network")
+
+    monkeypatch.setattr(epic, "has_account", lambda: True)
+    monkeypatch.setattr(epic, "online_favorites", silent)
+    monkeypatch.setattr(epic, "event", lambda *a, **k: None)
+    assert epic.favorites() is None
