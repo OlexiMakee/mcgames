@@ -12,6 +12,15 @@ remove.py. [gamedeck/remove.py](../gamedeck/remove.py)
 - `remove`: The program itself goes last: after a failure it is still there to say so
 - `drop_empty`
 
+## reports.py: Bugs and wishes that the person sends from the window, each with the exact element it is about
+
+reports.py. [gamedeck/reports.py](../gamedeck/reports.py)
+
+- `add`: -> {id} of the new report
+- `clip`
+- `opened`
+- `close`
+
 ## rockstar.py: The Rockstar launcher: its games start inside it, it often fails on its first pages, and it leaves programs behind
 
 rockstar.py. [gamedeck/rockstar.py](../gamedeck/rockstar.py)

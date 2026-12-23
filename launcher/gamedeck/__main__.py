@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 
-from . import setup
+from . import reports, setup
 from .server import serve
 from .service import Service
 
@@ -46,7 +46,15 @@ def main(argv=None):
         ("apply", "write the profile into Whisky without playing"),
     ):
         sub.add_parser(name, help=text).add_argument("key", help="steam:<appid> or epic:<app name>")
+    todo = sub.add_parser("reports", help="open bugs and wishes from the window, or close one")
+    todo.add_argument("--done", metavar="ID")
+    todo.add_argument("--note", default="", help="what was done")
     a = ap.parse_args(argv)
+    if a.cmd == "reports":
+        if a.done:
+            reports.close(a.done, a.note)
+        print(json.dumps(reports.opened(), ensure_ascii=False, indent=1))
+        return 0
     if a.cmd == "setup":
         return run_setup()
     svc = Service(watch=a.cmd == "serve")

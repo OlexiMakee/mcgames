@@ -8,7 +8,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import remove
+from . import remove, reports
 from .paths import WEB
 from .store import event
 
@@ -72,6 +72,7 @@ def actions(svc):
         "config": lambda b: svc.set_config(**b),
         "refresh": lambda b: svc.refresh(),
         "remove": lambda b: svc.remove(b["parts"]),
+        "report": lambda b: reports.add(b["kind"], b["text"], b["where"]),
         "mic": lambda b: svc.set_mic(b["status"]),
         "mic_settings": lambda b: svc.open_mic_settings(),
         "open_client": lambda b: svc.clients.open(b["id"]),

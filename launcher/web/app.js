@@ -6,6 +6,7 @@ import {strip} from "./strip.js";
 import {isPage, library} from "./library.js";
 import {close, panel} from "./game.js";
 import {ask} from "./ask.js";
+import {listen} from "./report.js";
 import {setupLeft} from "./setup.js";
 import {STORES} from "./i18n.js";
 
@@ -108,6 +109,7 @@ document.addEventListener("contextmenu", e => {
 document.addEventListener("toggle-side", () => flip("sidebar", true)); // From the app's View menu
 
 onChange(draw);
+listen();
 await load();
 if (!S.games.some(VIEWS.installed)) {
   ui.view = "all";

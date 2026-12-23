@@ -8,9 +8,25 @@ export const el = (tag, props = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) /^(aria-|role$)/.test(k) ? e.setAttribute(k, v) : (e[k] = v);
   e.props = props;
+  if (tracing) e.from = lines();
   e.append(...clean(kids));
   return e;
 };
+
+// While `draw` runs, every element notes which lines of the page's code made it. Too slow for every drawing.
+let tracing = false;
+export function trace(draw) {
+  tracing = true;
+  try {
+    draw();
+  } finally {
+    tracing = false;
+  }
+}
+// "settings.js:120" of the functions that led to the element, the closest first.
+const lines = () =>
+  (new Error().stack.match(/[\w-]+\.js:\d+/g) || []).filter(x => !/^(dom|report|state|app)\.js/.test(x)).slice(0, 5);
+
 const clean = kids => kids.flat(9).filter(x => x != null && x !== false && x !== "");
 
 function sync(old, now) {
@@ -31,6 +47,7 @@ function sync(old, now) {
     if (k.startsWith("on")) old[k] = want[k] || null;
   if ("checked" in want && old.checked !== want.checked) old.checked = want.checked;
   old.props = want;
+  if (now.from) old.from = now.from;
   patch(old, [...now.childNodes]);
   if (choice !== false && old.value !== choice) old.value = choice;
 }

@@ -14,6 +14,7 @@ Written by `tools/map.py`, not by hand. Start with [README](../README.md).
 - [window-format.md](window-format.md): Window: format.js
 - [window-game.md](window-game.md): Window: game.js
 - [window-library.md](window-library.md): Window: library.js
+- [window-report.md](window-report.md): Window: report.js
 - [window-settings.md](window-settings.md): Window: settings.js
 - [window-setup.md](window-setup.md): Window: setup.js
 - [window-side.md](window-side.md): Window: side.js

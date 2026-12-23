@@ -122,6 +122,10 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/remove`. [web/settings.js](../web/settings.js)
 
+## Action report: reports.add, used in report.js
+
+`POST /api/report`. [web/report.js](../web/report.js)
+
 ## Action mic: set_mic, used in App.swift
 
 `POST /api/mic`. [native/app/App.swift](../native/app/App.swift)
