@@ -5,7 +5,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import advisor, apps, bottle, choices, displays, engine, epic, graphics, hud, library, steam_client
+from . import advisor, apps, bottle, choices, displays, engine, epic, graphics, hud, library, mac_steam, steam_client
 from .monitor import game_programs, log_sizes, new_log_lines, processes
 from .running import START_SECONDS
 from .paths import ROOT, WHISKY_CMD
@@ -61,6 +61,13 @@ class Player:
         self.use_display(key, inst)
         language = self.languages.chosen(key, inst)
         if inst["where"] == "mac":
+            if g["store"] == "steam":
+                downloading = any(i["where"] == "windows" and not i["ready"] and k.startswith("steam:")
+                                  for k, i in library.installed().items())
+                if mac_steam.prepare(downloading):
+                    event("mac_steam_restarted", key=key)
+                if self.running.starting:
+                    self.running.starting["at"] = time.time()  # The wait above is not the game's.
             if inst["dir"]:
                 # Apple's HUD starts visible in native games and the monitor hides it with a broadcast;
                 # with Windows Steam open that broadcast would show it there instead.

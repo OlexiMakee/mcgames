@@ -4,7 +4,7 @@ import subprocess
 import threading
 import time
 
-from . import bottle, choices, graphics, languages, library, steam_client
+from . import bottle, choices, graphics, languages, library, mac_steam, steam_client
 from .paths import MAC_STEAM, STEAM_IN_BOTTLE
 from .proc import wait_until
 from .store import config, event
@@ -88,11 +88,9 @@ class GameLanguages:
                 self.write(pending.get("windows", []))
                 steam_client.start()
             if "mac" in pending or "mac" in clients:
-                running = lambda: subprocess.run(["/usr/bin/pgrep", "-x", "steam_osx"], capture_output=True).returncode == 0
-                was = running()
+                was = mac_steam.running()
                 if was:
-                    subprocess.run(["/usr/bin/open", "-g", "steam://exit"], check=True, timeout=20)
-                    wait_until(lambda: not running())
+                    mac_steam.stop()
                 if "mac" in clients:
                     p = MAC_STEAM / "registry.vdf"
                     tmp = p.with_suffix(".gamedeck")
@@ -100,7 +98,7 @@ class GameLanguages:
                     os.replace(tmp, p)
                 self.write(pending.get("mac", []))
                 if was:
-                    subprocess.run(["/usr/bin/open", "-g", "-a", "Steam"], check=True, timeout=20)
+                    mac_steam.start()
             return bool(pending or clients)
 
     def write(self, rows):

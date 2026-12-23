@@ -1037,3 +1037,34 @@ def test_little_nightmares_keeps_what_the_player_found(tmp_path):
     text = path.read_text()
     assert "bUseVSync=True" in text and "framerateLimit=60.000000" in text and "FSRQuality=Off" in text
     assert graphics.current(key, tmp_path, tmp_path) == {"level": "medium", "resolution": "1800x1169"}
+
+
+ON = "[2026-12-22 23:45:00] [Logged On, 4, 3] [U:1:1] RecvMsgClientLogOnResponse() : processing complete\n"
+OUT = ("[2026-12-23 00:47:38] [Logged On, 4, 3] [U:1:1] RecvMsgClientLoggedOff('Session Replaced')\n"
+       "[2026-12-23 00:47:38] [Logged Off, 4, 0] [U:1:1] ConnectionDisconnected() not auto reconnecting due to Session Replaced\n"
+       "[2026-12-23 00:47:38] [Logged Off, 0, 0] [U:1:1] Sending SteamServersDisconnected_t because we were logged on\n"
+       "[2026-12-23 01:57:37] CClientJobGetClientUpdateHosts: cached version not expired\n")
+
+
+def test_mac_steam_knows_that_its_account_was_taken():
+    from gamedeck import mac_steam
+    lost = "[2026-12-23 00:50:00] [Logged Off, 4, 0] [U:1:1] ConnectionDisconnected('I/O Operation Failed') : 'OK'\n"
+    assert mac_steam.replaced(ON + OUT) and not mac_steam.signed_in(ON + OUT)
+    assert not mac_steam.replaced(ON + OUT + ON) and mac_steam.signed_in(ON + OUT + ON)
+    assert not mac_steam.replaced(ON + lost) and not mac_steam.replaced("")
+
+
+@pytest.mark.parametrize("busy,windows,log,expected", [
+    (False, True, ON + OUT, ["close windows", "stop", "start"]), (True, True, ON + OUT, ["stop", "start"]),
+    (False, False, ON, []), (False, True, ON, ["close windows"])])
+def test_mac_game_gets_its_account_back(monkeypatch, busy, windows, log, expected):
+    from gamedeck import mac_steam, steam_client
+    did, now = [], {"windows": windows, "mac": True, "log": log}
+    monkeypatch.setattr(steam_client, "running", lambda: now["windows"])
+    monkeypatch.setattr(steam_client, "stop", lambda: (did.append("close windows"), now.update(windows=False)))
+    monkeypatch.setattr(mac_steam, "running", lambda: now["mac"])
+    monkeypatch.setattr(mac_steam, "stop", lambda: did.append("stop"))
+    monkeypatch.setattr(mac_steam, "start", lambda: (did.append("start"), now.update(log=now["log"] + ON)))
+    monkeypatch.setattr(mac_steam, "read", lambda: now["log"])
+    assert mac_steam.prepare(busy) == ("stop" in expected)
+    assert did == expected
