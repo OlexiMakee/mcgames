@@ -949,3 +949,79 @@ def test_32bit_game_never_gets_d3dmetal(tmp_path):
         exe.write_bytes(b"MZ".ljust(0x3C, b"\0") + (0x40).to_bytes(4, "little") + b"PE\0\0" + machine.to_bytes(2, "little"))
         assert profiles.pe_bits(exe) == bits
     assert profiles.pe_bits(tmp_path / "none.exe") is None
+
+
+def test_directx9_game_uses_the_only_translator_there_is():
+    ev = {**NONE, "pcgw": pcgw(d3d=[9]), "players": [report(backend="DXVK")]}
+    p = rules.profile(WIN, ev, M4, user={"settings": {"graphicsBackend": "dxvk"}})
+    assert p["settings"] == {"graphicsBackend": "wined3d", "dxvk": False} and p["locked"]
+    both = {**ev, "pcgw": pcgw(d3d=[9, 11])}
+    assert rules.profile(WIN, both, M4)["settings"]["graphicsBackend"] == "dxvk"
+
+
+def test_main_program_of_a_valve_game_is_not_an_editor(tmp_path):
+    for name, size in (("hl2.exe", 10), ("bin/hammer.exe", 900), ("bin/vrad.exe", 50)):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(b"x" * size)
+    assert profiles.main_exe(tmp_path).name == "hl2.exe"
+    (tmp_path / "bin/x64").mkdir()
+    (tmp_path / "bin/x64/witcher3.exe").write_bytes(b"x" * 500)
+    assert profiles.main_exe(tmp_path).name == "witcher3.exe"
+
+
+SOUND = 'x:err:msvcrt:_wassert (L"!status",L"../winecx/dlls/mmdevapi/mmdevapi_private.h",118)'
+
+
+def test_start_killed_by_the_mac_sound_library_is_repeated(monkeypatch):
+    from gamedeck import play
+    p, run = player(monkeypatch, dict)
+    done, logs = [], iter([[SOUND], [SOUND], [], []])
+    monkeypatch.setattr(play, "event", lambda *a, **k: None)
+    monkeypatch.setattr(play, "log_sizes", dict)
+    monkeypatch.setattr(play, "START_SECONDS", 0.2)
+    monkeypatch.setattr(play, "new_log_lines", lambda before: next(logs, []))
+    p.watch_sound("g", lambda: done.append("start"), {}, pause=0.01)
+    assert done == ["start", "start"] and run.start_error is None
+    monkeypatch.setattr(play, "new_log_lines", lambda before: [SOUND])
+    p.watch_sound("g", lambda: done.append("again"), {}, tries=2, pause=0)
+    assert done.count("again") == 1 and run.start_error == {"key": "g", "code": "mac_sound"} and run.starting is None
+
+
+def test_opengl_fps_comes_from_wines_log(tmp_path):
+    from gamedeck import monitor
+    log = tmp_path / "a.log"
+    log.write_text("07d4:trace:fps:wglSwapBuffers @ approx 30.00fps, total 1fps\n")
+    w = monitor.WineFps({log: log.stat().st_size}, tmp_path)
+    assert w.get() is None
+    with log.open("a") as f:
+        f.write("07d4:trace:fps:wglSwapBuffers @ approx 119.44fps, total 77.37fps\n07d4:trace:fps:wined3d_cs_exec_present 0F @ approx 5fps\n07d4:trace:fps:wglSwap")
+    assert w.get() == 119.4
+    with log.open("a") as f:
+        f.write("Buffers @ approx 60.00fps, total 77.37fps\n")
+    assert w.get() == 60.0
+
+
+def test_hidden_question_of_steam_is_noticed(tmp_path, monkeypatch):
+    from gamedeck import play, steam_client
+    log = tmp_path / "console_log.txt"
+    line = '[t] GameAction [AppID 400, ActionID 1] : LaunchApp %s user response%s\n'
+    log.write_text(line % ("waiting for", ' to ShowInterstitials ""'))
+    assert steam_client.asks(400, log) and not steam_client.asks(40, log)
+    with log.open("a") as f:
+        f.write(line % ("continues with", ' "ShowInterstitials"'))
+    assert not steam_client.asks(400, log)
+    p, run = player(monkeypatch, dict)
+    run.starting, done = {"key": "g", "at": 0}, []
+    monkeypatch.setattr(play, "event", lambda *a, **k: None)
+    monkeypatch.setattr(play, "START_SECONDS", 0.2)
+    monkeypatch.setattr(steam_client, "asks", lambda appid: True)
+    monkeypatch.setattr(steam_client, "tell", lambda *a: done.append("window"))
+    p.watch_question("g", 400, lambda: done.append("start"), pause=0.001)
+    assert done == ["window", "start"] and run.steam_asks is None
+
+
+def test_cover_address_with_a_hash():
+    from gamedeck import steam
+    a = {"asset_url_format": "steam/apps/7/${FILENAME}?t=1", "header": "ab12/header.jpg"}
+    assert steam.picture(a) == "https://shared.steamstatic.com/store_item_assets/steam/apps/7/ab12/header.jpg?t=1"
+    assert steam.picture({}) == ""

@@ -137,6 +137,29 @@ def new_log_lines(before, folder=WHISKY_LOGS):
                 yield raw.decode("utf-8", "replace")
 
 
+class WineFps:
+    """FPS of an OpenGL game from Wine's log. Lines carry no process, but only one game runs at a time."""
+
+    def __init__(self, before, folder=WHISKY_LOGS):
+        self.at, self.folder, self.value = dict(before), folder, (0, None)
+
+    def get(self):
+        for p, size in log_sizes(self.folder).items():
+            start = self.at.get(p, 0)
+            if size <= start:
+                continue
+            with p.open("rb") as f:
+                f.seek(start)
+                data = f.read(size - start)
+            cut = data.rfind(b"\n") + 1  # Half a line stays for the next time.
+            self.at[p] = start + cut
+            for line in data[:cut].decode("utf-8", "replace").splitlines():
+                n = hud.parse_wine(line)
+                if n is not None:
+                    self.value = (time.time(), n)
+        return self.value[1] if time.time() - self.value[0] < 5 else None
+
+
 class Monitor(threading.Thread):
     def __init__(self, installed, settings_for, on_end, setup_for=lambda key, inst: {}):
         super().__init__(daemon=True)
@@ -167,6 +190,7 @@ class Monitor(threading.Thread):
         start, fps, sensors, before = time.time(), Fps(), Sensors(), log_sizes()
         sid = time.strftime("%Y%m%d-%H%M%S", time.localtime(start))
         path = DATA / "sessions" / (sid + ".jsonl")
+        wine = WineFps(before) if inst["where"] == "windows" else None
         self.stopped_by_user = False
         self.current = {"id": sid, "key": key, "start": int(start), "exe": row[3], "where": inst["where"],
                         "settings": self.settings_for(key)}
@@ -181,6 +205,8 @@ class Monitor(threading.Thread):
                     _, (pid, _, rss, exe) = hit
                     self.current["exe"], self.current["pid"] = exe, pid
                     s = {"t": round(last - start, 1), **sensors.now, "fps": fps.get(pid), "rss_mb": rss}
+                    if s["fps"] is None and wine:
+                        s["fps"] = wine.get()
                     if pid in fps.vram:
                         s["vram_mb"] = fps.vram[pid]
                     elif inst["where"] == "windows":
@@ -211,6 +237,11 @@ class Monitor(threading.Thread):
         done = {**self.current, "seconds": seconds, "exit": "early" if early else "normal",
                 "summary": summary, "log": log}
         done.pop("pid", None)
+        if early and "mac_sound" in log:
+            # The player's Play starts the game again by itself, and this says nothing about the game.
+            self.current, self.live = None, {}
+            path.unlink(missing_ok=True)
+            return event("mac_sound_crash", key=key, seconds=seconds)
         append_jsonl(DATA / "sessions.jsonl", done)
         self.current, self.live = None, {}
         self.on_end(done)

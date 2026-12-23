@@ -5,8 +5,9 @@ import threading
 import time
 from pathlib import Path
 
-from . import apps, bottle, choices, displays, engine, epic, graphics, hud, library, steam_client
-from .monitor import game_programs, processes
+from . import advisor, apps, bottle, choices, displays, engine, epic, graphics, hud, library, steam_client
+from .monitor import game_programs, log_sizes, new_log_lines, processes
+from .running import START_SECONDS
 from .paths import ROOT, WHISKY_CMD
 from .proc import spawn
 from .store import config, event
@@ -66,7 +67,13 @@ class Player:
                 hud.set_mac_app(inst["dir"], not steam_client.running())
             return store.launch_mac(key, g, language)
         p = self.prepare(key, g, inst)
-        again = store.launch_windows(key, g, inst, p, self.profiles.exe_of(key, g, inst), language)
+        exe, logs = self.profiles.exe_of(key, g, inst), log_sizes()
+        begin = lambda: store.launch_windows(key, g, inst, p, exe, language)
+        again = begin()
+        if not again:
+            threading.Thread(target=self.watch_sound, args=(key, begin, logs), daemon=True).start()
+            if g["store"] == "steam":
+                threading.Thread(target=self.watch_question, args=(key, g["appid"], begin), daemon=True).start()
         if "app:rockstar" in p["todo"] and again:
             rows = processes()
             if apps.rockstar_failed(bottle.bottle_path()) or not any(r[3].lower().endswith("\\launcher.exe") for r in apps.rockstar_programs(rows)):
@@ -85,6 +92,7 @@ class Player:
             event("engine_unknown")
         for x in extra:
             apps.prepare(x)
+        bottle.no_crash_window()
         graphics.replace(inst["dir"], p["replace"])
         self.profiles.write_graphics(key, inst, p)
         return p
@@ -152,6 +160,54 @@ class Player:
                 if not apps.rockstar_programs(processes()):
                     return
                 time.sleep(0.3)
+
+    def watch_question(self, key, appid, again, pause=1, patience=6):
+        """Steam runs hidden, and a question it asks before the start (about the controller, the cloud) stays unseen.
+        Show its window and start again, because a question asked while it was hidden never appears."""
+        run, since, waits, shown = self.running, time.time(), 0, False
+        while run.starting and run.starting["key"] == key and time.time() - since < START_SECONDS:
+            time.sleep(pause)
+            waits = waits + 1 if steam_client.asks(appid) else 0
+            if waits < patience:
+                run.steam_asks = run.steam_asks if waits else None
+                continue
+            run.steam_asks = key
+            if not shown:
+                shown, waits = True, 0
+                event("steam_asks", key=key)
+                steam_client.tell("steam://open/games")
+                time.sleep(8 * pause)
+                if not steam_client.asks(appid):
+                    continue
+                run.starting = {"key": key, "at": time.time()}
+                since = time.time()
+                again()
+        run.steam_asks = None
+
+    def watch_sound(self, key, again, logs, tries=4, pause=1, seconds=25):
+        """macOS 26 sometimes kills an Intel program that opens the sound device a second time: a check fails inside
+        Apple's own audio library (caulk, maybe_create_free_node). Nothing here can prevent it, so start once more."""
+        run, first, seen = self.running, time.time(), None
+        while time.time() - first < START_SECONDS and not (seen and time.time() - seen > seconds):
+            time.sleep(pause)
+            alive = run.games().get(key)
+            seen = seen or alive and time.time()
+            if not any(advisor.scan_log([x]).get("mac_sound") for x in new_log_lines(logs)):
+                continue
+            tries -= 1
+            event("mac_sound", key=key, left=tries)
+            if alive:
+                os.kill(alive[0], signal.SIGKILL)
+            for _ in range(20):  # The recording of the failed start has to end first.
+                if key not in run.games() and not run.current:
+                    break
+                time.sleep(pause)
+            if not tries:
+                run.start_error, run.starting = {"key": key, "code": "mac_sound"}, None
+                return
+            logs, first, seen = log_sizes(), time.time(), None
+            run.starting = {"key": key, "at": first}
+            again()
 
     def watch_rockstar(self, key, again, tries=2, pause=1):
         """Its pages sometimes fail to load in 30 seconds. Clean up and start once more, then tell the player."""

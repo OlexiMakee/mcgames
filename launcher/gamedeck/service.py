@@ -80,7 +80,7 @@ class Service:
         games, starting = self.running.games(rows, inst), self.running.starting
         files = tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in WATCHED)
         return {"running": cur and {**cur, "live": mon.live}, "running_games": sorted(games),
-                "starting": starting and starting["key"], "start_error": self.running.start_error,
+                "starting": starting and starting["key"], "steam_asks": self.running.steam_asks, "start_error": self.running.start_error,
                 "downloads": self.games.downloads(inst), "removing": self.games.removing,
                 "component": self.components.state(rows), "setup_job": self.parts.job,
                 "ask": self.learning.ask, "busy": dict(self.busy), "steam_running": steam_client.running(rows), "mic": self.mic,

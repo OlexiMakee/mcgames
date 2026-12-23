@@ -40,6 +40,9 @@ Traps:
 - Games open on the macOS main monitor unless their own settings name another: `output` in `recipes/graphics.json` (GTA V, Witcher 3). The monitor choice is offered only for those; the launcher never changes the main monitor.
 - GTA V freezes on a black screen while another window has the focus, so `PauseOnFocusLoss` is written as 0.
 - The running app reads `data/*.json` and `recipes/*.json` live but keeps its old code: restart it after changing the format of those files.
+- macOS 26 sometimes kills an Intel program that opens the sound device a second time (`!status` in `mmdevapi_private.h`; Apple Developer Forums, thread 824550). `Player.watch_sound` starts the game again, up to 3 times, and such a start is not recorded.
+- Metal's HUD does not see OpenGL games (DirectX 9 through WineD3D): their FPS comes from Wine's own `+fps` log (`monitor.WineFps`).
+- Steam runs hidden, and before the first start it may ask something (a licence, Steam Input). `Player.watch_question` shows its window; the player answers.
 - FPS that sits on one value is a limit, not a weak processor (`advisor.fps_cap`).
 - DXMT is 0.81, newer than Whisky's 0.80. `gamedeck/dxmt.py` installs or restores it; Whisky accepts only D3D DLLs without Wine's builtin marker.
 - Steam drops commands sent before "System startup time" appears in its console log (`steam.is_ready`).

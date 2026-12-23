@@ -70,7 +70,7 @@ export function strip() {
   const r = S.running, name = key => S.games.find(g => g.key === key)?.name || key;
   const quit = key => el("button", {onclick: act("stop", {key}, () => T.stopping)}, T.stopGame);
   const rest = S.running_games.filter(k => k !== r?.key).map(k => [el("b", {}, name(k)), quit(k)]);
-  if (!r) return S.starting ? [el("b", {}, name(S.starting)), el("span", {}, T.isStarting)] : rest;
+  if (!r) return S.starting ? [el("b", {}, name(S.starting)), el("span", {}, S.steam_asks ? T.steamAsks : T.isStarting)] : rest;
   const l = r.live || {};
   return [el("b", {}, name(r.key)), el("span", {}, l.fps == null ? T.noFps : `${Math.round(l.fps)} FPS`),
     el("span", {}, `GPU ${l.gpu ?? "?"}%`), el("span", {}, `CPU ${l.cpu ?? "?"}%`), l.gpu_c && el("span", {}, `GPU ${l.gpu_c}°`), l.cpu_c && el("span", {}, `CPU ${l.cpu_c}°`),

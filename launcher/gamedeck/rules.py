@@ -132,6 +132,8 @@ def network_backend(ev, hw, curated, own=()):
     if mine and have.get(mine):
         return mine, "proven_here"
     d3d = api_versions(ev, curated)
+    if d3d and max(d3d) <= 9:
+        return "wined3d", "old_d3d"  # Whisky has no d3d9.dll of DXVK, whatever other programs use for the game.
     best = players_backend(ev, hw, d3d)
     if best:
         return best, "players"
@@ -320,6 +322,8 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
         if "rockstar" in apps and hw["backends"].get("dxmt"):
             name, api_reason = "dxmt", "rockstar_dxmt"  # The game runs inside the launcher's session, and that needs DXMT.
             out["locked"] = True
+        if api_reason == "old_d3d":
+            out["locked"] = True  # Nothing to choose from.
         out["reasons"].append(api_reason)
         # What to show beside the menu: the value and whether tests or the network chose it.
         out["recommended"] = {"backend": name if hw["backends"].get(name) else None,

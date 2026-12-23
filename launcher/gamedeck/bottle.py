@@ -50,6 +50,16 @@ def override_dll(exe_name, dll, mode):
                    check=True, capture_output=True, timeout=60)
 
 
+def no_crash_window():
+    """Wine's "Program Error" window keeps a crashed game alive until someone closes it. The log has the same facts."""
+    path = bottle_path() / "user.reg"
+    if path.exists() and '"ShowCrashDialog"=dword:00000000' in path.read_text(errors="replace"):
+        return
+    subprocess.run([str(WHISKY_CMD), "run", config()["bottle"], r"C:\windows\system32\reg.exe", "--follow", "--", "add",
+                    r"HKCU\Software\Wine\WineDbg", "/v", "ShowCrashDialog", "/t", "REG_DWORD", "/d", "0", "/f"],
+                   check=True, capture_output=True, timeout=60)
+
+
 # Libraries that lead to D3DMetal. A game that draws through DXMT must not load them.
 D3DMETAL_DLLS = ("d3d12", "d3d12core", "nvapi64", "nvngx")
 DXMT_DLLS = ("d3d11", "dxgi", "d3d10core")

@@ -11,7 +11,9 @@ LINE = re.compile(r"(\d\d):(\d\d):(\d\d\.\d+)\s+\S+\s+(.*?)\[(\d+):[0-9a-f]+\].*
 PREDICATE = 'subsystem == "com.apple.metal.hud" AND eventMessage BEGINSWITH "metal-HUD"'
 
 
-ENVIRONMENT = {"MTL_HUD_ENABLED": "1", "MTL_HUD_LOG_ENABLED": "1", "MTL_HUD_HIDDEN": "1", "MTL_HUD_ELEMENTS": None}
+ENVIRONMENT = {"MTL_HUD_ENABLED": "1", "MTL_HUD_LOG_ENABLED": "1", "MTL_HUD_HIDDEN": "1", "MTL_HUD_ELEMENTS": None,
+               "WINEDEBUG": "fixme-all,+fps"}  # Games on OpenGL are not seen by the HUD; Wine counts their frames itself.
+WINE_LINE = re.compile(r"trace:fps:wglSwapBuffers @ approx ([\d.]+)fps")
 
 
 def toggle():
@@ -23,6 +25,11 @@ def parse(line):
     """-> (seconds of day, pid, frame number, the game's video memory in MB) or None"""
     m = LINE.search(line)
     return m and (int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]), int(m[5]), int(m[6]), float(m[7]))
+
+
+def parse_wine(line):
+    m = WINE_LINE.search(line)
+    return round(float(m[1]), 1) if m else None
 
 
 def fps(prev, cur):

@@ -18,6 +18,7 @@ class Running:
     def __init__(self):
         self.monitor = None  # Records the session of the running game; the service sets it
         self.starting = None  # {key, at}
+        self.steam_asks = None  # Key of the game that Steam holds back with a question
         self.start_error = None  # {key, code}: the last start that came to nothing
 
     @property

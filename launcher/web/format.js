@@ -27,7 +27,7 @@ export const langName = code => {
 
 const missing = new Set();  // Pictures that did not load, so they are not asked for again on every change.
 export function art(g) {
-  const src = g.store === "steam" ? `https://shared.steamstatic.com/store_item_assets/steam/apps/${g.appid}/header.jpg`
+  const src = g.store === "steam" ? g.art || `https://shared.steamstatic.com/store_item_assets/steam/apps/${g.appid}/header.jpg`
     : g.art ? g.art + "?h=270&w=480&resize=1" : "";
   if (!src || missing.has(src)) return el("div", {className: "art"});
   return el("img", {className: "art", loading: "lazy", alt: "", draggable: false, src,

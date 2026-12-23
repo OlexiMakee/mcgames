@@ -105,15 +105,25 @@ def store_languages(ids):
     return out
 
 
+def picture(assets):
+    """Newer games keep the cover under a name with a hash, so the address cannot be guessed from the id."""
+    path = assets.get("asset_url_format", "")
+    if not path or not assets.get("header"):
+        return ""
+    return "https://shared.steamstatic.com/store_item_assets/" + path.replace("${FILENAME}", assets["header"])
+
+
 def store_items(ids):
     ids, out = sorted(ids), {}
     for i in range(0, len(ids), 50):
         q = {"ids": [{"appid": a} for a in ids[i:i + 50]],
              "context": {"language": "english", "country_code": "US"},
-             "data_request": {"include_platforms": True, "include_basic_info": True}}
+             "data_request": {"include_platforms": True, "include_basic_info": True,
+                              "include_assets": True}}
         r = get_json(STORE + urllib.parse.quote(json.dumps(q)))
         for x in r["response"].get("store_items", []):
             if x.get("type") == 0 and x.get("name") and not NOT_GAMES.search(x["name"]):
                 out[x.get("appid") or x["id"]] = {
-                    "name": x["name"], "mac": bool(x.get("platforms", {}).get("mac"))}
+                    "name": x["name"], "mac": bool(x.get("platforms", {}).get("mac")),
+                    "art": picture(x.get("assets", {}))}
     return out

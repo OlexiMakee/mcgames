@@ -19,10 +19,11 @@ def scan():
     bottle = bottle_path()
     names = read_json(CACHE / "steam_store.json", {})
     ids, played = steam.owned_ids(bottle)
-    new = [i for i in ids if str(i) not in names]
+    # Records made before 0.2.6 have no picture.
+    new = [i for i in ids if str(i) not in names or names[str(i)] and "art" not in names[str(i)]]
     if new:
         got = steam.store_items(new)
-        names.update({str(i): got.get(i) for i in new})
+        names.update({str(i): got.get(i) or names.get(str(i)) and {**names[str(i)], "art": ""} for i in new})
         write_json(CACHE / "steam_store.json", names)
     fav = steam.favorites(bottle)
     games = {}
@@ -30,7 +31,7 @@ def scan():
         x = names.get(str(i))
         if x:
             games["steam:%d" % i] = {"store": "steam", "appid": i, "name": compat.clean_title(x["name"]),
-                                     "mac": x["mac"], "minutes": played.get(i, (0, 0))[0],
+                                     "mac": x["mac"], "art": x.get("art", ""), "minutes": played.get(i, (0, 0))[0],
                                      "played_at": played.get(i, (0, 0))[1], "favorite": i in fav}
     known = read_json(languages.CACHE_FILE, {})
     fresh = [g["appid"] for k, g in games.items() if k not in known]

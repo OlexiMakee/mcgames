@@ -17,6 +17,9 @@ def main_exe(folder, known=()):
         if p.name.lower() in names:
             return p
     main = [p for p in exes if not HELPER_EXE.search(p.name)] or exes
+    # Valve's games keep larger editor tools in bin beside the small hl2.exe.
+    top = [p for p in main if p.parent == Path(folder)]
+    main = [p for p in main if p.parent != Path(folder) / "bin"] if top else main
     return max(main, key=lambda p: (p.stat().st_size, str(p)), default=None)
 
 
