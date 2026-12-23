@@ -68,13 +68,16 @@ McGames starts games without them. They are for those who want them: Settings, S
 - A game is recognised by its process path inside the bottle, so it does not matter who started or installed it. Epic writes `C:/...`; `monitor.processes` turns the slashes. The whole path is compared, because Epic's launcher has a folder named `Portal`.
 - No program opens during a Windows game: they share system32, and the last one prepared replaces the game's translator.
 - Games that Epic's launcher installed are read from its manifests and handed to legendary (`epic.adopt`). The other way does not work: a game installed by McGames is not in Epic's launcher.
-- GOG Galaxy needs `wined3d` to start (Whisky's standard settings switch off d3d12.dll). Its sign-in window stays blank: DXVK, D3DMetal, software drawing, `--in-process-gpu` and no `dcomp` do not help. GOG games do not need it.
-- Tested: Steam, Epic's launcher up to its sign-in page, Rockstar. Not tested: Ubisoft Connect, EA App, Battle.net.
+- GOG Galaxy needs `wined3d` to start (Whisky's standard settings switch off d3d12.dll) and `--disable-gpu` to draw its pages. It overwrites `QTWEBENGINE_CHROMIUM_FLAGS`, so the flag goes into its own config.json (`apps.fix_galaxy`).
+- Galaxy needs about 25 s to show its window, so the icon says "opening" until then. Wine sometimes drops a program in its first seconds; `Clients.second_try` starts it once more.
+- The Rockstar launcher opened without a game died as its main window appeared: it took D3DMetal's `nvapi64`, which lacks a function it calls. `apps.prepare` switches that DLL off for `Launcher.exe`.
+- The Mac's own programs are looked for in both `/Applications` and `~/Applications` (Epic installs itself there). Games installed by Epic for Mac itself are not read yet.
+- Tested: Steam, Epic, GOG Galaxy up to the sign-in page, Rockstar. Ubisoft Connect, EA App, Battle.net: only that their installers open.
 
 ## GOG
 
 `gogdl` downloads, `gog.py` does the rest: sign-in through the browser (the address of the blank page has the code), the library from GOG's own service, games found by `goggame-<id>.info`. Games go to `C:\GOG Games`, Mac versions to `~/Games/GOG`. No launcher and no anti-copy check: McGames starts the exe itself.
-Checked with a pretend game folder; sign-in and a real download are not tested yet.
+Checked with a real account and a real download of a Mac game. Its start script runs `./dosbox/dosbox`, so `monitor.full_path` asks macOS for the whole path. A Windows game from GOG was only tried with a pretend folder.
 
 ## Failed Rockstar starts
 

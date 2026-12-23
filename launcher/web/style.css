@@ -38,7 +38,6 @@ button.main:hover:enabled{opacity:.88}
 #side h2 .icon{width:12px;height:12px;margin:0 5px}#side h2 .name{max-width:170px;margin-right:8px;overflow:hidden;transition:opacity .2s,max-width .26s,margin .26s}
 #side .name,#side .n,#machine{transition:opacity .2s}
 #side .n{margin-left:auto;color:var(--soft);font-weight:400;font-variant-numeric:tabular-nums}
-#side .sure{background:#b91c1c;color:#fff}
 #side .foot{margin-top:auto;padding-top:14px}#side .stay{border-top:1px solid var(--line);padding-top:8px;position:sticky;bottom:0;z-index:1;padding-bottom:12px;background:var(--side)}
 #machine{padding-bottom:10px;color:var(--soft);font-size:12px;width:216px}
 #machine p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#machine b{color:var(--text);font-size:13px}
@@ -83,19 +82,20 @@ button.plain{border-color:transparent;background:none;color:var(--soft)}
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 td,th{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);font-weight:400}
 th{color:var(--soft)}
-#run{position:relative;z-index:3;border-top:1px solid var(--line);background:var(--card);padding:10px 20px;display:flex;gap:22px;align-items:center}
-#run b{font-size:15px}
+#run{position:relative;z-index:3;border-top:1px solid var(--line);background:var(--card);padding:3px 14px 3px 20px;min-height:36px;display:flex;gap:18px;align-items:center;font-size:13px}
+#run b{font-size:13px}
 #run span{font-variant-numeric:tabular-nums}
 .now{display:flex;gap:18px;align-items:center;min-width:0;white-space:nowrap}.now b{overflow:hidden;text-overflow:ellipsis}.now .face.on{color:var(--text)}
 .chips{display:flex;align-items:center;gap:4px;margin-left:auto}.chips hr{width:1px;height:20px;margin:0 6px;border:0;background:var(--line)}
-.chip{position:relative}#run .face{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;background:none;border-radius:9px;color:var(--soft)}
+.chip{position:relative}#run .face{flex:none;display:grid;place-items:center;width:32px;height:28px;padding:0;border:0;background:none;border-radius:7px;color:var(--soft)}
 .chip:not(.on,.load) .icon{opacity:.45}.chip.on .face,.chip.load .face{color:var(--text)}.chip:hover .face,.now .face:hover{background:var(--line)}.chip:hover .icon{opacity:1}
-.icon.brand{fill:currentColor;stroke:none;width:19px;height:19px}
-/* A dot = open. An apple in the corner = the Mac's own program, not the Windows one. */
-.chip .side{position:absolute;right:1px;top:1px}.chip .side .icon{width:12px;height:12px;display:block;stroke-width:2.4;opacity:1!important}
-.chip.on .face::after{content:"";position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:var(--good);border:2px solid var(--card)}
+.icon.brand{fill:currentColor;stroke:none;width:19px;height:19px}#run .face>.icon{width:17px;height:17px}
+/* A dot = open. The corner tells the Mac's own program (apple) from the Windows one (window). */
+.chip .side{position:absolute;right:-1px;top:0;padding:1px;border-radius:4px;background:var(--card)}.chip .side .icon{width:9px;height:9px;display:block;stroke-width:1;fill:currentColor}
+.chip.on .face::after{content:"";position:absolute;right:2px;bottom:1px;width:8px;height:8px;border-radius:50%;background:var(--good);border:2px solid var(--card)}
+.chip.opening .face{animation:wait 1s infinite alternate}@keyframes wait{to{opacity:.35}}#run .sure .face{background:#b91c1c;color:#fff}
 .chip.alert .face::after{background:var(--warn)}
-.ring{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(var(--good) calc(var(--p)*1%),var(--line) 0);mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px))}
+.ring{position:absolute;inset:1px 2px;border-radius:50%;background:conic-gradient(var(--good) calc(var(--p)*1%),var(--line) 0);mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px))}
 /* The gap belongs to the card, so the pointer can cross it. */
 .pop{position:absolute;right:0;bottom:100%;padding-bottom:12px;width:268px;visibility:hidden;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s,visibility .12s;z-index:5}
 .chip:hover .pop,.chip:focus-within .pop{visibility:visible;opacity:1;transform:none}.chips:hover .chip:not(:hover) .pop{visibility:hidden;opacity:0}

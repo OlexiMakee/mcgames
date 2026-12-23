@@ -1,6 +1,6 @@
-// The bar at the bottom: the running game, downloads, and the stores' own programs. Icons first; words on hover.
+// The bar at the bottom: the running game, downloads, the stores' own programs, Kill all. Icons first; words on hover.
 import {el, icon} from "./dom.js";
-import {S, T, act} from "./state.js";
+import {S, T, act, call, load, redraw, say} from "./state.js";
 import {dlText, loading, nameOf, shortName} from "./format.js";
 
 const tool = (sign, name, onclick, on) => el("button", {className: "face" + (on ? " on" : ""), title: name, "aria-label": name, onclick}, icon(sign));
@@ -16,29 +16,41 @@ function game() {
 }
 
 // An icon that opens a small card above itself while the pointer or the keyboard is on it.
-const chip = (key, name, look, face, ...card) => el("div", {key, className: "chip " + look},
-  el("button", {className: "face", "aria-label": name}, face), el("div", {className: "pop"}, el("div", {}, el("h3", {}, name), card)));
+const chip = (key, name, look, face, card, onclick) => el("div", {key, className: "chip " + look},
+  el("button", {className: "face", "aria-label": name, onclick}, face), el("div", {className: "pop"}, el("div", {}, el("h3", {}, name), card)));
 const line = (text, soft) => el("p", {className: soft ? "soft" : ""}, text);
 
 function download(key) {
   const p = Math.floor(Math.min(100, S.downloads[key].percent || 0));
-  return chip("dl-" + key, shortName(key), "load", [el("i", {className: "ring", style: `--p:${p}`}), icon("load")], line(dlText(key)));
+  return chip("dl-" + key, shortName(key), "load", [el("i", {className: "ring", style: `--p:${p}`}), icon("load")], [line(dlText(key))]);
 }
 
 function client(c) {
   const why = w => T.why_open[w.code](w.key && shortName(w.key)), used = c.why.some(w => ["game", "starting", "download"].includes(w.code));
   const alert = c.why.some(w => w.code === "asks" || w.code === "sign_in");
-  return chip(c.id, T.app[c.id], (c.on ? alert ? "on alert" : "on" : ""), [icon(c.id.replace("mac_", "")), c.side === "mac" && el("span", {className: "side"}, icon("native"))],
-    c.on ? c.why.filter(w => w.code !== "open" || c.why.length < 2).map(w => line(why(w))) : line(T.clientOff), (c.on || c.id === "gog") && T.clientNote[c.id] && line(T.clientNote[c.id], true),
-    c.on && line(T.clientMemory((c.mb / 1024).toLocaleString(T.locale, {maximumFractionDigits: 1})), true), clientButtons(c, used));
+  return chip(c.id, T.app[c.id], [c.on && "on", alert && "alert", c.opening && "opening"].filter(Boolean).join(" "), [icon(c.id.replace("mac_", "")), el("span", {className: "side"}, icon(c.side === "mac" ? "native" : "panes"))],
+    [c.opening ? line(T.clientOpening(T.app[c.id])) : c.on ? c.why.filter(w => w.code !== "open" || c.why.length < 2).map(w => line(why(w))) : line(T.clientOff), c.on && T.clientNote[c.id] && line(T.clientNote[c.id], true),
+    c.on && line(T.clientMemory((c.mb / 1024).toLocaleString(T.locale, {maximumFractionDigits: 1})), true), clientButtons(c, used)]);
 }
 
 export const clientButtons = (c, used) => el("div", {className: "row"},
-  el("button", {disabled: !c.free, title: c.free ? "" : T.clientWait, onclick: act("open_client", {id: c.id}, () => T.clientOpening(T.app[c.id]))}, T.clientOpen),
+  el("button", {disabled: !c.free || c.opening, title: c.free ? "" : T.clientWait, onclick: act("open_client", {id: c.id}, () => T.clientOpening(T.app[c.id]))}, T.clientOpen),
   c.on && el("button", {disabled: used, title: used ? T.clientUsed : "", onclick: act("close_client", {id: c.id}, () => T.clientClosing(T.app[c.id]))}, T.clientClose));
 
 export function strip() {
   const loads = Object.keys(S.downloads).filter(loading);
-  if (!S.clients.length && !loads.length && !S.running && !S.starting && !S.running_games.length) return null;
-  return [el("div", {key: "game", className: "now"}, game()), el("div", {key: "chips", className: "chips"}, loads.map(download), loads.length > 0 && S.clients.length > 0 && el("hr"), S.clients.map(client))];
+  return [el("div", {key: "game", className: "now"}, game()), el("div", {key: "chips", className: "chips"}, loads.map(download), loads.length > 0 && S.clients.length > 0 && el("hr"), S.clients.map(client), el("hr"), killAll())];
+}
+
+// Asks by turning into its own confirmation for five seconds: it closes games without saving.
+let sure = 0;
+function killAll() {
+  const on = Date.now() < sure;
+  return chip("kill", on ? T.killSure : T.kill, on ? "load sure" : "load", icon("kill"), [line(T.killNote)], async ev => {
+    if (!on) { sure = Date.now() + 5000; redraw(); setTimeout(redraw, 5100); return; }
+    const b = ev.currentTarget;
+    sure = 0; b.disabled = true;
+    try { const r = await call("kill_all", {}); await load(); say(T.killed(r.result)); } catch (e) { say(T.error[e.code] || T.error.failed); }
+    finally { b.disabled = false; redraw(); }
+  });
 }

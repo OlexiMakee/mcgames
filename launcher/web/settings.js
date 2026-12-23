@@ -51,7 +51,7 @@ const accounts = () => [h("Epic"), signIn(S.epic_signed_in, T.epicHow, "https://
 function clients() {
   const have = id => S.clients.find(c => c.id === id), c = S.component;
   return [h(T.clients), soft(T.clientsNote),
-    el("ul", {className: "parts clients"}, ["steam", "epic", "gog", "ubisoft", "ea", "rockstar", "battlenet", "mac_steam", "mac_epic", "mac_gog"].filter(id => have(id) || !/^mac_|^steam$/.test(id)).map(id =>
+    el("ul", {className: "parts clients"}, ["mac_steam", "steam", "mac_epic", "epic", "mac_gog", "gog", "rockstar", "ubisoft", "ea", "battlenet"].filter(id => have(id) || !/^mac_|^steam$/.test(id)).map(id =>
       el("li", {key: id}, icon(id.replace("mac_", "")), el("span", {}, T.app[id]), have(id) ? clientButtons(have(id), have(id).why.some(w => ["game", "starting", "download"].includes(w.code)))
         : el("button", {disabled: !!c && c.stage !== "failed", onclick: act("install_client", {id})}, T.install)))),
     c && (c.stage === "failed" ? el("p", {className: "bad"}, T.appFailed(T.app[c.app])) : componentBar())];

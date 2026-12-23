@@ -1,4 +1,5 @@
 """The Windows programs of the stores. Some games refuse to start without one. Offered, never installed silently."""
+import json
 import os
 import re
 import shutil
@@ -31,6 +32,8 @@ def installed(prefix):
 # The Rockstar launcher fails to initialize with DXVK and D3DMetal. GOG Galaxy does not start without d3d12.dll, which
 # Whisky's standard settings switch off.
 SETTINGS = {"rockstar": {"graphicsBackend": "dxmt", "dxvk": False}, "gog": {"graphicsBackend": "wined3d", "dxvk": False}}
+ENVIRONMENT = {"gog": {"QT_QUICK_BACKEND": "software"}}
+GALAXY_CONFIG = "drive_c/ProgramData/GOG.com/Galaxy/config.json"
 ROCKSTAR = "drive_c/Program Files/Rockstar Games"
 ROCKSTAR_SHIM = ROOT / "native/bin/rockstar-helper.exe"
 
@@ -40,6 +43,27 @@ def programs(name, prefix):
     if name != "rockstar":
         return [prefix / APPS[name]["exe"]]
     return [installer(name)] + [prefix / ROCKSTAR / "Launcher" / n for n in ("Launcher.exe", "LauncherPatcher.exe")]
+
+
+def fix_galaxy(prefix):
+    """Its pages stay blank when the graphics chip draws them. Galaxy replaces QTWEBENGINE_CHROMIUM_FLAGS with its own
+    value, made from this field of its settings, so the flag has to be here."""
+    if not (prefix / APPS["gog"]["exe"]).exists():
+        return False
+    file = prefix / GALAXY_CONFIG
+    try:
+        d = json.loads(file.read_text("utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    flags = d.get("chromiumClientAppArguments")
+    flags = flags if isinstance(flags, dict) else {"--disable-renderer-accessibility": ""}
+    if "--disable-gpu" not in flags:
+        d["chromiumClientAppArguments"] = {**flags, "--disable-gpu": ""}
+        file.parent.mkdir(parents=True, exist_ok=True)
+        new = file.with_name("config.new")
+        new.write_text(json.dumps(d, indent=5), "utf-8")
+        os.replace(new, file)
+    return True
 
 
 def fix_rockstar(prefix):
@@ -62,8 +86,11 @@ def fix_rockstar(prefix):
 def prepare(name):
     """What an extra launcher needs to work in Wine. -> True when nothing is left to do."""
     for exe in programs(name, bottle.bottle_path()) if name in SETTINGS else []:
-        bottle.write_settings(exe, overrides=SETTINGS[name])
-    return fix_rockstar(bottle.bottle_path()) if name == "rockstar" else True
+        bottle.write_settings(exe, overrides=SETTINGS[name], environment=ENVIRONMENT.get(name))
+    if name == "rockstar":
+        # It asks nvapi64 for a function that D3DMetal's copy does not have, and dies as its main window opens.
+        bottle.keep_off_d3dmetal("Launcher.exe")
+    return {"rockstar": fix_rockstar, "gog": fix_galaxy}.get(name, lambda prefix: True)(bottle.bottle_path())
 
 
 def rockstar_fixed(prefix):

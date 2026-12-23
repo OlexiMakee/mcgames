@@ -1,6 +1,6 @@
-// The side menu: views, facts about this Mac, settings, Kill all.
+// The side menu: views, facts about this Mac, settings.
 import {el, icon} from "./dom.js";
-import {S, T, act, call, load, put, redraw, say, ui} from "./state.js";
+import {S, T, call, put, redraw, say, ui} from "./state.js";
 import {day, loading} from "./format.js";
 import {fade, glide} from "./motion.js";
 import {close} from "./game.js";
@@ -30,7 +30,7 @@ export function side() {
     group(mine), el("hr"), group({native}),
     el("h2", {title: S.sidebar ? "" : T.windowsGames}, icon("windows"), el("span", {className: "name"}, T.windowsGames)), group(Object.fromEntries(Object.entries(T.windowsViews).filter(([id]) => id !== "bad" || S.games.some(VIEWS.bad)))),
     el("div", {className: "foot"}, machine()), el("div", {className: "stay"},
-      item("settings", T.settings), killAll(row))];
+      item("settings", T.settings))];
 }
 
 // Remembered between starts. The page changes at once and does not wait for the answer.
@@ -50,17 +50,4 @@ function machine() {
         `${T.gamepad}: ${S.gamepads.map(g => g.name + (g.cable ? "" : ", Bluetooth")).join("; ") || T.noGamepad}`, T.free(big(d.free), big(d.total))]),
       el("div", {className: d.free < 5e10 ? "meter low" : "meter"}, el("i", {}, el("i", {style: `width:${Math.round(100 * (1 - d.free / d.total))}%`}))),
       lines([S.busy.refresh ? T.refreshing : S.refreshed ? T.refreshed(day(S.refreshed)) : T.noBase]))));
-}
-
-// Asks by turning into its own confirmation for five seconds: it closes games without saving.
-let sure = 0;
-function killAll(row) {
-  const on = Date.now() < sure;
-  return row("kill", on ? T.killSure : T.kill, {className: on ? "sure" : "", onclick: async ev => {
-    if (!on) { sure = Date.now() + 5000; say(T.killNote); redraw(); setTimeout(redraw, 5100); return; }
-    const b = ev.currentTarget;
-    sure = 0; b.disabled = true;
-    try { const r = await call("kill_all", {}); await load(); say(T.killed(r.result)); } catch (e) { say(T.error[e.code] || T.error.failed); }
-    finally { b.disabled = false; redraw(); }
-  }});
 }

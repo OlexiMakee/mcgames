@@ -228,3 +228,4 @@ def interrupted(bottle):
 def forget(game):
     """Otherwise the next download would fetch only what changed since the removed copy."""
     (ACCOUNT / "heroic_gogdl/manifests" / game).unlink(missing_ok=True)
+    (CACHE / "run" / ("gog-%s.log" % game)).unlink(missing_ok=True)  # or it would look like a stopped download

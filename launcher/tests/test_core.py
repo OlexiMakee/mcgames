@@ -1334,3 +1334,62 @@ def test_windows_steam_stays_while_its_window_is_open(monkeypatch):
     assert not k.step(5000) and k.used == 5000 and not closed
     monkeypatch.setattr(steam_keeper.windows, "shown", lambda *a, **b: False)
     assert not k.step(5100) and k.step(5000 + steam_keeper.UNUSED + 1) and closed
+
+
+def test_galaxy_gets_its_drawing_flag_and_keeps_its_settings(tmp_path):
+    from gamedeck import apps
+    file = tmp_path / apps.GALAXY_CONFIG
+    assert not apps.fix_galaxy(tmp_path) and not file.exists()
+    exe = tmp_path / apps.APPS["gog"]["exe"]
+    exe.parent.mkdir(parents=True)
+    exe.touch()
+    file.parent.mkdir(parents=True)
+    file.write_text('{"libraryPath": "C:\\\\G"}')
+    assert apps.fix_galaxy(tmp_path) and apps.fix_galaxy(tmp_path)
+    d = json.loads(file.read_text())
+    assert d["libraryPath"] == "C:\\G" and set(d["chromiumClientAppArguments"]) == {"--disable-gpu", "--disable-renderer-accessibility"}
+
+
+def test_mac_programs_are_found_in_both_folders(tmp_path, monkeypatch):
+    from gamedeck import clients
+    monkeypatch.setattr(clients, "MAC_FOLDERS", (str(tmp_path / "a"), str(tmp_path / "b")))
+    (tmp_path / "b/Epic Games Launcher.app").mkdir(parents=True)
+    assert clients.mac_app("mac_epic") == str(tmp_path / "b/Epic Games Launcher.app") and clients.mac_app("mac_steam") is None
+
+
+def test_a_client_is_opening_until_its_window_is_there():
+    from gamedeck import clients
+    c = clients.Clients(None, None, None)
+    assert not c.opening("gog", False)
+    c.opened["gog"] = clients.time.time()
+    assert c.opening("gog", False) and not c.opening("gog", True) and not c.opening("gog", False)
+    c.opened["gog"] = clients.time.time() - clients.OPENING - 1
+    assert not c.opening("gog", False)
+
+
+def test_the_two_programs_of_a_store_stand_together():
+    from gamedeck import clients
+    assert list(clients.CLIENTS)[:6] == ["mac_steam", "steam", "mac_epic", "epic", "mac_gog", "gog"]
+
+
+def test_a_client_that_wine_dropped_is_started_once_more(monkeypatch):
+    import threading
+    from gamedeck import clients
+    c, starts, rows = clients.Clients(None, None, threading.RLock()), [], []
+    monkeypatch.setattr(clients, "processes", lambda: rows)
+    monkeypatch.setattr(clients, "event", lambda *a, **k: None)
+    monkeypatch.setattr(c, "windows_busy", lambda: False)
+    again = lambda: c.second_try("gog", lambda: starts.append(1), 0)
+    again()
+    c.opened["gog"] = 1
+    again()
+    rows.append((1, 0, 1, r"C:\Program Files\GOG Galaxy\GalaxyClient.exe"))
+    again()
+    assert starts == [1]
+
+
+def test_a_program_started_by_a_relative_path_gets_its_full_one(monkeypatch):
+    import os
+    monkeypatch.setattr(monitor.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "%d 0 0 ./dosbox/dosbox\n999999 0 0 ./gone\n" % os.getpid()}))
+    mine, gone = [r[3] for r in monitor.processes()]
+    assert mine.startswith("/") and gone == "./gone"

@@ -1,4 +1,5 @@
 """Watches for running library games, however they were started, and records each session."""
+import ctypes
 import json
 import os
 import re
@@ -16,6 +17,15 @@ INTERVAL = 1.0
 HELPERS = re.compile(r"\\_CommonRedist\\|[^\\/]*(launcher|setup|redist|install|updater|crashrep)[^\\/]*\.exe$", re.I)
 
 
+_libproc = ctypes.CDLL("/usr/lib/libproc.dylib")
+
+
+def full_path(pid, name):
+    """A script may start its program as ./dosbox/dosbox, as GOG's Mac games do, and ps shows just that."""
+    buf = ctypes.create_string_buffer(4096)
+    return os.fsdecode(buf.value) if _libproc.proc_pidpath(pid, buf, len(buf)) > 0 else name
+
+
 def processes():
     out = subprocess.run(["/bin/ps", "-Axo", "pid=,pcpu=,rss=,comm="], capture_output=True, text=True).stdout
     rows = []
@@ -24,6 +34,7 @@ def processes():
         if len(p) == 4:
             # Epic's launcher starts programs as C:/..., everything else as C:\...
             path = p[3].replace("/", "\\") if re.match(r"[A-Za-z]:/", p[3]) else p[3]
+            path = full_path(int(p[0]), path) if path.startswith(".") else path
             rows.append((int(p[0]), float(p[1].replace(",", ".")), int(p[2]) // 1024, path))
     return rows
 
