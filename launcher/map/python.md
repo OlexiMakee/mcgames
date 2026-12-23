@@ -60,6 +60,7 @@ choices.py. [gamedeck/choices.py](../gamedeck/choices.py)
 - `of`
 - `save`
 - `forget_written`
+- `display`: The game's own monitor, else the common one
 - `overlay_on`: The game's own choice, else the common setting
 - `set_overlay`
 
@@ -333,6 +334,7 @@ graphics.py. [gamedeck/graphics.py](../gamedeck/graphics.py)
 hardware.py. [gamedeck/hardware.py](../gamedeck/hardware.py)
 
 - `parse_gamepads`: Joysticks (usage 4) and gamepads (5)
+- `batteries`: {product: percent} from `ioreg`. macOS tells it for Bluetooth devices only
 - `gamepads`
 - `disk`
 - `detect`
@@ -454,6 +456,7 @@ monitor.py. [gamedeck/monitor.py](../gamedeck/monitor.py)
 - `Fps.get`
 - class `WineFps`: FPS of an OpenGL game from Wine's log
 - `WineFps.get`
+- `stay_awake`: A controller does not count as activity for macOS
 - class `Monitor`:
 - `Monitor.run`
 - `Monitor.setup`
@@ -524,7 +527,7 @@ play.py. [gamedeck/play.py](../gamedeck/play.py)
 - `Player.window_moved`: The player dragged the game to another monitor
 - `Player.set_display`
 - `Player.watch_question`: Steam runs hidden, and a question it asks before the start (about the controller, the cloud) stays unseen
-- `Player.watch_sound`: macOS 26 sometimes kills an Intel program that opens the sound device a second time: a check fails inside Apple's own audio library (caulk, maybe_create_free_node)
+- `Player.watch_sound`: macOS 26 sometimes kills an Intel program that opens the sound device a second time: a check fails inside Apple's own audio library. engine_sound prevents it; this is for an engine that does not take the guard
 
 ## proc.py: Programs that must outlive the launcher window, and waiting for them
 

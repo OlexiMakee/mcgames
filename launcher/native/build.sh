@@ -72,7 +72,7 @@ swiftc -O "$here"/app/*.swift -o "$tmp/app/Contents/MacOS/Games" & main=$!
 swiftc "$here/icon.swift" -o "$tmp/icon"
 "$tmp/icon" "$tmp/i.iconset" "$code/web/Quantico-Bold.ttf"
 iconutil -c icns "$tmp/i.iconset" -o "$tmp/app/Contents/Resources/icon.icns"
-for tool in sensors displays windows; do swiftc -O "$here/$tool.swift" -o "$here/bin/$tool"; done
+for tool in sensors displays windows sound; do swiftc -O "$here/$tool.swift" -o "$here/bin/$tool"; done
 wait $main
 version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$code/gamedeck/__init__.py")"
 cat > "$tmp/app/Contents/Info.plist" <<P

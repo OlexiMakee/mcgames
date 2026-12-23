@@ -312,6 +312,28 @@ function monitor(d) {
   ];
 }
 
+// Sound devices of this game. Empty = the common choice from the settings.
+function sound(d) {
+  const row = kind => {
+    const own = d.sound[kind],
+      common = S.config["sound_" + kind],
+      list = S.sounds.filter(x => x[kind]),
+      away = own?.id && !list.some(x => x.id === own.id);
+    return el(
+      "select",
+      {
+        "aria-label": T.sound[kind],
+        onchange: e => act("sound", {key: d.key, kind, device: e.target.value || null}, () => T.applied)(),
+      },
+      el("option", {value: "", selected: !own}, `${T.soundShort[kind]}: ${T.soundCommon(common?.name)}`),
+      el("option", {value: "auto", selected: own === "auto"}, T.soundAuto()),
+      away && el("option", {value: own.id, selected: true, disabled: true}, T.soundAway(own.name)),
+      list.map(x => el("option", {value: x.id, selected: own?.id === x.id}, x.name)),
+    );
+  };
+  return [el("h3", {}, T.tabs.sound), el("div", {className: "pair"}, row("output"), row("input"))];
+}
+
 // Removal of a game, after a question.
 async function uninstall(d) {
   const steam = d.store === "steam";
@@ -477,6 +499,7 @@ export function panel() {
       T.ovGame,
     ),
     gameLanguage(d),
+    win && ready && S.sounds.length > 0 && sound(d),
     win && category(d),
     win ? windowsPart(d) : macPart(d),
     d.fps.length > 0 && el("h3", {}, T.fpsBySettings),

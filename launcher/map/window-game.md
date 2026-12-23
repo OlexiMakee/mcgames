@@ -78,6 +78,14 @@ Offered only when there is a choice. A monitor that is not connected now falls b
 - Words (`i18n.js`): `display`, `displayMain`
 - Shown: Monitor; main
 
+## game.js sound: Sound devices of this game
+
+Sound devices of this game. Empty = the common choice from the settings.
+
+- Actions: `sound`
+- Words (`i18n.js`): `applied`, `soundAway`
+- Shown: Changed. Takes effect at the next start.; … (not connected)
+
 ## game.js uninstall: Removal of a game, after a question
 
 Removal of a game, after a question.

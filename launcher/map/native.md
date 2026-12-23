@@ -112,6 +112,18 @@ Written by `tools/map.py`, not by hand.
 - func `swapMB`
 - func `gpu`
 
+## sound.swift: sound -> JSON list of sound devices sound play <id> -> two short soft tones on that device sound listen <id> -> records 3 seconds, keeps nothing, prints the loudest level from 0 to 100
+
+[native/sound.swift](../native/sound.swift)
+
+- func `address`
+- func `text`
+- func `number`
+- func `list`
+- func `use`
+- func `play`
+- func `listen`
+
 ## windows.swift: windows -> JSON list of the processes that have a real window on the screen
 
 [native/windows.swift](../native/windows.swift)

@@ -36,12 +36,23 @@ def parse_gamepads(text):
     return list(found.values())
 
 
+def batteries(text):
+    """{product: percent} from `ioreg`. macOS tells it for Bluetooth devices only."""
+    found = {}
+    for part in re.split(r"^[ |]*\+-o ", text, flags=re.M):
+        name, level = re.search(r'"Product" = "([^"]+)"', part), re.search(r'"BatteryPercent" = (\d+)', part)
+        if name and level:
+            found[name[1]] = int(level[1])
+    return found
+
+
 def gamepads(max_age=5):
     if time.monotonic() - _pads["at"] > max_age or not _pads["at"]:
-        _pads.update(
-            at=time.monotonic(),
-            list=parse_gamepads(_out("hidutil", "list", "--ndjson", "--matching", '{"PrimaryUsagePage":1}')),
-        )
+        pads = parse_gamepads(_out("hidutil", "list", "--ndjson", "--matching", '{"PrimaryUsagePage":1}'))
+        if any(not p["cable"] for p in pads):
+            levels = batteries(_out("ioreg", "-r", "-l", "-k", "BatteryPercent"))
+            pads = [{**p, "battery": None if p["cable"] else levels.get(p["name"])} for p in pads]
+        _pads.update(at=time.monotonic(), list=pads)
     return _pads["list"]
 
 

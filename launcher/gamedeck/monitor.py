@@ -12,7 +12,7 @@ from pathlib import Path
 from . import advisor, bottle, engine, graphics, hud
 from .engine import log_sizes, new_log_lines
 from .paths import DATA, SENSORS
-from .store import append_jsonl, event
+from .store import append_jsonl, config, event
 
 INTERVAL = 1.0
 # Installers and store launchers live in game folders too, but nobody plays them.
@@ -185,6 +185,11 @@ class WineFps:
         return self.value[1] if time.time() - self.value[0] < 5 else None
 
 
+def stay_awake():
+    """A controller does not count as activity for macOS. Ends with McGames too, however McGames ends."""
+    return subprocess.Popen(["/usr/bin/caffeinate", "-d", "-i", "-w", str(os.getpid())])
+
+
 class Monitor(threading.Thread):
     def __init__(self, installed, settings_for, on_end, setup_for=lambda key, inst: {}):
         super().__init__(daemon=True)
@@ -227,6 +232,7 @@ class Monitor(threading.Thread):
         }
         fps.start()
         sensors.start()
+        awake = stay_awake() if config()["keep_awake"] else None
         samples, missing, last, hidden, setup = [], 0, start, False, None
         try:
             while missing < 3:
@@ -257,6 +263,9 @@ class Monitor(threading.Thread):
         finally:
             fps.stop()
             sensors.stop()
+            if awake:
+                awake.terminate()
+                awake.wait()
         seconds = int(last - start)
         log = advisor.scan_log(new_log_lines(before)) if inst["where"] == "windows" else {}
         if inst["where"] == "windows" and graphics.crashed(key, bottle.users_dir(), start):

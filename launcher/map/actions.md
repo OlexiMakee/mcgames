@@ -98,6 +98,14 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/vibration`. [web/game.js](../web/game.js)
 
+## Action sound: set_sound, used in game.js
+
+`POST /api/sound`. [web/game.js](../web/game.js)
+
+## Action sound_test: test_sound, used in settings.js
+
+`POST /api/sound_test`. [web/settings.js](../web/settings.js)
+
 ## Action files: show_files, used in game.js
 
 `POST /api/files`. [web/game.js](../web/game.js)
@@ -122,9 +130,9 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/mic_settings`. [web/settings.js](../web/settings.js)
 
-## Action open_client: clients.open, used in setup.js, strip.js
+## Action open_client: clients.open, used in settings.js, setup.js, strip.js
 
-`POST /api/open_client`. [web/setup.js](../web/setup.js), [web/strip.js](../web/strip.js)
+`POST /api/open_client`. [web/settings.js](../web/settings.js), [web/setup.js](../web/setup.js), [web/strip.js](../web/strip.js)
 
 ## Action close_client: clients.close, used in strip.js
 

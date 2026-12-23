@@ -61,6 +61,10 @@ DEFAULT_CONFIG = {
     "mac_info": True,  # False = only the chip and the memory
     "game_language": None,
     "ask_feedback": True,
+    "keep_awake": True,  # The screen stays on while a game runs
+    "display": None,  # Monitor for games that have no own choice; None = the main one
+    "sound_output": None,  # {id, name}; None = the same as macOS
+    "sound_input": None,
     "overlay": True,
     "overlay_items": ["fps", "gpu", "cpu", "ram", "vram", "swap", "gpu_c", "cpu_c"],
 }

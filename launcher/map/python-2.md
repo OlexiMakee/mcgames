@@ -95,6 +95,8 @@ service.py. [gamedeck/service.py](../gamedeck/service.py)
 - `Service.set_overlay`
 - `Service.set_category`: None gives the choice back to the rules
 - `Service.toggle_overlay`: The shortcut and the button: for the running game, or for all when none runs
+- `Service.set_sound`: device: its id, "auto" for the one of macOS, None for the common choice
+- `Service.test_sound`
 - `Service.show_files`
 - `Service.remove`: McGames leaves this Mac
 - `Service.install_client`
@@ -125,6 +127,19 @@ sizes.py. [gamedeck/sizes.py](../gamedeck/sizes.py)
 - `measured`
 - `remember`: A game that goes was here: how much it took is better known than from any store
 - `of`: {disk, download, about} in bytes, or None when the store does not say. about: only the shop's rounded figure
+
+## sound.py: Which sound devices the Mac has and which one a Windows game gets
+
+sound.py. [gamedeck/sound.py](../gamedeck/sound.py)
+
+- `devices`
+- `known`: {id, name} to remember
+- `chosen`: The game's own choice, else the common one
+- `missing`: Names of chosen devices that are not connected: the game gets the one of macOS
+- `section`: One key of user.reg: {value name: written value}
+- `guid_of`: Wine's number of the device, "" when it has not met it yet
+- `write`: Before a Windows game starts
+- `test`: Output: two soft tones
 
 ## steam.py: Steam library: local client files for ownership, public store API for names
 

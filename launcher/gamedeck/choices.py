@@ -31,6 +31,11 @@ def forget_written(key):
         save(key, **dict.fromkeys(WRITTEN))
 
 
+def display(key):
+    """The game's own monitor, else the common one. None = the main one."""
+    return of(key).get("display") or config()["display"]
+
+
 def overlay_on(key=None):
     """The game's own choice, else the common setting."""
     own = of(key).get("overlay") if key else None

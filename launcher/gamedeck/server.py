@@ -40,6 +40,8 @@ KNOWN = {
     "download_runs",
     "uninstall_in_client",
     "epic_import",
+    "sound_missing",
+    "sound_failed",
 }
 
 
@@ -64,6 +66,8 @@ def actions(svc):
         "overlay": lambda b: svc.set_overlay(b["key"], bool(b["on"])),
         "hud": lambda b: svc.toggle_overlay(),
         "vibration": lambda b: svc.set_vibration(b["key"], bool(b["on"])),
+        "sound": lambda b: svc.set_sound(b["key"], b["kind"], b["device"]),
+        "sound_test": lambda b: svc.test_sound(b["kind"], b.get("device")),
         "files": lambda b: svc.show_files(b["key"]),
         "config": lambda b: svc.set_config(**b),
         "refresh": lambda b: svc.refresh(),

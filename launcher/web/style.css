@@ -782,6 +782,68 @@ th {
   max-width: 560px;
   grid-column: 1/-1;
 }
+/* Settings: a row of tabs, then boxes in as many columns as fit. Columns, not a grid: boxes differ much in height. */
+.tabs {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  padding-top: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
+  padding: 8px 12px;
+  margin-bottom: -1px;
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.boxes {
+  max-width: 1500px;
+  columns: 3 330px;
+  column-gap: 16px;
+}
+/* One or two boxes share the width that is there instead of leaving a column empty. */
+.boxes:not(:has(> :nth-child(3))) {
+  max-width: 1080px;
+  columns: 2 330px;
+}
+.box {
+  break-inside: avoid;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 12px;
+  padding: 14px 18px 16px;
+  margin-bottom: 16px;
+}
+.form .box h2:first-child {
+  margin-top: 0;
+}
+.box select,
+.box .row input,
+.pair select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.box .row {
+  flex-wrap: wrap;
+}
+.box > :last-child {
+  margin-bottom: 0;
+}
+.box select + select {
+  margin-top: 8px;
+}
 .form h2 {
   font-size: 17px;
   margin: 22px 0 6px;
@@ -914,6 +976,11 @@ header {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 7px 10px;
+  text-align: left;
+}
+.themes i {
+  flex: none;
 }
 .themes .wide {
   grid-column: 1/-1;
@@ -1171,4 +1238,8 @@ dialog::backdrop {
   color: var(--soft);
   font-size: 12px;
   margin-top: 2px;
+}
+.pair {
+  display: grid;
+  gap: 8px;
 }

@@ -18,6 +18,7 @@ from . import (
     library,
     one_steam,
     rockstar,
+    sound,
     steam_client,
 )
 from .engine import log_sizes, new_log_lines
@@ -114,6 +115,7 @@ class Player:
         if "rockstar" in extra:
             rockstar.prepare_game(inst["dir"])
         bottle.no_crash_window()
+        sound.write(key)
         graphics.replace(inst["dir"], p["replace"])
         self.profiles.write_graphics(key, inst, p)
         return p
@@ -127,7 +129,7 @@ class Player:
             return
         monitors, user = displays.connected(max_age=0), choices.of(key)
         picks = graphics.picks_monitor(key)
-        d = displays.choose(monitors, user.get("display") if picks else None)
+        d = displays.choose(monitors, choices.display(key) if picks else None)
         if not d:
             return
         if picks:
@@ -143,7 +145,7 @@ class Player:
         """Put the running game on the chosen monitor and let its window follow the player from there on.
         A helper started before goes first: two would pull the window apart."""
         name = graphics.followed(key)
-        d = displays.choose(displays.connected(max_age=0), choices.of(key).get("display"))
+        d = displays.choose(displays.connected(max_age=0), choices.display(key))
         if not name or not d or not FOLLOW.exists():
             return
         for row in processes():
@@ -161,7 +163,7 @@ class Player:
         """The player dragged the game to another monitor. While the chosen one is unplugged the choice stays:
         the game went to the main monitor only because it had to."""
         ids = [d["id"] for d in displays.connected(max_age=0)]
-        chosen = choices.of(key).get("display")
+        chosen = choices.display(key)
         if display in ids and display != chosen and (chosen is None or chosen in ids) and graphics.picks_monitor(key):
             choices.save(key, display=display)
             event("window_moved", key=key, display=display)
@@ -200,7 +202,7 @@ class Player:
 
     def watch_sound(self, key, again, logs, tries=4, pause=1, seconds=25):
         """macOS 26 sometimes kills an Intel program that opens the sound device a second time: a check fails inside
-        Apple's own audio library (caulk, maybe_create_free_node). Nothing here can prevent it, so start once more."""
+        Apple's own audio library. engine_sound prevents it; this is for an engine that does not take the guard."""
         run, first, seen = self.running, time.time(), None
         while time.time() - first < START_SECONDS and not (seen and time.time() - seen > seconds):
             time.sleep(pause)

@@ -27,6 +27,7 @@ from . import (
     rules,
     setup,
     sizes,
+    sound,
     steam_client,
     vibration,
 )
@@ -76,11 +77,16 @@ def change_config(**c):
     if kind:
         c[kind] = c["theme"]
     if c.get("lang", "en") not in ("en", "uk") or not all(
-        isinstance(c.get(k, True), bool) for k in ("sidebar", "mac_info")
+        isinstance(c.get(k, True), bool) for k in ("sidebar", "mac_info", "keep_awake", "ask_feedback", "overlay")
     ):
         raise ValueError("bad_settings")
     if c.get("game_language") not in (None, *languages.MAIN):
         raise ValueError("bad_settings")
+    if c.get("display") not in (None, *(d["id"] for d in displays.connected())):
+        raise ValueError("bad_settings")
+    for kind in sound.KINDS:
+        if "sound_" + kind in c:
+            c["sound_" + kind] = sound.known(kind, c["sound_" + kind])
     set_config(**c)
 
 
@@ -133,6 +139,7 @@ class Service:
             "mic": self.mic,
             "displays": displays.connected(),
             "gamepads": hardware.gamepads(),
+            "sounds": sound.devices(),
             "disk": hardware.disk(),
             "ram_gb": self.profiles.hw["ram_gb"],
             "overlay": choices.overlay_on(cur and cur["key"]),
@@ -191,7 +198,8 @@ class Service:
             "apps": {x[4:]: have[x[4:]] for x in p["todo"] if x.startswith("app:")},
             "graphics": self.profiles.graphics_state(key, mine, p),
             "setup": setup_state(key, mine, p),
-            "display": choices.of(key).get("display"),
+            "display": choices.display(key),
+            "sound": {k: choices.of(key).get("sound_" + k) for k in sound.KINDS},
             "category": choices.of(key).get("category"),
             "moves_live": bool(graphics.followed(key)),
             "picks_monitor": bool(mine and mine["where"] == "windows" and graphics.picks_monitor(key)),
@@ -293,6 +301,17 @@ class Service:
                 choices.set_overlay(cur["key"], not choices.overlay_on(cur["key"]))
             else:
                 set_config(overlay=not config()["overlay"])
+
+    def set_sound(self, key, kind, device):
+        """device: its id, "auto" for the one of macOS, None for the common choice."""
+        if key not in library.load()["games"]:
+            raise KeyError(key)
+        choices.save(key, **{"sound_" + kind: device if device == "auto" else sound.known(kind, device)})
+
+    def test_sound(self, kind, device=None):
+        if kind not in sound.KINDS or kind == "input" and self.mic != "allowed":
+            raise ValueError("bad_settings")
+        return sound.test(kind, device)
 
     def show_files(self, key):
         inst = library.installed().get(key)
