@@ -3,7 +3,9 @@ from helpers import player
 from gamedeck import rockstar
 
 
-def test_rockstar_shim_keeps_the_original_and_survives_updates(tmp_path):
+def test_rockstar_shim_keeps_the_original_and_survives_updates(tmp_path, monkeypatch):
+    monkeypatch.setattr(rockstar, "SHIM", tmp_path / "helper.exe")
+    rockstar.SHIM.write_bytes(b"helper")
     d = tmp_path / rockstar.FOLDER / "Social Club"
     assert rockstar.fix(tmp_path) is False
     d.mkdir(parents=True)

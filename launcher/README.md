@@ -75,7 +75,7 @@ that was installed here once shows its real size. The other exception is when DL
 ## GOG
 
 `gogdl` downloads, `gog.py` does the rest: sign-in through the browser (the address of the blank page has the code), the library from GOG's own service, games found by `goggame-<id>.info`. Games go to `C:\GOG Games`, Mac versions to `~/Games/GOG`. No launcher and no anti-copy check: McGames starts the exe itself.
-Checked with a real account and a real download of a Mac game. Its start script runs `./dosbox/dosbox`, so `monitor.full_path` asks macOS for the whole path. A Windows game from GOG was only tried with a pretend folder.
+Checked with a real account and a real download of a Mac game. Its start script runs `./dosbox/dosbox`, so `monitor.full_path` asks macOS for the whole path. A Windows game too: POSTAL, installed and played from the window, 94 FPS.
 
 ## Failed Rockstar starts
 

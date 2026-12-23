@@ -91,4 +91,5 @@ If it helped you, you can thank the author. The same links are in the app under 
 downloaded, not included. The project is not connected with Apple, Valve, Epic Games, GOG, Rockstar Games, Ubisoft, Electronic Arts, Blizzard or Sony. Store icons come from
 [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0); the marks belong to their owners.
 
-How it works inside: [launcher/README.md](../launcher/README.md).
+How it works inside: [launcher/README.md](../launcher/README.md). Rules for changes, for people and AI agents: [launcher/AGENTS.md](../launcher/AGENTS.md).
+Every update is tested on GitHub and installed there from nothing on a clean Mac: [checks](https://github.com/OlexiMakee/mcgames/actions).
