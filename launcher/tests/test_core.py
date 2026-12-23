@@ -1090,6 +1090,7 @@ def keeper(monkeypatch, **now):
     monkeypatch.setattr(sk.library, "installed", lambda: inst)
     monkeypatch.setattr(sk, "saves_pending", lambda: now["saves"])
     monkeypatch.setattr(sk, "downloading", lambda i, t: now["download"])
+    monkeypatch.setattr(sk.mac_steam, "reclaim", lambda: now.update(back=now.get("back", 0) + 1))
     monkeypatch.setattr(steam_client, "running", lambda rows=None: now["up"])
     monkeypatch.setattr(steam_client, "signed_in", lambda: now["signed"])
     monkeypatch.setattr(steam_client, "closing", lambda: False)
@@ -1153,3 +1154,30 @@ def test_closing_steam_is_awaited_before_a_start(monkeypatch):
     monkeypatch.setattr(steam_client, "stopped", time.time())
     steam_client.settle()
     assert left == [False]
+
+
+def test_mac_steam_gets_its_account_back_once_and_never_during_a_mac_game(monkeypatch):
+    from gamedeck import steam_keeper as sk
+    k, run, now = keeper(monkeypatch)
+    assert k.step(9000) and "back" not in now
+    now["games"] = {"steam:2": 1}
+    k.step(9005)
+    now["games"], run.starting = {}, {"key": "steam:1"}
+    k.step(9010)
+    run.starting = None
+    monkeypatch.setattr(sk, "processes", lambda: [(1, 0, 0, "/x/Steam/steamapps/common/Unlisted/a.app/Contents/MacOS/a")])
+    k.step(9015)
+    assert "back" not in now
+    monkeypatch.setattr(sk, "processes", lambda: [])
+    k.step(9020)
+    k.step(9025)
+    assert now["back"] == 1
+
+
+def test_mac_steam_that_is_closed_or_signed_in_stays_as_it_is(monkeypatch):
+    from gamedeck import mac_steam
+    monkeypatch.setattr(mac_steam, "stop", lambda: pytest.fail("restarted"))
+    for up, log in ((False, ON + OUT), (True, ON + OUT + ON)):
+        monkeypatch.setattr(mac_steam, "running", lambda: up)
+        monkeypatch.setattr(mac_steam, "read", lambda: log)
+        assert not mac_steam.reclaim()

@@ -1,9 +1,10 @@
-"""Windows Steam lives only as long as a Windows game or a download needs it. The Mac's own Steam is left alone."""
+"""Windows Steam lives only as long as a Windows game or a download needs it. Then the Mac's own Steam, which may stay
+open, gets its account back."""
 import re
 import threading
 import time
 
-from . import library, steam_client
+from . import library, mac_steam, steam_client
 from .monitor import processes
 from .store import event
 
@@ -11,6 +12,7 @@ AFTER_GAME = 30  # Steam begins the upload of the saves within seconds of the ex
 UPLOAD_LIMIT = 600  # An upload that never ends, as without a network, must not keep Steam open
 UNUSED = 600  # Opened for a sign-in, an install or a start that has not become a game yet
 STALLED = 600  # A paused download is no reason to stay
+MAC_GAME = "/steamapps/common/"  # Also games that the library does not list
 UPLOAD = re.compile(r"\[AppID (\d+)\] (Need to upload file|Upload batch initiated|Upload complete|Failed sync)")
 
 
@@ -57,6 +59,7 @@ class Keeper(threading.Thread):
         super().__init__(daemon=True)
         self.running, self.lock = running, lock  # The lock of Play: no game may begin while Steam is told to close
         self.up, self.used, self.ended = None, 0, 0  # Steam seen running before; last use without a game; last game's end
+        self.owed = True  # The Mac's Steam may have lost its account; also when the launcher was closed at that time
 
     def run(self):
         while True:
@@ -81,10 +84,12 @@ class Keeper(threading.Thread):
         now, rows = now or time.time(), processes()
         if not steam_client.running(rows):
             self.up, self.used, self.ended = False, 0, 0
+            if self.owed:
+                self.give_back(rows)
             return False
         if self.up is False:
             self.used = now
-        self.up = True
+        self.up = self.owed = True
         if steam_client.told > self.ended:  # The command that started the last game is spent.
             self.used = max(self.used, steam_client.told)
         if self.busy(rows, now) or not steam_client.signed_in():
@@ -102,6 +107,15 @@ class Keeper(threading.Thread):
             event("windows_steam_closed")
             steam_client.stop()
             return True
+
+    def give_back(self, rows):
+        """Not while anything from the Mac's Steam plays: the restart would cut off its saves."""
+        with self.lock:
+            if self.running.starting or self.running.games(rows, library.installed()) or any(MAC_GAME in r[3] for r in rows):
+                return
+            self.owed = False
+            if mac_steam.reclaim():
+                event("mac_steam_restarted")
 
     def leave(self):
         """The launcher quits: nobody would close Steam later."""

@@ -1,7 +1,7 @@
 """The Mac's own Steam client: is it up, is it signed in, restart it.
 
-One account may be signed in to one Steam on this Mac: Windows Steam in the bottle takes the place of this one. Steam
-then never signs in again by itself, and its games start without cloud saves."""
+One account works on two computers at once, but not in two Steams on one Mac: both come from one address, so the server
+takes Windows Steam for this one signing in again. This one never comes back by itself, and its games miss cloud saves."""
 import re
 import subprocess
 
@@ -52,7 +52,7 @@ def read():
 
 def prepare():
     """Before a Mac game: give the account back to this Steam. The caller makes sure that no game is running.
-    A Windows download stops here and goes on with the next start of Windows Steam: one account serves only one of them.
+    A Windows download stops here and goes on with the next start of Windows Steam.
     Without a network the sign-in never comes; the game is started anyway and Steam shows its own warning."""
     if steam_client.running():
         steam_client.stop()
@@ -60,6 +60,11 @@ def prepare():
             wait_until(lambda: not steam_client.running())
         except RuntimeError:
             pass
+    return reclaim()
+
+
+def reclaim():
+    """Restart this Steam if it is open and lost its account to the other one. The caller makes sure that no game runs."""
     if not running() or not replaced(read()):
         return False
     stop()
