@@ -1,13 +1,17 @@
 """Public compatibility evidence. Fetch and parse only; no judgement here (see rules.py)."""
 
 import html
+import io
+import json
 import re
+import tarfile
 import time
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from . import languages
-from .net import get_json, get_text, query
+from .net import get_bytes, get_json, get_text, query
 from .paths import CACHE
 from .store import read_json, write_json
 
@@ -20,6 +24,9 @@ PCGW = "https://www.pcgamingwiki.com/w/api.php"
 AGW = "https://www.applegamingwiki.com/w/api.php"
 PLAYERS = "https://macgamingdb.app/games/"
 HIGHBALL = "https://gethighball.com/data/"
+HIGHBALL_DB = "https://codeload.github.com/gauthierpiarrette/highball-db/tar.gz/refs/heads/main"
+STARS = {"5": "EXCELLENT", "4": "GOOD", "3": "PLAYABLE", "2": "BARELY PLAYABLE", "1": "UNPLAYABLE"}
+SHORT = 10  # minutes; a rating after less says little
 APP_NAMES = {
     "ea": r"\b(EA app|Origin)\b",
     "ubisoft": r"\b(Uplay|Ubisoft Connect)\b",
@@ -232,6 +239,54 @@ def highball(max_age=86400):
     return out
 
 
+def highball_report(r):
+    """One player's report in the shape of parse_players, without anything about who wrote it."""
+    text = " ".join(x for x in (r.get("notes"), r.get("session"), r.get("issues")) if x)
+    minutes = re.search(r"Played for (\d+) min through Highball", text)
+    if r.get("rating") not in STARS or not r.get("chip") or minutes and int(minutes[1]) < SHORT:
+        return None
+    note = re.sub(r"\s*Played for \d+ min through Highball\.?", "", text).strip()
+    return {
+        "method": "highball",
+        "backend": {"d3dmetal": "D3D_METAL", "dxmt": "DXMT", "dxvk": "DXVK"}.get(r.get("renderer")),
+        "rating": STARS[r["rating"]],
+        "graphics": "",
+        "fps": None,
+        "resolution": "",
+        "machine": "",
+        "chip": r["chip"].removeprefix("Apple "),
+        "ram": "",
+        "minutes": int(minutes[1]) if minutes else None,
+        "note": note[:220],
+    }
+
+
+def highball_reports(max_age=86400):
+    """What players reported through Highball (CC0): {Steam id or name: [report]}, the latest of a player for a
+    translator."""
+    path = CACHE / "highball_reports.json"
+    old = read_json(path, {})
+    if time.time() - old.get("at", 0) < max_age:
+        return old
+    games = {}
+    with tarfile.open(fileobj=io.BytesIO(get_bytes(HIGHBALL_DB))) as archive:
+        for m in archive:
+            if m.isfile() and re.search(r"/db/reports/[^/]+\.jsonl$", m.name):
+                rows = [json.loads(x) for x in archive.extractfile(m).read().decode("utf-8").splitlines() if x.strip()]
+                games[Path(m.name).stem] = sorted(rows, key=lambda r: r["date"])
+    if len(games) < 100:
+        raise RuntimeError("highball reports changed: %d games" % len(games))
+    out = {}
+    for name, rows in games.items():
+        last = {(r.get("user"), r.get("renderer")): r for r in rows}
+        found = [x for x in map(highball_report, last.values()) if x]
+        for key in {norm(name), *(str(r["steam_appid"]) for r in rows if r.get("steam_appid"))} if found else ():
+            out.setdefault(key, []).extend(found)
+    out = {"at": int(time.time()), "games": out}
+    write_json(path, out)
+    return out
+
+
 def _pages(api, titles):
     r = query(
         api,
@@ -368,6 +423,7 @@ def refresh(games, max_age=14 * 86400):
         "whisky": whisky_db,
         "bridgeplay": bridgeplay,
         "highball": highball,
+        "highball_reports": highball_reports,
         "pcgamingwiki": lambda: _wiki("pcgamingwiki", PCGW, parse_pcgw, games, max_age, _appid_agrees, "win32"),
         "applegamingwiki": lambda: _wiki("applegamingwiki", AGW, parse_agw, games, max_age, _appid_agrees),
     }
@@ -395,6 +451,7 @@ class Evidence:
         self.pcgw = read_json(cache / "pcgamingwiki.json", {})
         self.players = read_json(cache / "macgamingdb.json", {})
         self.agw = read_json(cache / "applegamingwiki.json", {})
+        self.high_reports = read_json(cache / "highball_reports.json", {}).get("games", {})
         h = read_json(cache / "highball.json", {"games": [], "odds": {}})
         self.high = {**{g["title"]: g for g in h["games"]}, **{g["id"]: g for g in h["games"] if g["id"]}}
         self.odds = {**{o["title"]: o for o in h["odds"].values()}, **{int(k): o for k, o in h["odds"].items()}}
@@ -412,5 +469,6 @@ class Evidence:
             "highball": self.high.get(steam) or self.high.get(n),
             "odds": self.odds.get(steam) or self.odds.get(n),
             "agw": a if a.get("page") else None,
-            "players": self.players.get(key, {}).get("reports", []),
+            "players": self.players.get(key, {}).get("reports", [])
+            + (self.high_reports.get(str(steam)) or self.high_reports.get(n) or []),
         }

@@ -26,6 +26,11 @@ Settings of a session in words: level, resolution, FPS limit.
 - Words (`i18n.js`): `customLevel`, `fpsLimit`, `noLimit`
 - Shown: custom settings; … FPS limit; no limit
 
+## game.js report: min
+
+- Words (`i18n.js`): `min`
+- Shown: min
+
 ## game.js macPart: A Mac game needs no translators or Windows ratings, so its page shows Mac facts only
 
 A Mac game needs no translators or Windows ratings, so its page shows Mac facts only.

@@ -27,6 +27,11 @@ def get_text(url, timeout=25, tries=3):
         time.sleep(4 * (i + 1))
 
 
+def get_bytes(url, timeout=60):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return r.read()
+
+
 def get_json(url, **kw):
     return json.loads(get_text(url, **kw))
 

@@ -98,6 +98,8 @@ compat.py. [gamedeck/compat.py](../gamedeck/compat.py)
 - `parse_agw`
 - `highball_value`: perfect, playable or unplayable, as one entry of Highball's database puts it; None when it does not say
 - `highball`: Highball's open database: outcomes on Macs (CC0) and odds derived from ProtonDB (ODbL 1.0, Linux only)
+- `highball_report`: One player's report in the shape of parse_players, without anything about who wrote it
+- `highball_reports`: What players reported through Highball (CC0): {Steam id or name: [report]}, the latest of a player for a translator
 - `whisky_db`
 - `bridgeplay`
 - `players`: One page per game, by Steam id
@@ -424,6 +426,7 @@ monitor.py. [gamedeck/monitor.py](../gamedeck/monitor.py)
 net.py. [gamedeck/net.py](../gamedeck/net.py)
 
 - `get_text`
+- `get_bytes`
 - `get_json`
 - `query`
 - `fetch`: A file over HTTPS

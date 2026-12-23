@@ -47,10 +47,10 @@
   },
   "steam:1293830": {
     "report": {
-      "value": "playable",
+      "value": "menu",
       "url": "https://github.com/whyAm-i/Forza-Horizon-4-patches-for-mac",
-      "en": "Players got it running in December 2026, but only with patched Wine files made for the paid CrossOver 26.3. Not tested with the free Whisky used here.",
-      "uk": "У грудні 2026 гравці її запустили, але лише з виправленими файлами Wine для платного CrossOver 26.3. З безплатним Whisky, який тут стоїть, це не перевірено."
+      "en": "Without patches it crashes on entering free roam. The patches are only for the paid CrossOver 26.3 and macOS 27.",
+      "uk": "Без виправлень вилітає після входу у вільну їзду. Готові виправлення - лише для платного CrossOver 26.3 і macOS 27."
     }
   },
   "epic:8769e24080ea413b8ebca3f1b8c50951": {
@@ -227,16 +227,23 @@
   },
   "steam:812140": {
     "report": {
-      "url": "https://www.youtube.com/watch?v=qNpBnfdpx-g",
-      "en": "On an M4 Pro: 60 FPS at 1080p, Medium, but it did not start for the author on macOS 26.",
-      "uk": "На M4 Pro: 60 кадрів у 1080p на середніх, але на macOS 26 у автора не стартувала."
+      "url": "https://macgamingdb.app/games/assassin-s-creed-odyssey",
+      "en": "M3 Pro: 35 FPS at 1440p, High, with D3DMetal. With DXMT the screen stays black after loading a save.",
+      "uk": "На M3 Pro: 35 кадрів у 1440p на високих з D3DMetal. З DXMT після завантаження збереження чорний екран."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
     }
   },
   "steam:208650": {
     "report": {
-      "url": "https://www.youtube.com/watch?v=fD7fOiF0flo",
-      "en": "Best with DXMT on an M4 Pro: 79 FPS at 1440p, maximum.",
-      "uk": "На M4 Pro найкраще йде з DXMT: 79 кадрів у 1440p на максимальних."
+      "value": "playable",
+      "url": "https://macgamingdb.app/games/batman-arkham-knight",
+      "en": "M4 with 16 GB (MacBook Air): about 60 FPS at 956p, Ultra, with D3DMetal. The same report saw glitches in detective mode with DXMT.",
+      "uk": "На M4 з 16 ГБ (MacBook Air): близько 60 кадрів у 956p на ультра з D3DMetal. З DXMT у тому ж звіті були збої в режимі детектива."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
     }
   },
   "steam:1172380": {
@@ -358,9 +365,9 @@
   "epic:Heather": {
     "report": {
       "value": "playable",
-      "url": "https://www.youtube.com/watch?v=moqzrdxcF4U",
-      "en": "M4 with 16 GB: 50 FPS at 1080p, High with DLSS.",
-      "uk": "На M4 з 16 ГБ: 50 кадрів у 1080p на високих із DLSS."
+      "url": "https://macgamingdb.app/games/red-dead-redemption-2",
+      "en": "M4 with 16 GB: 40-60 FPS, mostly 1080p at Medium or High, 8 reports. The weak spot is starting the Rockstar launcher.",
+      "uk": "На M4 з 16 ГБ: 40-60 кадрів, здебільшого 1080p на середніх чи високих, 8 звітів. Найслабше місце - запуск Rockstar Launcher."
     }
   },
   "epic:91bfb663fe7a4b9698ba08bd80549b34": {
@@ -441,6 +448,146 @@
       "url": "https://www.youtube.com/watch?v=uurNODqRtJ4",
       "en": "M4 with 16 GB: 30-45 FPS at 1080p, low to medium.",
       "uk": "На M4 з 16 ГБ: 30-45 кадрів у 1080p на низьких і середніх."
+    }
+  },
+  "steam:548430": {
+    "report": {
+      "value": "playable",
+      "url": "https://github.com/gauthierpiarrette/highball-db/issues/1395",
+      "en": "Base M4: about 60 FPS at 1440p, Medium, in a squad of four. Drops to 40 in big swarms.",
+      "uk": "На базовому M4: близько 60 кадрів у 1440p на середніх, грали вчотирьох. У великих навалах падає до 40."
+    },
+    "hint": {
+      "graphicsBackend": "dxmt"
+    }
+  },
+  "steam:1245620": {
+    "report": {
+      "value": "playable",
+      "url": "https://github.com/Benehiko/protium",
+      "en": "Base M4: 60 FPS at 720p or 33 at 1440p, High. Offline only.",
+      "uk": "На базовому M4: 60 кадрів у 720p або 33 у 1440p на високих. Тільки офлайн."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
+    }
+  },
+  "steam:1426210": {
+    "report": {
+      "value": "playable",
+      "url": "https://macgamingdb.app/games/it-takes-two",
+      "en": "M4 with 16 GB: 60 FPS on High, with some drops.",
+      "uk": "На M4 з 16 ГБ: 60 кадрів на високих, інколи просідає."
+    }
+  },
+  "steam:374320": {
+    "report": {
+      "value": "playable",
+      "url": "https://gethighball.com/games/dark-souls-iii/",
+      "en": "60 FPS with D3DMetal on an M4 Max. With DXMT on an M4 Pro it froze on every kill.",
+      "uk": "На M4 Max іде 60 кадрів із D3DMetal. З DXMT на M4 Pro зависала після кожного вбивства."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
+    }
+  },
+  "steam:1252330": {
+    "report": {
+      "value": "runs",
+      "url": "https://github.com/gauthierpiarrette/highball-db/issues/1546",
+      "en": "Runs on an M4 Max, but drops frames even on Low. No tests on the base M4.",
+      "uk": "На M4 Max іде, але з просіданнями навіть на низьких. На звичайному M4 тестів немає."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
+    }
+  },
+  "epic:3206dba3f9b14fd3b01c18f9dcbc864a": {
+    "report": {
+      "value": "runs",
+      "url": "https://github.com/gauthierpiarrette/highball-db/issues/1546",
+      "en": "Runs on an M4 Max, but drops frames even on Low. No tests on the base M4.",
+      "uk": "На M4 Max іде, але з просіданнями навіть на низьких. На звичайному M4 тестів немає."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
+    }
+  },
+  "epic:d2da64bd4c4e422da4b1a88041492a3a": {
+    "report": {
+      "value": "playable",
+      "url": "https://github.com/gauthierpiarrette/highball-db/issues/354",
+      "en": "Over 5 hours on an M1 Pro with DXMT, only stutter when missions first load. With D3DMetal one M5 report had freezes in combat.",
+      "uk": "На M1 Pro пройшли понад 5 годин із DXMT, лише ривки при першому завантаженні місій. З D3DMetal на M5 був звіт про завмирання в бою."
+    }
+  },
+  "steam:2001120": {
+    "report": {
+      "value": "playable",
+      "url": "https://macgamingdb.app/games/split-fiction",
+      "en": "Runs well on High on an M4 mini with 32 GB. No tests with 16 GB on this chip.",
+      "uk": "На M4 mini з 32 ГБ іде добре на високих. На 16 ГБ із таким чипом тестів немає."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
+    }
+  },
+  "steam:638970": {
+    "report": {
+      "value": "runs",
+      "url": "https://macgamingdb.app/games/yakuza-0",
+      "en": "Reports disagree: 60 FPS on an M3, but on an M4 with 16 GB it did not save and froze in the settings menu.",
+      "uk": "Звіти розходяться: на M3 60 кадрів, а на M4 з 16 ГБ не зберігала гру й зависала в налаштуваннях."
+    }
+  },
+  "steam:12210": {
+    "report": {
+      "value": "playable",
+      "url": "https://github.com/gauthierpiarrette/highball-db/issues/1400",
+      "en": "Played for almost 2 hours on an M4 with 16 GB. Black lines flicker, and the Rockstar launcher is fussy.",
+      "uk": "На M4 з 16 ГБ грали майже 2 години. Блимають чорні лінії, а Rockstar Launcher примхливий."
+    },
+    "d3d": [
+      9
+    ]
+  },
+  "steam:1643320": {
+    "report": {
+      "value": "runs",
+      "url": "https://macgamingdb.app/games/s-t-a-l-k-e-r-2-heart-of-chornobyl",
+      "en": "Barely playable on a base M4: stutters and random crashes even at 1080p, Medium.",
+      "uk": "На базовому M4 ледь грабельна: підгальмовує й вилітає навіть у 1080p на середніх."
+    },
+    "hint": {
+      "graphicsBackend": "d3dMetal"
+    }
+  },
+  "steam:21100": {
+    "report": {
+      "url": "https://github.com/wine-mirror/wine/blob/wine-11.22/ANNOUNCE.md",
+      "en": "May close right after starting: the bug was fixed in Wine 11.22, engine 4.8.11 is still on 11.19.",
+      "uk": "Може закритися одразу після старту: помилку виправили у Wine 11.22, а в рушії 4.8.11 поки 11.19."
+    }
+  },
+  "steam:2560240": {
+    "report": {
+      "url": "https://steamcommunity.com/app/2560240/discussions/0/595141609677391881/",
+      "en": "In February 2025 the demo did not start in the old Whisky. No newer tests.",
+      "uk": "У лютому 2025 демо не стартувало у старому Whisky. Новіших тестів немає."
+    }
+  },
+  "steam:858820": {
+    "report": {
+      "url": "https://caiofasoares.medium.com/running-dx12-games-on-m-series-macs-334912aeb17f",
+      "en": "In June 2023 it froze on the menu splash with the first Game Porting Toolkit. No newer tests.",
+      "uk": "У червні 2023 зависала на заставці меню з першою версією Game Porting Toolkit. Новіших тестів немає."
+    }
+  },
+  "steam:7670": {
+    "report": {
+      "url": "https://www.codeweavers.com/compatibility/crossover/tips/bioshock/guide-for-bioshock-crossover-2405",
+      "en": "Advice: turn High Resolution (Retina) mode off. No tests on an M4.",
+      "uk": "Радять вимкнути режим високої роздільності (Retina). Тестів на M4 немає."
     }
   }
 }

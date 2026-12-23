@@ -105,6 +105,7 @@ function report(r) {
     r.graphics && T.level[{ULTRA: "high"}[r.graphics] || r.graphics.toLowerCase()],
     r.resolution,
     r.fps && `${r.fps} FPS`,
+    r.minutes && `${r.minutes} ${T.min}`,
   ]
     .filter(Boolean)
     .join(", ");

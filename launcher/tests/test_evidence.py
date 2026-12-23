@@ -42,3 +42,36 @@ def test_highball_notes_are_read_by_their_first_statement():
 def test_epic_copy_finds_reports_by_its_steam_number():
     assert compat.parse_pcgw("{{Infobox game\n|steam appid  = 1174180\n}}")["steam"] == 1174180
     assert compat.parse_pcgw("{{Infobox game\n|steam appid  = \n}}")["steam"] is None
+
+
+def test_highball_players_reports(tmp_path, monkeypatch):
+    import io
+    import json
+    import tarfile
+
+    from gamedeck import compat
+
+    row = {"user": "a", "date": "1", "rating": "5", "renderer": "d3dmetal", "chip": "Apple M4", "steam_appid": "7"}
+    rows = [
+        {**row, "session": "Played for 3 min through Highball."},  # Too short to say anything.
+        {**row, "user": "b", "date": "1", "rating": "1"},
+        {**row, "user": "b", "date": "2", "rating": "4", "steam_appid": None, "notes": "Fine", "session": None},
+        {**row, "user": "c", "session": "Played for 95 min through Highball.", "issues": "Drops"},
+    ]
+    names = {"some-game": rows, **{"other-%d" % i: [row] for i in range(100)}}
+    file = io.BytesIO()
+    with tarfile.open(fileobj=file, mode="w:gz") as t:
+        for name, content in names.items():
+            data = "\n".join(map(json.dumps, content)).encode()
+            info = tarfile.TarInfo("highball-db-main/db/reports/%s.jsonl" % name)
+            info.size = len(data)
+            t.addfile(info, io.BytesIO(data))
+    monkeypatch.setattr(compat, "CACHE", tmp_path)
+    monkeypatch.setattr(compat, "get_bytes", lambda url: file.getvalue())
+    got = compat.highball_reports()["games"]["somegame"]
+    assert [(r["rating"], r["chip"], r["backend"], r["minutes"], r["note"]) for r in got] == [
+        ("GOOD", "M4", "D3D_METAL", None, "Fine"),
+        ("EXCELLENT", "M4", "D3D_METAL", 95, "Drops"),
+    ]
+    found = compat.Evidence(tmp_path).for_game("epic:x", {"name": "Some Game", "appid": None})["players"]
+    assert found == got and "user" not in found[0]
