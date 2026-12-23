@@ -3,12 +3,13 @@
 import json
 import time
 
-from . import compat, epic, gog, languages, steam
+from . import compat, epic, gog, languages, steam, steam_favorites
 from .engine import folder
 from .paths import CACHE, DATA, MAC_STEAM, STEAM_IN_BOTTLE
 from .store import event, read_json, write_json
 
 GAMES = DATA / "games.json"
+WAITING = DATA / "favorites_waiting.json"  # {key: wanted}: marks that their store has not taken yet, see favorites.py
 
 
 def load():
@@ -26,7 +27,7 @@ def scan():
         got = steam.store_items(new)
         names.update({str(i): got.get(i) or names.get(str(i)) and {**names[str(i)], "art": ""} for i in new})
         write_json(CACHE / "steam_store.json", names)
-    fav = steam.favorites(bottle)
+    fav = steam_favorites.read(bottle)
     games = {}
     for i in ids:
         x = names.get(str(i))
@@ -94,11 +95,21 @@ def scan():
         for k, g in games.items():
             if g["store"] == store:
                 g["favorite"] = old.get(k, {}).get("favorite", False) if apps is None else g["app"] in apps
+    for k, on in read_json(WAITING, {}).items():
+        if k in games:
+            games[k]["favorite"] = on
     write_json(GAMES, {"at": int(time.time()), "games": games})
     added = sorted(set(games) - set(old))
     if old and added:
         event("games_added", keys=added)
     return games
+
+
+def mark(keys, on):
+    lib = load()
+    for k in keys:
+        lib["games"][k]["favorite"] = on
+    write_json(GAMES, lib)
 
 
 def installed():

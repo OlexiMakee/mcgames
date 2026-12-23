@@ -91,6 +91,30 @@ def send_away():
         mac_steam.stop()
 
 
+def idle(side, rows):
+    """Nothing of this Steam would suffer if it closed now."""
+    return not (
+        any(GAME[side].search(r[3]) for r in rows) or downloading(side, library.installed()) or saves_pending(side)
+    )
+
+
+def while_closed(side, work):
+    """Do `work` if this Steam is closed, and let nobody open it meanwhile. -> its result, or False"""
+    with _change:
+        up = mac_steam.running() if side == "mac" else steam_client.running() or opening()
+        return False if up else work()
+
+
+def reopen_mac(work):
+    """Do `work` while the Mac's Steam is closed for a moment."""
+    with _change:
+        send_away()
+        try:
+            return work()
+        finally:
+            back()
+
+
 def make_way():
     with _change:
         if mac_steam.running():
@@ -123,12 +147,14 @@ def to_mac():
         return mac_steam.reclaim()
 
 
+def opening(now=None):
+    return steam_client.told > steam_client.stopped and (now or time.time()) - steam_client.told < OPENING
+
+
 def back(now=None):
     """Windows Steam has closed: open the Mac's one again if it made way. True when it was opened."""
-    now = now or time.time()
     with _change:
-        opening = steam_client.told > steam_client.stopped and now - steam_client.told < OPENING
-        if not AWAY.exists() or steam_client.running() or opening:
+        if not AWAY.exists() or steam_client.running() or opening(now):
             return False
         owed = away() and not mac_steam.running()
         if owed:

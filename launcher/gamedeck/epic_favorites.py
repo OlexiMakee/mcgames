@@ -1,9 +1,11 @@
-"""The games in the Favourites of the signed-in Epic account, as JSON: [[namespace, item number]].
+"""The Favourites of the signed-in Epic account. Without arguments: [[namespace, item number]] as JSON. With
+add|remove <namespace> <item number> <app name>, any number of times: changes them.
 
 legendary has the sign-in but no command for this, so this asks Epic with legendary's own session, in a process of its
 own: the launcher itself does not need all of legendary in memory."""
 
 import json
+import sys
 
 from legendary.core import LegendaryCore
 
@@ -21,19 +23,25 @@ def pages(ask):
             return out
 
 
-def main():
+def main(args):
     core = LegendaryCore()
     if not core.login():
         raise SystemExit("not signed in")
-    url = "https://" + core.egs._library_host + COLLECTION + core.egs.user["account_id"]
+    url, web = "https://" + core.egs._library_host + COLLECTION + core.egs.user["account_id"], core.egs.session
 
     def ask(cursor):
-        r = core.egs.session.get(url, params={"cursor": cursor} if cursor else {}, timeout=20)
+        r = web.get(url, params={"cursor": cursor} if cursor else {}, timeout=20)
         r.raise_for_status()
         return r.json()
 
-    print(json.dumps(pages(ask)))
+    have = pages(ask)
+    for what, space, item, app in zip(*[iter(args)] * 4, strict=True):
+        if (what == "add") != ([space, item] in have):
+            send = web.post if what == "add" else web.delete
+            send(url + "/sandbox/%s/catalog/%s/artifact/%s" % (space, item, app), timeout=20).raise_for_status()
+    if not args:
+        print(json.dumps(have))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

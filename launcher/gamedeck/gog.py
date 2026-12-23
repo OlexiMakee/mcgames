@@ -90,7 +90,9 @@ def credentials():
 def ask_as(cred):
     """Questions to GOG in the person's name."""
     head = {**UA, "Authorization": "Bearer " + cred["access_token"]}
-    return lambda url: json.load(urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=30))
+    return lambda url, method="GET": json.load(
+        urllib.request.urlopen(urllib.request.Request(url, headers=head, method=method), timeout=30)
+    )
 
 
 def owned_ids(cred, ask=None):
@@ -107,17 +109,35 @@ def owned_ids(cred, ask=None):
             return sorted(set(out))
 
 
+TAGS = "https://embed.gog.com/account/tags/"
+FAVORITE = ("FAVORITE", "FAVOURITE")
+
+
 def tagged(ask):
     """Ids of the games that carry the FAVORITE tag of the library on GOG's site."""
     out, page, pages = set(), 1, 1
     while page <= pages:
         d = ask("https://embed.gog.com/account/getFilteredProducts?mediaType=1&page=%d" % page)
-        mark = {str(t["id"]) for t in d.get("tags", []) if t["name"].upper() in ("FAVORITE", "FAVOURITE")}
+        mark = {str(t["id"]) for t in d.get("tags", []) if t["name"].upper() in FAVORITE}
         if not mark:
             return out
         out |= {str(p["id"]) for p in d["products"] if mark & {str(t) for t in p.get("tags", [])}}
         page, pages = page + 1, d.get("totalPages", 1)
     return out
+
+
+def set_favorites(marks, ask=None):
+    """{id: wanted}. The tag is there in every account unless the person deleted it."""
+    ask = ask or ask_as(credentials())
+    tags = ask("https://embed.gog.com/account/getFilteredProducts?mediaType=1")["tags"]
+    tag = next((t["id"] for t in tags if t["name"].upper() in FAVORITE), None)
+    tag = tag or ask(TAGS + "add?name=" + FAVORITE[0], "POST")["id"]
+    for i, on in marks.items():
+        # Taking off a tag that is not there is no success for GOG, and nothing to do for us.
+        done = ask(TAGS + "%s?product_id=%s&tag_id=%s" % ("attach" if on else "detach", i, tag), "POST")
+        if on and not done.get("success"):
+            raise ValueError("GOG refused the tag")
+    return True
 
 
 def favorites():

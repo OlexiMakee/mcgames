@@ -189,6 +189,7 @@ epic.py. [gamedeck/epic.py](../gamedeck/epic.py)
 - `cached_library`
 - `cached_favorites`: What Epic's own Mac launcher saw the last time it was open
 - `online_favorites`
+- `set_favorites`: {app name: wanted}
 - `favorites`: {(namespace, item number)}
 - `legendary`
 - `signed_in`
@@ -209,12 +210,27 @@ epic.py. [gamedeck/epic.py](../gamedeck/epic.py)
 - `interrupted`
 - `launch_command`
 
-## epic_favorites.py: The games in the Favourites of the signed-in Epic account, as JSON: [[namespace, item number]]. legendary has the sign-in but no command for this, so this asks Epic with legendary's own session, in a process of its own: the launcher itself does not need all of legendary in memory
+## epic_favorites.py: The Favourites of the signed-in Epic account
 
 epic_favorites.py. [gamedeck/epic_favorites.py](../gamedeck/epic_favorites.py)
 
 - `pages`: ask(cursor) -> one answer of Epic
 - `main`
+
+## favorites.py: The mark "favourite", given in McGames and carried to every store in which the person owns the game
+
+favorites.py. [gamedeck/favorites.py](../gamedeck/favorites.py)
+
+- `waiting`
+- `copies`: The same game in every store
+- class `Favorites`:
+- `Favorites.set`: -> {store: "now", "later" or "none"}: when each store learns of it
+- `Favorites.when`
+- `Favorites.run`
+- `Favorites.step`
+- `Favorites.done`
+- `Favorites.unseen`: Steam has no window in front of the person and nothing to do, so a restart disturbs nobody
+- `Favorites.tell_steam`: -> True when it is written: into the Mac's Steam, or into the Windows one where there is no other
 
 ## files.py: Files of other programs: replaced in one step, copied aside before a change, read from the end
 
@@ -257,6 +273,7 @@ gog.py. [gamedeck/gog.py](../gamedeck/gog.py)
 - `ask_as`: Questions to GOG in the person's name
 - `owned_ids`
 - `tagged`: Ids of the games that carry the FAVORITE tag of the library on GOG's site
+- `set_favorites`: {id: wanted}
 - `favorites`: None when GOG could not be asked; the marks from last time stay then
 - `product`: None for DLCs, packs and extras: only a game can be started
 - `products`
@@ -382,6 +399,7 @@ library.py. [gamedeck/library.py](../gamedeck/library.py)
 
 - `load`
 - `scan`: Ownership and names
+- `mark`
 - `installed`: Live state, read on every request: manifests are tiny local files
 - `refresh`
 
@@ -456,10 +474,14 @@ one_steam.py. [gamedeck/one_steam.py](../gamedeck/one_steam.py)
 - `refuse_if_busy`: Its games, downloads and saves come first
 - `away`: The Mac's Steam made way and is still owed its return
 - `send_away`: Close the Mac's Steam and remember to open it again
+- `idle`: Nothing of this Steam would suffer if it closed now
+- `while_closed`: Do `work` if this Steam is closed, and let nobody open it meanwhile. -> its result, or False
+- `reopen_mac`: Do `work` while the Mac's Steam is closed for a moment
 - `make_way`
 - `start_windows`
 - `open_windows`
 - `to_mac`: Before anything the Mac's Steam is asked for: the Windows one closes
+- `opening`
 - `back`: Windows Steam has closed: open the Mac's one again if it made way
 
 ## paths.py: Two kinds of places
@@ -548,17 +570,3 @@ remove.py. [gamedeck/remove.py](../gamedeck/remove.py)
 - `choices`
 - `remove`: The program itself goes last: after a failure it is still there to say so
 - `drop_empty`
-
-## rockstar.py: The Rockstar launcher: its games start inside it, it often fails on its first pages, and it leaves programs behind
-
-rockstar.py. [gamedeck/rockstar.py](../gamedeck/rockstar.py)
-
-- `fix`: Its pages are drawn from another process, which stays white here
-- `fixed`
-- `programs`: Everything of the Rockstar launcher that runs now, without its background service
-- `failed`: True when the launcher's newest log, written after `since`, ends in an error: its pages did not load
-- `steps`: What Play has to put in place for a game that needs this launcher: [(name, is it ready)]
-- `prepare_game`: The game shares the launcher's settings, and that runs on nothing but DXMT
-- `close`: A failed launcher leaves programs behind, and every later start fails on them
-- `begin`: Start a game through the launcher and watch it. shown(key): called once the game is there
-- `watch`: Its pages sometimes fail to load in 30 seconds

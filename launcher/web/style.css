@@ -527,6 +527,26 @@ button.plain {
 #panel li {
   margin: 4px 0;
 }
+.title {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.star,
+.star[aria-pressed="true"] {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 3px;
+  color: var(--soft);
+}
+.star[aria-pressed="true"] {
+  color: var(--accent);
+}
+.star[aria-pressed="true"] .icon {
+  fill: currentColor;
+}
 #panel .x {
   float: right;
   border: 0;

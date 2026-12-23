@@ -72,13 +72,24 @@ def cached_favorites(root=EPIC_CACHE):
     return out
 
 
-def online_favorites():
+def _favorites(*args):
     r = subprocess.run(
-        [sys.executable, "-m", "gamedeck.epic_favorites"], capture_output=True, text=True, timeout=90, cwd=ROOT
+        [sys.executable, "-m", "gamedeck.epic_favorites", *args], capture_output=True, text=True, timeout=120, cwd=ROOT
     )
     if r.returncode:
         raise RuntimeError("epic favourites: exit %d" % r.returncode)  # Its output can hold the account's number.
-    return {tuple(x) for x in json.loads(r.stdout)}
+    return r.stdout
+
+
+def online_favorites():
+    return {tuple(x) for x in json.loads(_favorites())}
+
+
+def set_favorites(marks):
+    """{app name: wanted}"""
+    items = {app: g["item"] for app, g in online_library().items() if app in marks}
+    _favorites(*[x for app, i in items.items() for x in ("add" if marks[app] else "remove", *i, app)])
+    return True
 
 
 def favorites():

@@ -18,6 +18,7 @@ import {
   translator,
 } from "./format.js";
 import {confirm} from "./confirm.js";
+import {icon} from "./icons.js";
 import {fade, glide} from "./motion.js";
 import {tip} from "./tip.js";
 
@@ -340,6 +341,35 @@ function files(d) {
   );
 }
 
+// The mark goes to every store where the person owns the game; the note says to which.
+function star(d) {
+  const told = when => {
+    const names = x =>
+      Object.keys(when)
+        .filter(s => when[s] === x)
+        .map(s => T.storeNames[s]);
+    return [
+      (d.favorite ? T.favoriteOff : T.favoriteOn)([...names("now"), ...names("later")]),
+      names("later").length && T.favoriteLater,
+      names("none").length && T.favoriteNone(names("none")),
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
+  const words = d.favorite ? T.favoriteRemove : T.favoriteAdd;
+  return el(
+    "button",
+    {
+      className: "star",
+      "aria-pressed": !!d.favorite,
+      "aria-label": words,
+      title: words,
+      onclick: act("favorite", {key: d.key, on: !d.favorite}, told),
+    },
+    icon("favorite"),
+  );
+}
+
 // The big button of a game: Install, Play, Stop, Resume.
 function mainButton(d, busy) {
   const ready = d.installed?.ready,
@@ -401,7 +431,7 @@ export function panel() {
     {key: d.key},
     el("button", {className: "x", "aria-label": T.close, onclick: close}, "×"),
     art(d),
-    el("h2", {}, d.name),
+    el("div", {className: "title"}, el("h2", {}, d.name), star(d)),
     el(
       "p",
       {className: "v " + pr.verdict},

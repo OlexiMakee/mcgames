@@ -31,6 +31,7 @@ from . import (
     vibration,
 )
 from .clients import CLIENTS, Clients
+from .favorites import Favorites
 from .game_languages import GameLanguages
 from .installs import CommonParts, Components, Games
 from .learning import SUGGESTIONS, Learning
@@ -95,6 +96,7 @@ class Service:
         self.games = Games(self.running, self.profiles, self.languages, STORES)
         self.components, self.parts = Components(self.profiles), CommonParts(self.parts_ready)
         self.learning = Learning(self.profiles)
+        self.favorites = Favorites(self.running, self.player.lock)
         self.clients = Clients(self.running, self.profiles, self.player.lock)
         if watch:
             self.running.monitor = Monitor(
@@ -103,6 +105,7 @@ class Service:
             self.running.monitor.start()
             self.keeper = Keeper(self.running, self.player.lock)
             self.keeper.start()
+            self.favorites.start()
             threading.Thread(target=engine.keep, daemon=True).start()
 
     # ---- what the window shows

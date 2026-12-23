@@ -66,6 +66,10 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/category`. [web/game.js](../web/game.js)
 
+## Action favorite: favorites.set, used in game.js
+
+`POST /api/favorite`. [web/game.js](../web/game.js)
+
 ## Action level: profiles.set_level, used in game.js
 
 `POST /api/level`. [web/game.js](../web/game.js)

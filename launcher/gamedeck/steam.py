@@ -6,7 +6,7 @@ import re
 import urllib.parse
 from pathlib import Path
 
-from . import languages
+from . import languages, steam_favorites
 from .net import get_json
 from .paths import MAC_STEAM, STEAM_IN_BOTTLE
 
@@ -32,18 +32,6 @@ def playtime(localconfig_text):
     for app, body in re.findall(r'"(\d+)"\s*\{((?:[^{}]|\{[^{}]*\})*)\}', rest[:end]):
         t, last = (re.search(r'"%s"\s*"(\d+)"' % k, body) for k in ("Playtime", "LastPlayed"))
         out[int(app)] = (int(t[1]) if t else 0, int(last[1]) if last else 0)
-    return out
-
-
-def favorites(bottle):
-    out = set()
-    for d in _account_dirs(bottle):
-        p = d / "config/cloudstorage/cloud-storage-namespace-1.json"
-        if not p.exists():
-            continue
-        for _, entry in json.loads(p.read_text("utf-8")):
-            if entry.get("key", "").endswith(".favorite") and entry.get("value"):
-                out.update(json.loads(entry["value"]).get("added", []))
     return out
 
 
@@ -93,7 +81,7 @@ def owned_ids(bottle):
             for a, now in playtime(p.read_text("utf-8", "replace")).items():
                 pt[a] = tuple(map(max, now, pt.get(a, (0, 0)), strict=False))
     lib = MAC_STEAM / "appcache/librarycache"
-    ids = set(pt) | favorites(bottle)
+    ids = set(pt) | steam_favorites.read(bottle)
     if lib.exists():
         ids |= {int(x.name) for x in lib.iterdir() if x.name.isdigit()}
     return ids, pt

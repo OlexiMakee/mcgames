@@ -2,6 +2,20 @@
 
 Written by `tools/map.py`, not by hand.
 
+## rockstar.py: The Rockstar launcher: its games start inside it, it often fails on its first pages, and it leaves programs behind
+
+rockstar.py. [gamedeck/rockstar.py](../gamedeck/rockstar.py)
+
+- `fix`: Its pages are drawn from another process, which stays white here
+- `fixed`
+- `programs`: Everything of the Rockstar launcher that runs now, without its background service
+- `failed`: True when the launcher's newest log, written after `since`, ends in an error: its pages did not load
+- `steps`: What Play has to put in place for a game that needs this launcher: [(name, is it ready)]
+- `prepare_game`: The game shares the launcher's settings, and that runs on nothing but DXMT
+- `close`: A failed launcher leaves programs behind, and every later start fails on them
+- `begin`: Start a game through the launcher and watch it. shown(key): called once the game is there
+- `watch`: Its pages sometimes fail to load in 30 seconds
+
 ## rules.py: Pure decision tables: evidence + hardware + own history -> profile
 
 rules.py. [gamedeck/rules.py](../gamedeck/rules.py)
@@ -107,7 +121,6 @@ sizes.py. [gamedeck/sizes.py](../gamedeck/sizes.py)
 steam.py. [gamedeck/steam.py](../gamedeck/steam.py)
 
 - `playtime`: {appid
-- `favorites`
 - `is_ready`: Steam drops commands sent before this line
 - `installed`: appid -> facts from appmanifest files
 - `manifest`: Minimal manifest
@@ -135,6 +148,16 @@ steam_client.py. [gamedeck/steam_client.py](../gamedeck/steam_client.py)
 - `closing`: It was asked to close a moment ago and is still there
 - `settle`: A client on its way out would swallow the next command, and its helper changes the bottle's DLLs
 - `open_window`: Its own window, for signing in
+
+## steam_favorites.py: Steam's own Favourites: the collection `favorite` in the file that each Steam on this Mac keeps for its account and syncs through its cloud
+
+steam_favorites.py. [gamedeck/steam_favorites.py](../gamedeck/steam_favorites.py)
+
+- `accounts`: Every account that has signed in to this Steam: its folder with the collections
+- `entry`: The stored collection, or None without favourites
+- `read`: App ids
+- `changed`: The new text of the store, or None if nothing changes
+- `write`: Only while this Steam is closed. -> True if there was an account to write to
 
 ## steam_keeper.py: Windows Steam lives only as long as a Windows game or a download needs it
 

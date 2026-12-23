@@ -94,6 +94,14 @@ Space that an installed game takes, its folder in Finder, removal.
 - Words (`i18n.js`): `takes`, `openFiles`, `removing`, `uninstall`
 - Shown: Takes … GB; Open in Finder; removing; Uninstall
 
+## game.js star: The mark goes to every store where the person owns the game; the note says to which
+
+The mark goes to every store where the person owns the game; the note says to which.
+
+- Actions: `favorite`
+- Words (`i18n.js`): `favoriteLater`, `favoriteNone`, `favoriteRemove`, `favoriteAdd`
+- Shown: Steam shows it after its next start.; Not signed in: …. The mark is passed on after sign-in.; Remove from Favourites; Add to Favourites
+
 ## game.js mainButton: The big button of a game
 
 The big button of a game: Install, Play, Stop, Resume.
