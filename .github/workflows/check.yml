@@ -35,8 +35,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
+        os: [macos-15, macos-26, xcode-27]  # GitHub's name for its Mac with macOS 27
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'xcode-27' }}  # An early look: it warns, but does not block an update.
     timeout-minutes: 45
     env:
       APP: /Applications/McGames.app
