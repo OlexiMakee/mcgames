@@ -124,6 +124,10 @@ Written by `tools/map.py`, not by hand.
 
 [native/rockstar-helper.c](../native/rockstar-helper.c)
 
+## sound-guard.c: Loaded into every Windows program by the engine's start program (gamedeck/engine_sound.py)
+
+[native/sound-guard.c](../native/sound-guard.c)
+
 ## vibration/p.c: xinput1_3 proxy: strengthens and sustains vibration, passes everything else to Wine's xinput1_4
 
 [native/vibration/p.c](../native/vibration/p.c)

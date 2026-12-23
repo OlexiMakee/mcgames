@@ -17,7 +17,7 @@ GOGDL_FILE = {
     "url": "https://github.com/Heroic-Games-Launcher/heroic-gogdl/releases/download/v1.4.1/gogdl_macos_arm64",
     "sha256": "5ddf2ae5382c8366ff97a48f7472bc3f60fe9cfb05cc9884282ca0e9bcfdd32f",
 }
-HELPERS = ("window-follow.exe", "rockstar-helper.exe", "EpicGamesLauncher.exe")
+HELPERS = ("window-follow.exe", "rockstar-helper.exe", "EpicGamesLauncher.exe", "sound-guard.dylib")
 # Wine shows these as raw Sony pads, which most games ignore. Without Hidraw they become Xbox pads with vibration.
 DUALSENSE = ("054C/0CE6", "054C/0DF2")
 _pads = {}

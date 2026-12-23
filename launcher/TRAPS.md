@@ -32,9 +32,18 @@ format of those files.
 
 ## macOS closes a game at its second use of the sound device
 
-macOS 26 sometimes kills an Intel program that opens the sound device a second time (`!status` in `mmdevapi_private.h`;
-Apple Developer Forums, thread 824550). `Player.watch_sound` starts the game again, up to 3 times, and such a start is
-not recorded.
+`!status` in `mmdevapi_private.h`, exception c000001d inside Apple's `caulk` library. Apple's sound pool gives free
+memory back with `MADV_FREE` in 4 KB steps; an Apple processor drops 16 KB at once, together with the pool's own record.
+It happens only when memory runs short, so ten clean starts prove nothing. `native/sound-guard.c` keeps the pages at the
+ends, `engine_sound` makes the engine load it. Measured with memory used up: 4 of 8 starts died without it, 0 of 8 with
+it. Do not use `DYLD_INSERT_LIBRARIES` for this: a missing file there stops every Windows program.
+`Player.watch_sound` still starts a game again, up to 3 times, for an engine that does not take the guard.
+
+## Marks of favourites go to each store in its own way
+
+Steam: the file `cloud-storage-namespace-1.json` of the Mac's Steam, only while that Steam is closed, else it writes its
+own version over it. GOG: plain GET requests to `account/tags`; POST gives 403. Epic: the library's static collection;
+its records do not always name the app, so games are matched by namespace and item.
 
 ## FPS of OpenGL games
 

@@ -11,7 +11,7 @@ import shutil
 import struct
 import subprocess
 
-from . import files
+from . import engine_sound, files
 from .macho import MachO
 from .paths import DATA, WHISKY_LIBS
 from .place import SUPPORT
@@ -177,4 +177,7 @@ def restore(libraries=LIBRARIES, kept=KEPT):
 
 def ensure(idle, libraries=LIBRARIES, kept=KEPT):
     """The engine with the correction, or the remembered one. idle(): no Windows program runs."""
-    return correct(libraries) or idle() and restore(libraries, kept)
+    good = correct(libraries) or idle() and restore(libraries, kept)
+    if good:
+        engine_sound.protect(libraries)
+    return good

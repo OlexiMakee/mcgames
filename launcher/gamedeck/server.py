@@ -134,7 +134,7 @@ def make(svc, port=0):
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 n = act(body)
-                self.reply(200, {"ok": True, "result": n if isinstance(n, int) else None})
+                self.reply(200, {"ok": True, "result": n if isinstance(n, (int, dict)) else None})
             except (
                 RuntimeError,
                 ValueError,

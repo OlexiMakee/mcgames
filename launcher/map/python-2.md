@@ -2,6 +2,16 @@
 
 Written by `tools/map.py`, not by hand.
 
+## remove.py: Taking McGames off this Mac
+
+remove.py. [gamedeck/remove.py](../gamedeck/remove.py)
+
+- `paths`: {choice: what it takes away}, only what is there
+- `size`: du counts 200 GB of games in seconds; walking them in Python takes much longer
+- `choices`
+- `remove`: The program itself goes last: after a failure it is still there to say so
+- `drop_empty`
+
 ## rockstar.py: The Rockstar launcher: its games start inside it, it often fails on its first pages, and it leaves programs behind
 
 rockstar.py. [gamedeck/rockstar.py](../gamedeck/rockstar.py)

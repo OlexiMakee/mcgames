@@ -1,7 +1,7 @@
 import plistlib
 import struct
 
-from gamedeck import engine, engine_dxmt, engine_fix, macho
+from gamedeck import engine, engine_dxmt, engine_fix, engine_sound, macho
 
 
 def test_builtin_marker_goes_only_where_whisky_ships_without_it():
@@ -98,3 +98,20 @@ def test_a_program_and_its_arguments_reach_the_engine_apart(monkeypatch):
     assert engine.command("g.exe") == [whisky, "run", "Steam", "g.exe"]
     assert engine.command("g.exe", "-w", 1) == [whisky, "run", "Steam", "g.exe", "--", "-w", "1"]
     assert engine.command("g.exe", "/S", wait=True) == [whisky, "run", "Steam", "g.exe", "--follow", "--", "/S"]
+
+
+def test_the_start_program_loads_the_sound_guard_once_and_keeps_its_place(tmp_path):
+    data, guard = program(b"\x90" * 80), tmp_path / "guard"
+    new = engine_sound.with_guard(data)
+    assert len(new) == len(data) and new[1024:] == data[1024:] and engine_sound.NAME in new[:1024]
+    assert macho.MachO(new).names == macho.MachO(data).names and engine_sound.with_guard(new) == new
+    assert engine_sound.with_guard(b"another program") is None
+    assert engine_sound.with_guard(data[:400] + b"x" + data[401:]) is None  # Something else is in the free place.
+    loader = tmp_path / engine_sound.LOADER
+    loader.parent.mkdir(parents=True)
+    loader.write_bytes(data)
+    loader.chmod(0o755)
+    assert not engine_sound.protect(tmp_path, guard) and loader.read_bytes() == data
+    guard.write_bytes(b"library")
+    assert engine_sound.protect(tmp_path, guard) and loader.read_bytes() == new and loader.stat().st_mode & 0o111
+    assert loader.with_name("mcgames-sound-guard.dylib").read_bytes() == b"library"

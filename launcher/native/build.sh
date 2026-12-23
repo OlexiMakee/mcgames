@@ -26,6 +26,10 @@ helpers() {
   win rockstar-helper.exe -municode -Wl,--subsystem,windows "$here/rockstar-helper.c"
   win EpicGamesLauncher.exe -municode -Wl,--subsystem,windows "$here/epic-parent.c"
   win booster.dll -shared "$here/vibration/p.c" "$here/vibration/p.def"
+  # For the Mac side of the engine, which is an Intel program.
+  /usr/bin/cc -arch x86_64 -mmacosx-version-min=11.0 -dynamiclib -O2 -o "$tmp/sound-guard.dylib" "$here/sound-guard.c"
+  codesign -f -s - "$tmp/sound-guard.dylib" 2>/dev/null
+  mv "$tmp/sound-guard.dylib" "$here/bin/sound-guard.dylib"
 }
 
 # Compiled now, because the sealed app must not write anything into itself later.

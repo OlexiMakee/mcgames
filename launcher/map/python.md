@@ -182,6 +182,13 @@ engine_setup.py. [gamedeck/engine_setup.py](../gamedeck/engine_setup.py)
 - `add_bottle`: Whisky makes the bottle in its own folder; the games are big, so it moves next to the launcher
 - `listed`
 
+## engine_sound.py: The guard against macOS dropping the sound library's memory (native/sound-guard.c), put into the engine
+
+engine_sound.py. [gamedeck/engine_sound.py](../gamedeck/engine_sound.py)
+
+- `with_guard`: The program that also loads the guard; the same data if it already does, None if there is no place for it
+- `protect`: True when programs started from now on have the guard
+
 ## epic.py: Epic library
 
 epic.py. [gamedeck/epic.py](../gamedeck/epic.py)
@@ -560,13 +567,3 @@ recipes.py. [gamedeck/recipes.py](../gamedeck/recipes.py)
 
 - `load`
 - `of`
-
-## remove.py: Taking McGames off this Mac
-
-remove.py. [gamedeck/remove.py](../gamedeck/remove.py)
-
-- `paths`: {choice: what it takes away}, only what is there
-- `size`: du counts 200 GB of games in seconds; walking them in Python takes much longer
-- `choices`
-- `remove`: The program itself goes last: after a failure it is still there to say so
-- `drop_empty`
