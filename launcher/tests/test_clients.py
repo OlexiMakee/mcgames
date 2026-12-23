@@ -121,3 +121,15 @@ def test_a_client_that_wine_dropped_is_started_once_more(monkeypatch):
     rows.append((1, 0, 1, r"C:\Program Files\GOG Galaxy\GalaxyClient.exe"))
     again()
     assert starts == [1]
+
+
+def test_helpers_left_by_a_crash_end_before_the_client_opens_again(monkeypatch):
+    folder = "C:\\Program Files\\Electronic Arts\\EA Desktop\\EA Desktop\\"
+    rows, ended = [(5, 0, 1, folder + "EABackgroundService.exe"), (6, 0, 1, r"C:\Steam\steam.exe")], []
+    monkeypatch.setattr(clients, "processes", lambda: rows)
+    monkeypatch.setattr(clients.os, "kill", lambda pid, sig: ended.append(pid))
+    clients.Clients.end_leftovers("ea")
+    assert ended == [5]
+    rows.append((7, 0, 1, folder + "EADesktop.exe"))  # Now it is open, and nothing of it is left over
+    clients.Clients.end_leftovers("ea")
+    assert ended == [5]

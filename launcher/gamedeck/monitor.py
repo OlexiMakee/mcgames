@@ -41,10 +41,10 @@ def processes():
     return rows
 
 
-# Windows' own services and Edge's updater stay for hours after the last game. Nobody can close them by hand.
+# Windows' own services, EA's and Edge's updater stay for hours after the last game. Nobody can close them by hand.
 SERVICES = re.compile(
     r"\\windows\\system32\\(services|winedevice|svchost|plugplay|rpcss|lsass|explorer|conhost)\.exe$"
-    r"|\\EdgeUpdate\\.*\.exe$",
+    r"|\\EdgeUpdate\\.*\.exe$|\\EABackgroundService\.exe$",
     re.I,
 )
 

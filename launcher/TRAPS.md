@@ -138,7 +138,8 @@ Check what is really loaded with `vmmap <pid> | grep winemetal`.
 
 - **EA** dies 2-3 seconds after its start in D3DMetal, which a program without DLL rules gets. DXVK shows its window.
   Its folder `EA Desktop/EA Desktop` is a Windows link that macOS does not follow: `apps.program` looks into the
-  version folders.
+  version folders. Its `EABackgroundService.exe` outlives a crash, and beside it the next
+  window stays empty: `Clients.end_leftovers`.
 - **Ubisoft Connect** stays white with WineD3D and `UplayWebCore.exe` keeps 50-70% of a core busy. DXVK draws it.
 - **Battle.net** shows its spinning logo for ever: each page process ends at `libcef+0x16d00e1` (WineHQ bug 59839),
   where Chromium expects `VirtualProtect` to report a written page as `PAGE_READWRITE`. `WINE_SIMULATE_WRITECOPY=1`

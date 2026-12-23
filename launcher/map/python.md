@@ -80,6 +80,7 @@ clients.py. [gamedeck/clients.py](../gamedeck/clients.py)
 - `Clients.opening`: Asked to open and no window yet
 - `Clients.windows_busy`: A Windows game runs or starts
 - `Clients.open`
+- `Clients.end_leftovers`: Helpers that outlived a crash of their program: beside EA's old service its new window stays empty
 - `Clients.second_try`: Wine now and then drops a program in its first seconds
 - `Clients.close`: Asked by the person
 

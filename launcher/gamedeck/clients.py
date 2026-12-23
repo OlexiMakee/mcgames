@@ -186,6 +186,7 @@ class Clients:
             self.opened[name] = time.time()
             if name == "steam":
                 return one_steam.open_windows()
+            self.end_leftovers(name)
             engine.ensure_registered()
             apps.prepare(name)
             exe = apps.program(name, engine.folder())
@@ -194,6 +195,18 @@ class Clients:
             start = lambda: engine.start("client-" + name, exe)
             start()
             threading.Thread(target=self.second_try, args=(name, start), daemon=True).start()
+
+    @staticmethod
+    def end_leftovers(name):
+        """Helpers that outlived a crash of their program: beside EA's old service its new window stays empty."""
+        rows = processes()
+        if main_process(name, rows):
+            return
+        for r in programs(name, rows):
+            try:
+                os.kill(r[0], signal.SIGKILL)
+            except ProcessLookupError, PermissionError:
+                pass
 
     def second_try(self, name, start, wait=12):
         """Wine now and then drops a program in its first seconds. Once more, unless the person closed it or a game
