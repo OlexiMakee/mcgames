@@ -29,6 +29,7 @@ advisor.py. [gamedeck/advisor.py](../gamedeck/advisor.py)
 
 apps.py. [gamedeck/apps.py](../gamedeck/apps.py)
 
+- `program`: The app's main program
 - `installed`
 - `programs`: Everything that needs SETTINGS: the launcher is started by its installer, by itself and by its updater
 - `fix_galaxy`: Its pages stay blank when the graphics chip draws them
@@ -45,8 +46,8 @@ bottle.py. [gamedeck/bottle.py](../gamedeck/bottle.py)
 - `override_dll`: Per-game Wine DLL choice. "" switches the DLL off, "b" is Wine's own, "n,b" prefers the game's
 - `no_crash_window`: Wine's "Program Error" window keeps a crashed game alive until someone closes it
 - `keep_off_d3dmetal`: Whisky does this only for the program it starts itself, not for a game that a launcher starts
-- `dxmt_ready`: True if each of these programs has all the rules that keep_off_d3dmetal and use_dxmt write
-- `use_dxmt`: Whisky points only the program it starts at DXMT
+- `dxmt_ready`: True if each of these programs has all the rules that keep_off_d3dmetal and use_own_translator write
+- `use_own_translator`: The DXMT or DXVK that Whisky has put into the bottle
 - `section`: This program's DLL rules in user.reg
 - `set_client_language`: Steam's own language in the bottle: the first key serves games, the second the client's windows
 - `without_steam_overlay`: Steam's overlay calls SwapDeviceContextState, which DXMT does not have: the game dies with its first frames

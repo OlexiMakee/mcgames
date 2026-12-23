@@ -71,3 +71,27 @@ def test_an_installer_of_windows_itself_counts_only_for_the_app_started_here():
         apps.install_command("epic")[0].endswith("msiexec.exe")
         and apps.installer("battlenet").name == "Battle.net-Setup.exe"
     )
+
+
+def test_ea_is_found_in_the_folder_of_its_newest_version(tmp_path):
+    root = tmp_path / "drive_c/Program Files/Electronic Arts/EA Desktop"
+    assert not apps.installed(tmp_path)["ea"]
+    for version in ("13.9.0.1", "13.847.2.6362"):
+        (root / version / "EA Desktop").mkdir(parents=True)
+        (root / version / "EA Desktop/EADesktop.exe").touch()
+    (root / "EA Desktop?").mkdir()
+    assert apps.installed(tmp_path)["ea"] and "13.847.2.6362" in str(apps.program("ea", tmp_path))
+
+
+def test_clients_that_draw_in_child_programs_get_the_rules_for_those(tmp_path, monkeypatch):
+    rules, written = [], []
+    monkeypatch.setattr(apps.engine, "folder", lambda: tmp_path)
+    monkeypatch.setattr(
+        apps.engine, "write_settings", lambda exe, overrides, environment: written.append((overrides, environment))
+    )
+    monkeypatch.setattr(apps.bottle, "use_own_translator", rules.append)
+    apps.prepare("ubisoft")
+    assert rules == ["upc.exe", "UplayWebCore.exe"] and {x["graphicsBackend"] for x, _ in written} == {"dxvk"}
+    written.clear()
+    apps.prepare("battlenet")  # Its installer opens the program itself, so both need the variable
+    assert [env for _, env in written] == [{"WINE_SIMULATE_WRITECOPY": "1"}] * 2 and rules[2:] == ["Battle.net.exe"]

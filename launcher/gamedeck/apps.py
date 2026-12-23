@@ -1,6 +1,7 @@
 """The Windows programs of the stores. Some games refuse to start without one. Offered, never installed silently."""
 
 import json
+import re
 
 from . import bottle, engine, files, rockstar
 from .net import fetch
@@ -36,24 +37,45 @@ APPS = {
 }
 
 
+def program(name, prefix):
+    """The app's main program. EA keeps each version in a folder of its own and points a Windows link at the newest;
+    macOS does not follow such a link."""
+    exe = prefix / APPS[name]["exe"]
+    if name == "ea" and not exe.exists():
+        number = lambda p: [int(x) for x in re.findall(r"\d+", p.parts[-3])]
+        exe = max(exe.parents[1].glob("[0-9]*/EA Desktop/EADesktop.exe"), key=number, default=exe)
+    return exe
+
+
 def installed(prefix):
-    return {k: (prefix / a["exe"]).exists() for k, a in APPS.items()}
+    return {k: program(k, prefix).exists() for k in APPS}
 
 
 # The Rockstar launcher fails to initialize with DXVK and D3DMetal. GOG Galaxy does not start without d3d12.dll, which
-# Whisky's standard settings switch off.
+# Whisky's standard settings switch off. EA dies in its third second with D3DMetal, and Ubisoft Connect stays white with
+# WineD3D and keeps a processor core busy: both draw with DXVK, and so does Battle.net.
 SETTINGS = {
+    "ea": {"graphicsBackend": "dxvk", "dxvk": True},
+    "ubisoft": {"graphicsBackend": "dxvk", "dxvk": True},
+    "battlenet": {"graphicsBackend": "dxvk", "dxvk": True},
     "rockstar": {"graphicsBackend": "dxmt", "dxvk": False},
     "gog": {"graphicsBackend": "wined3d", "dxvk": False},
 }
-ENVIRONMENT = {"gog": {"QT_QUICK_BACKEND": "software"}}
+# Whisky tells only the program it starts itself; these are the ones that draw.
+DRAWING = {
+    "ea": ("EADesktop.exe", "EACefSubProcess.exe"),
+    "ubisoft": ("upc.exe", "UplayWebCore.exe"),
+    "battlenet": ("Battle.net.exe",),
+}
+# Battle.net's pages end themselves unless a changed page of memory is reported the way Windows does it.
+ENVIRONMENT = {"gog": {"QT_QUICK_BACKEND": "software"}, "battlenet": {"WINE_SIMULATE_WRITECOPY": "1"}}
 GALAXY_CONFIG = "drive_c/ProgramData/GOG.com/Galaxy/config.json"
 
 
 def programs(name, prefix):
     """Everything that needs SETTINGS: the launcher is started by its installer, by itself and by its updater."""
     if name != "rockstar":
-        return [prefix / APPS[name]["exe"]]
+        return ([installer(name)] if name in DRAWING else []) + [program(name, prefix)]
     return [installer(name)] + [
         prefix / rockstar.FOLDER / "Launcher" / n for n in ("Launcher.exe", "LauncherPatcher.exe")
     ]
@@ -81,6 +103,8 @@ def prepare(name):
     """What an extra launcher needs to work in Wine. -> True when nothing is left to do."""
     for exe in programs(name, engine.folder()) if name in SETTINGS else []:
         engine.write_settings(exe, overrides=SETTINGS[name], environment=ENVIRONMENT.get(name))
+    for exe_name in DRAWING.get(name, ()):
+        bottle.use_own_translator(exe_name)
     if name == "rockstar":
         # It asks nvapi64 for a function that D3DMetal's copy does not have, and dies as its main window opens.
         bottle.keep_off_d3dmetal("Launcher.exe")

@@ -123,7 +123,7 @@ Play does all of this before every start, so a fresh download works the same way
 3. Rockstar Games Launcher: button in the game menu; the person accepts the terms and signs in.
 4. `apps.fix_rockstar`: its pages stay white without `rockstar-helper.exe`.
 5. `epic-parent.c`: the game must be started by a process named `EpicGamesLauncher.exe`.
-6. `bottle.use_dxmt` and `keep_off_d3dmetal`: DLL rules for the game's own exe.
+6. `bottle.use_own_translator` and `keep_off_d3dmetal`: DLL rules for the game's own exe.
 7. `NSMicrophoneUsageDescription` in the app: GTA opens the microphone, and macOS asks on behalf of the app that started it. Without the text macOS aborts the request inside Wine, and the game waits forever: black screen after the intro, only when started from the app. Starts from a terminal hide this, because there the request belongs to the terminal: test through the app itself.
 8. `-nobattleye`, the monitor and its resolution, the graphics level.
 9. legendary passes the Epic account's one-time code. Rockstar confirms ownership with Epic online ("valid entitlement" in its launcher.log), so the Epic Games launcher itself is not needed.

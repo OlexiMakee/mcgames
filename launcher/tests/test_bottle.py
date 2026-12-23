@@ -57,7 +57,7 @@ def test_game_started_by_another_launcher_gets_dxmt(tmp_path, monkeypatch):
     done = []
     monkeypatch.setattr(engine, "folder", lambda: tmp_path)
     monkeypatch.setattr(bottle, "override_dll", lambda *a: done.append(a))
-    bottle.use_dxmt("A.exe")
+    bottle.use_own_translator("A.exe")
     assert done == [("A.exe", "dxgi", "n,b"), ("A.exe", "d3d10core", "n,b")]
 
 

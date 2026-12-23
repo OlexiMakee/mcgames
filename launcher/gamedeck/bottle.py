@@ -34,16 +34,16 @@ def keep_off_d3dmetal(exe_name):
 
 
 def dxmt_ready(exe_names):
-    """True if each of these programs has all the rules that keep_off_d3dmetal and use_dxmt write."""
+    """True if each of these programs has all the rules that keep_off_d3dmetal and use_own_translator write."""
     path = engine.folder() / "user.reg"
     registry = path.read_text(errors="replace") if path.exists() else ""
     rules = ['"%s"="n,b"' % x for x in DXMT_DLLS] + ['"%s"=""' % x for x in D3DMETAL_DLLS]
     return all(r in section(registry, x) for x in exe_names for r in rules)
 
 
-def use_dxmt(exe_name):
-    """Whisky points only the program it starts at DXMT. A game started by another launcher is not told,
-    takes D3DMetal's d3d11 instead and freezes or crashes at random."""
+def use_own_translator(exe_name):
+    """The DXMT or DXVK that Whisky has put into the bottle. It points only the program it starts at it. One started by
+    another program is not told, takes D3DMetal's d3d11 instead and freezes or crashes at random."""
     path = engine.folder() / "user.reg"
     registry = path.read_text(errors="replace") if path.exists() else ""
     for name in DXMT_DLLS:

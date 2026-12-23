@@ -130,6 +130,16 @@ Rockstar Games Library Service"). Environment written by `write_settings` stays 
 
 ## GTA V silently on D3DMetal, froze or crashed at random
 
-A game started by another launcher does not inherit Whisky's DXMT rules: `bottle.use_dxmt` writes them for the game's
+A game started by another launcher does not inherit Whisky's DXMT rules: `bottle.use_own_translator` writes them for the game's
 own exe. Without them GTA V silently ran on D3DMetal and froze or crashed (0xc000001d in the intro video) at random.
 Check what is really loaded with `vmmap <pid> | grep winemetal`.
+
+## EA, Ubisoft Connect and Battle.net with Whisky's standard settings
+
+- **EA** dies 2-3 seconds after its start in D3DMetal, which a program without DLL rules gets. DXVK shows its window.
+  Its folder `EA Desktop/EA Desktop` is a Windows link that macOS does not follow: `apps.program` looks into the
+  version folders.
+- **Ubisoft Connect** stays white with WineD3D and `UplayWebCore.exe` keeps 50-70% of a core busy. DXVK draws it.
+- **Battle.net** shows its spinning logo for ever: each page process ends at `libcef+0x16d00e1` (WineHQ bug 59839),
+  where Chromium expects `VirtualProtect` to report a written page as `PAGE_READWRITE`. `WINE_SIMULATE_WRITECOPY=1`
+  makes the engine do that. Its pages also need DXVK.

@@ -66,7 +66,7 @@ def prepare_game(folder):
     """The game shares the launcher's settings, and that runs on nothing but DXMT."""
     for exe in game_programs(folder):
         bottle.keep_off_d3dmetal(exe)
-        bottle.use_dxmt(exe)
+        bottle.use_own_translator(exe)
 
 
 def close():

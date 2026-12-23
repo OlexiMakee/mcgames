@@ -188,7 +188,7 @@ class Clients:
                 return one_steam.open_windows()
             engine.ensure_registered()
             apps.prepare(name)
-            exe = engine.folder() / apps.APPS[name]["exe"]
+            exe = apps.program(name, engine.folder())
             # A game started from inside it inherits this, and so has its FPS over the picture.
             engine.write_settings(exe, environment=hud.ENVIRONMENT)
             start = lambda: engine.start("client-" + name, exe)
