@@ -186,13 +186,16 @@ class Clients:
             self.opened[name] = time.time()
             if name == "steam":
                 return one_steam.open_windows()
-            self.end_leftovers(name)
             engine.ensure_registered()
             apps.prepare(name)
             exe = apps.program(name, engine.folder())
             # A game started from inside it inherits this, and so has its FPS over the picture.
             engine.write_settings(exe, environment=hud.ENVIRONMENT)
-            start = lambda: engine.start("client-" + name, exe)
+
+            def start():
+                self.end_leftovers(name)
+                engine.start("client-" + name, exe)
+
             start()
             threading.Thread(target=self.second_try, args=(name, start), daemon=True).start()
 
@@ -200,13 +203,14 @@ class Clients:
     def end_leftovers(name):
         """Helpers that outlived a crash of their program: beside EA's old service its new window stays empty."""
         rows = processes()
-        if main_process(name, rows):
-            return
-        for r in programs(name, rows):
+        left = [] if main_process(name, rows) else [r[0] for r in programs(name, rows)]
+        for pid in left:
             try:
-                os.kill(r[0], signal.SIGKILL)
+                os.kill(pid, signal.SIGKILL)
             except ProcessLookupError, PermissionError:
                 pass
+        if left:
+            wait_until(lambda: not {r[0] for r in processes()} & set(left), 5)
 
     def second_try(self, name, start, wait=12):
         """Wine now and then drops a program in its first seconds. Once more, unless the person closed it or a game

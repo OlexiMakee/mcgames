@@ -127,7 +127,7 @@ def test_helpers_left_by_a_crash_end_before_the_client_opens_again(monkeypatch):
     folder = "C:\\Program Files\\Electronic Arts\\EA Desktop\\EA Desktop\\"
     rows, ended = [(5, 0, 1, folder + "EABackgroundService.exe"), (6, 0, 1, r"C:\Steam\steam.exe")], []
     monkeypatch.setattr(clients, "processes", lambda: rows)
-    monkeypatch.setattr(clients.os, "kill", lambda pid, sig: ended.append(pid))
+    monkeypatch.setattr(clients.os, "kill", lambda pid, sig: (ended.append(pid), rows.pop(0)))
     clients.Clients.end_leftovers("ea")
     assert ended == [5]
     rows.append((7, 0, 1, folder + "EADesktop.exe"))  # Now it is open, and nothing of it is left over
