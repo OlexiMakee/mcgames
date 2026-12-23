@@ -72,7 +72,7 @@ function client(c) {
         ? line(T.clientOpening(T.app[c.id]))
         : c.on
           ? c.why.filter(w => w.code !== "open" || c.why.length < 2).map(w => line(why(w)))
-          : line(T.clientOff),
+          : line(c.away ? T.clientAway : T.clientOff),
       c.on && T.clientNote[c.id] && line(T.clientNote[c.id], true),
       c.on && line(T.clientMemory((c.mb / 1024).toLocaleString(T.locale, {maximumFractionDigits: 1})), true),
       clientButtons(c),

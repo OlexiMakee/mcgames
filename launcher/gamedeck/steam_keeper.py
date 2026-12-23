@@ -1,49 +1,18 @@
-"""Windows Steam lives only as long as a Windows game or a download needs it. Then the Mac's own Steam, which may stay
-open, gets its account back."""
+"""Windows Steam lives only as long as a Windows game or a download needs it. Then the Mac's own Steam comes back if it
+had made way (`one_steam`). Also watches that the person does not end up with both open."""
 
-import re
 import threading
 import time
 
-from . import files, library, mac_steam, steam_client, windows
+from . import library, mac_steam, one_steam, steam_client, windows
 from .monitor import processes
+from .proc import wait_until
 from .store import event
 
 AFTER_GAME = 30  # Steam begins the upload of the saves within seconds of the exit
 UPLOAD_LIMIT = 600  # An upload that never ends, as without a network, must not keep Steam open
 UNUSED = 600  # Opened for a sign-in, an install or a start that has not become a game yet
 STALLED = 600  # A paused download is no reason to stay
-MAC_GAME = "/steamapps/common/"  # Also games that the library does not list
-UPLOAD = re.compile(r"\[AppID (\d+)\] (Need to upload file|Upload batch initiated|Upload complete|Failed sync)")
-
-
-def uploading(text):
-    """Games whose saves are still on their way to the cloud."""
-    now = {}
-    for app, what in UPLOAD.findall(text):
-        now[app] = what in ("Need to upload file", "Upload batch initiated")
-    return {app for app, open_ in now.items() if open_}
-
-
-def saves_pending():
-    return bool(uploading(files.tail(steam_client.folder() / "logs/cloud_log.txt", 200_000)))
-
-
-def newest(folder):
-    out = 0
-    for p in folder.rglob("*"):
-        try:
-            out = max(out, p.stat().st_mtime)
-        except OSError:
-            continue  # Steam moves finished files away at any moment.
-    return out
-
-
-def downloading(installed, now):
-    """A Windows Steam game is on its way and data still arrives."""
-    if not any(k.startswith("steam:") and i["where"] == "windows" and not i["ready"] for k, i in installed.items()):
-        return False
-    return now - newest(steam_client.folder() / "steamapps/downloading") < STALLED
 
 
 class Keeper(threading.Thread):
@@ -63,7 +32,7 @@ class Keeper(threading.Thread):
                 self.step()
             except Exception as e:
                 event("error", action="steam_keeper", error="%s: %s" % (type(e).__name__, str(e)[:300]))
-            time.sleep(5)
+            time.sleep(2 if self.up else 5)  # Two open Steams: the second takes the account within seconds.
 
     def busy(self, rows, now):
         """Something in the bottle needs Steam, or would suffer from another program started there."""
@@ -74,13 +43,13 @@ class Keeper(threading.Thread):
         if any(inst.get(k, {}).get("where") == "windows" for k in self.running.games(rows, inst)):
             self.ended, self.used = now, 0
             return True
-        return downloading(inst, now)
+        return one_steam.downloading("windows", inst, now, STALLED)
 
     def step(self, now=None):
         now, rows = now or time.time(), processes()
         if not steam_client.running(rows):
             self.up, self.used, self.ended = False, 0, 0
-            if self.owed:
+            if self.owed or one_steam.AWAY.exists():
                 self.give_back(rows)
             return False
         if self.up is False:
@@ -88,16 +57,34 @@ class Keeper(threading.Thread):
         self.up = self.owed = True
         if steam_client.told > self.ended:  # The command that started the last game is spent.
             self.used = max(self.used, steam_client.told)
-        if self.busy(rows, now) or not steam_client.signed_in():
+        busy = self.busy(rows, now)
+        if not steam_client.signed_in():
+            return False
+        if any(r[3].endswith("/steam_osx") for r in rows):
+            return self.part(rows, busy)
+        if busy:
             return False
         if windows.shown(rows, r"\\Steam\\(?!steamapps\\)") and not self.ended:
             self.used = now  # The person has it open in front of them.
             return False
         if now - self.used < UNUSED or now - self.ended < AFTER_GAME:
             return False
-        if now - self.ended < UPLOAD_LIMIT and saves_pending():
+        if now - self.ended < UPLOAD_LIMIT and one_steam.saves_pending("windows"):
             return False
         return self.close()
+
+    def part(self, rows, busy):
+        """The person opened the Mac's Steam beside the Windows one. A Windows game or download goes on, and the Mac's
+        Steam comes back after it; otherwise the newer one wins. With a game in each, both stay."""
+        if any(one_steam.GAME["mac"].search(r[3]) for r in rows):
+            return False
+        if not busy and not one_steam.saves_pending("windows"):
+            return self.close()
+        with self.lock:
+            if self.running.starting:
+                return False  # Play makes room itself.
+            one_steam.send_away()
+        return False
 
     def close(self):
         with self.lock:
@@ -113,20 +100,32 @@ class Keeper(threading.Thread):
             if (
                 self.running.starting
                 or self.running.games(rows, library.installed())
-                or any(MAC_GAME in r[3] for r in rows)
+                or any(one_steam.GAME["mac"].search(r[3]) for r in rows)
             ):
+                return
+            if one_steam.AWAY.exists():
+                if one_steam.back():
+                    self.owed = False
                 return
             self.owed = False
             if mac_steam.reclaim():
                 event("mac_steam_restarted")
 
-    def leave(self):
-        """The launcher quits: nobody would close Steam later."""
+    def leave(self, wait=60):
+        """The launcher quits: nobody would close Steam later. A running game keeps it; the Mac's Steam then comes back
+        with the next start of McGames."""
         rows = processes()
-        if (
-            steam_client.running(rows)
-            and not self.busy(rows, time.time())
-            and steam_client.signed_in()
-            and not saves_pending()
-        ):
-            self.close()
+        if not steam_client.running(rows):
+            return self.give_back(rows)
+        if not steam_client.signed_in() or self.busy(rows, time.time()):
+            return
+        for done in (lambda: not one_steam.saves_pending("windows"), lambda: self.close() or steam_client.closing()):
+            try:
+                wait_until(done, wait)
+            except RuntimeError:
+                return
+        try:
+            wait_until(lambda: not steam_client.running())
+        except RuntimeError:
+            return
+        one_steam.back()

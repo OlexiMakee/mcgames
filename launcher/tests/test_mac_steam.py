@@ -1,7 +1,7 @@
 import pytest
 from helpers import keeper
 
-from gamedeck import mac_steam, steam_client
+from gamedeck import mac_steam
 
 ON = "[2026-12-22 23:45:00] [Logged On, 4, 3] [U:1:1] RecvMsgClientLogOnResponse() : processing complete\n"
 
@@ -20,27 +20,6 @@ def test_mac_steam_knows_that_its_account_was_taken():
     assert mac_steam.replaced(ON + OUT) and not mac_steam.signed_in(ON + OUT)
     assert not mac_steam.replaced(ON + OUT + ON) and mac_steam.signed_in(ON + OUT + ON)
     assert not mac_steam.replaced(ON + lost) and not mac_steam.replaced("")
-
-
-@pytest.mark.parametrize(
-    "windows,log,expected",
-    [
-        (True, ON + OUT, ["close windows", "stop", "start"]),
-        (False, ON + OUT, ["stop", "start"]),
-        (False, ON, []),
-        (True, ON, ["close windows"]),
-    ],
-)
-def test_mac_game_gets_its_account_back(monkeypatch, windows, log, expected):
-    did, now = [], {"windows": windows, "mac": True, "log": log}
-    monkeypatch.setattr(steam_client, "running", lambda: now["windows"])
-    monkeypatch.setattr(steam_client, "stop", lambda: (did.append("close windows"), now.update(windows=False)))
-    monkeypatch.setattr(mac_steam, "running", lambda: now["mac"])
-    monkeypatch.setattr(mac_steam, "stop", lambda: did.append("stop"))
-    monkeypatch.setattr(mac_steam, "start", lambda: (did.append("start"), now.update(log=now["log"] + ON)))
-    monkeypatch.setattr(mac_steam, "read", lambda: now["log"])
-    assert mac_steam.prepare() == ("stop" in expected)
-    assert did == expected
 
 
 def test_mac_steam_gets_its_account_back_once_and_never_during_a_mac_game(monkeypatch):

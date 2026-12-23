@@ -43,16 +43,19 @@ Metal's HUD does not see OpenGL games (DirectX 9 through WineD3D): their FPS com
 
 ## Two Steams on one Mac sign each other out, cloud saves are lost
 
-One account, two Steams on one Mac (two computers are fine): both come from one address, so starting Windows Steam signs
-the Mac one out (`Session Replaced` in its connection_log) and it never signs in again by itself, so Mac games lose
-cloud saves. `mac_steam.prepare` closes Windows Steam and restarts the Mac one before a Mac game.
+Two computers are fine; two Steams on one Mac come from one address, so the server signs out the first (`Session
+Replaced` in its connection_log) and it never signs in again by itself. So only one is open at a time (`one_steam.py`,
+the user's rule of 2026-12-23): the Mac's Steam closes the normal way before Windows Steam starts, and opens again after
+it if it was open before. `data/mac_steam_away.json` remembers that through a crash. For a Mac game Windows Steam closes
+and stays closed. A Steam with a running game, a moving download or an upload of saves is not cut off: Play says why it
+waits. The Mac's Steam opened by hand during a Windows game is closed and comes back after the game; the game itself
+goes on. Every start of Windows Steam must go through `one_steam`, never `steam_client.start` directly.
 
 ## When Windows Steam closes
 
-Windows Steam never idles: it stays while its own window is on the screen (`native/windows.swift`); otherwise
-`steam_keeper` closes it 30 s after a Windows game, once `cloud_log.txt` shows the saves uploaded (10 min at most). It
-stays for a live download, and 10 min after a sign-in, install or failed start. Then the Mac one is restarted if it was
-open and lost the account, never during a Mac game.
+It never idles: it stays while its own window is on the screen (`native/windows.swift`); otherwise `steam_keeper` closes
+it 30 s after a Windows game, once `cloud_log.txt` shows the saves uploaded (10 min at most). It stays for a live
+download, and 10 min after a sign-in, install or failed start.
 
 ## Steam asks a question behind the scenes
 

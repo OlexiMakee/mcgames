@@ -2,12 +2,11 @@
 
 One account works on two computers at once, but not in two Steams on one Mac: both come from one address, so the server
 takes Windows Steam for this one signing in again. This one never comes back by itself, and its games miss cloud
-saves."""
+saves. `one_steam` keeps the two apart; `reclaim` helps when Windows Steam was opened past McGames."""
 
 import re
 import subprocess
 
-from . import steam_client
 from .paths import MAC_STEAM
 from .proc import wait_until
 
@@ -19,9 +18,17 @@ def running():
     return subprocess.run(["/usr/bin/pgrep", "-x", "steam_osx"], capture_output=True).returncode == 0
 
 
-def stop():
-    subprocess.run(["/usr/bin/open", "-g", "steam://exit"], check=True, timeout=20)
-    wait_until(lambda: not running())
+def stop(tries=3, seconds=15):
+    """The normal way, so it finishes its own work. Again after a while: one that is just starting does not listen."""
+    for _ in range(tries):
+        if not running():
+            return
+        subprocess.run(["/usr/bin/open", "-g", "steam://exit"], check=True, timeout=20)
+        try:
+            return wait_until(lambda: not running(), seconds)
+        except RuntimeError:
+            continue
+    raise RuntimeError("no_answer")
 
 
 def start():
@@ -64,19 +71,6 @@ def lost():
 
 def read():
     return LOG.read_text("utf-8", "replace") if LOG.exists() else ""
-
-
-def prepare():
-    """Before a Mac game: give the account back to this Steam. The caller makes sure that no game is running.
-    A Windows download stops here and goes on with the next start of Windows Steam.
-    Without a network the sign-in never comes; the game is started anyway and Steam shows its own warning."""
-    if steam_client.running():
-        steam_client.stop()
-        try:
-            wait_until(lambda: not steam_client.running())
-        except RuntimeError:
-            pass
-    return reclaim()
 
 
 def reclaim():

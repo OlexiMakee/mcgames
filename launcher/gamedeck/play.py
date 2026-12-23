@@ -16,7 +16,7 @@ from . import (
     graphics,
     hud,
     library,
-    mac_steam,
+    one_steam,
     rockstar,
     steam_client,
 )
@@ -26,6 +26,7 @@ from .proc import spawn
 from .running import START_SECONDS
 from .store import config, event
 
+SAVES_BEGIN = 8  # Seconds until Steam starts to upload the saves of a game that has just closed
 FOLLOW = ROOT / "native/bin/window-follow.exe"
 
 
@@ -53,7 +54,10 @@ class Player:
         run = self.running
         inst = library.installed().get(key) if replace else None
         if inst and inst["ready"] and not run.starting:
+            others = run.games()
             run.close_others(key)
+            if any(x.startswith("steam:") for x in others):
+                time.sleep(SAVES_BEGIN)
         with self.lock:
             if run.games() or run.starting:
                 raise RuntimeError("other_game")
@@ -75,7 +79,7 @@ class Player:
         language = self.languages.chosen(key, inst)
         if inst["where"] == "mac":
             if g["store"] == "steam":
-                if mac_steam.prepare():
+                if one_steam.to_mac():
                     event("mac_steam_restarted", key=key)
                 if self.running.starting:
                     self.running.starting["at"] = time.time()  # The wait above is not the game's.

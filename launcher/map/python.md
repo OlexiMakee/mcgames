@@ -345,14 +345,13 @@ library.py. [gamedeck/library.py](../gamedeck/library.py)
 mac_steam.py. [gamedeck/mac_steam.py](../gamedeck/mac_steam.py)
 
 - `running`
-- `stop`
+- `stop`: The normal way, so it finishes its own work
 - `start`
 - `states`: [(state, line)] in the order Steam wrote them
 - `replaced`: Another Steam took the account and this one has not come back
 - `signed_in`
 - `lost`: The other Steam holds the account now
 - `read`
-- `prepare`: Before a Mac game: give the account back to this Steam
 - `reclaim`: Restart this Steam if it is open and lost its account to the other one
 
 ## macho.py: The little of Apple's program format that a correction needs: where a function is, which library calls it makes
@@ -400,6 +399,23 @@ net.py. [gamedeck/net.py](../gamedeck/net.py)
 - `get_json`
 - `query`
 - `fetch`: A file over HTTPS
+
+## one_steam.py: Only one Steam at a time, the Mac's or the Windows one: both use one account from one address, so the server signs out whichever came first, and that one loses cloud saves
+
+one_steam.py. [gamedeck/one_steam.py](../gamedeck/one_steam.py)
+
+- `uploading`: Games whose saves are still on their way to the cloud
+- `saves_pending`
+- `newest`
+- `downloading`: A game of this Steam is on its way and data still arrives
+- `refuse_if_busy`: Its games, downloads and saves come first
+- `away`: The Mac's Steam made way and is still owed its return
+- `send_away`: Close the Mac's Steam and remember to open it again
+- `make_way`
+- `start_windows`
+- `open_windows`
+- `to_mac`: Before anything the Mac's Steam is asked for: the Windows one closes
+- `back`: Windows Steam has closed: open the Mac's one again if it made way
 
 ## paths.py: Two kinds of places
 
@@ -550,31 +566,3 @@ server.py. [gamedeck/server.py](../gamedeck/server.py)
 - `actions`
 - `make`
 - `serve`
-
-## service.py: Puts the parts together and gathers what the window shows
-
-service.py. [gamedeck/service.py](../gamedeck/service.py)
-
-- `support`: Only web links and plain text get to the page: this file is edited by hand
-- `played_at`: The last start that Steam or this launcher knows of; 0 = unknown
-- `change_config`
-- class `Service`:
-- `Service.live`: Cheap enough to poll
-- `Service.state`
-- `Service.game`
-- `Service.size`: What an installation would take, asked when the game's page is open
-- `Service.facts`: What the wikis and other players say
-- `Service.refresh`
-- `Service.parts_ready`
-- `Service.set_config`
-- `Service.set_vibration`
-- `Service.set_overlay`
-- `Service.set_category`: None gives the choice back to the rules
-- `Service.toggle_overlay`: The shortcut and the button: for the running game, or for all when none runs
-- `Service.show_files`
-- `Service.remove`: McGames leaves this Mac
-- `Service.install_client`
-- `Service.set_mic`
-- `Service.open_mic_settings`: Only macOS itself can change the answer
-- `Service.epic_login`
-- `Service.gog_login`

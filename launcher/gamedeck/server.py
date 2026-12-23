@@ -17,6 +17,8 @@ KNOWN = {
     "not_installed",
     "other_game",
     "no_answer",
+    "steam_downloads",
+    "steam_saves",
     "installer_did_not_start",
     "game_is_running",
     "epic_sign_in",

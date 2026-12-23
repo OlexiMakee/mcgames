@@ -4,7 +4,7 @@ import subprocess
 import threading
 import time
 
-from . import bottle, choices, files, graphics, languages, library, mac_steam, steam_client
+from . import bottle, choices, files, graphics, languages, library, mac_steam, one_steam, steam_client
 from .paths import MAC_STEAM, STEAM_IN_BOTTLE
 from .proc import wait_until
 from .store import config, event
@@ -95,7 +95,7 @@ class GameLanguages:
                     bottle.set_client_language(want)
                 self.write(pending.get("windows", []))
                 if open_before or sides == ("windows",):
-                    steam_client.start()
+                    one_steam.start_windows()
             if "mac" in pending or "mac" in clients:
                 was = mac_steam.running()
                 if was:

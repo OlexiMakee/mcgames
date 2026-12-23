@@ -12,7 +12,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import apps, bottle, epic, gog, hud, languages, steam, steam_client
+from . import apps, bottle, epic, gog, hud, languages, one_steam, steam, steam_client
 from .paths import WHISKY_CMD
 from .proc import log_file, spawn, to_trash, wait_until
 from .store import config
@@ -27,7 +27,7 @@ class Steam:
         open_url("steam://run/%d" % g["appid"])
 
     def launch_windows(self, key, g, inst, profile, exe, language):
-        steam_client.start()
+        one_steam.start_windows()
         if profile["args"]:
             command = bottle.applaunch(steam_client.exe(), exe, ["-applaunch", str(g["appid"]), *profile["args"]])
             spawn(["/bin/sh", "-c", command], key)
@@ -39,11 +39,12 @@ class Steam:
 
     def install(self, key, g, profile, language):
         if profile["where"] == "mac":
+            one_steam.to_mac()
             open_url("steam://install/%d" % g["appid"])
         elif profile.get("branch"):
             self.install_branch(g, profile["branch"], language)
         else:
-            steam_client.start()
+            one_steam.start_windows()
             steam_client.tell("steam://install/%d" % g["appid"])
 
     def install_branch(self, g, branch, language):
@@ -55,14 +56,15 @@ class Steam:
         wait_until(lambda: not steam_client.running())
         folder = re.sub(r'[<>:"/\\|?*]', "", re.split(r" [—–] ", g["name"])[0]).strip()
         p.write_text(steam.manifest(g["appid"], g["name"], folder, branch, language or "english"), "utf-8")
-        steam_client.start()
+        one_steam.start_windows()
 
     def uninstall(self, key, g, inst):
         """Steam removes its games itself: it knows the files and syncs the saves first. It asks once more."""
         url = "steam://uninstall/%d" % g["appid"]
         if inst["where"] == "mac":
+            one_steam.to_mac()
             return open_url(url)
-        steam_client.start()
+        one_steam.start_windows()
         steam_client.tell(url)
 
 

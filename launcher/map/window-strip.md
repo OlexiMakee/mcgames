@@ -30,8 +30,8 @@ A download in the bottom bar, as a ring that fills.
 
 A store's program in the bottom bar: is it open, what for, open or close it.
 
-- Words (`i18n.js`): `clientOpening`, `clientOff`, `clientMemory`, `locale`
-- Shown: Opening ….; Not running.; … GB of memory; en-GB
+- Words (`i18n.js`): `clientOpening`, `clientAway`, `clientOff`, `clientMemory`, `locale`
+- Shown: Opening ….; Made way for Windows Steam. Opens again by itself after it.; Not running.; … GB of memory; en-GB
 
 ## strip.js clientButtons: A program that a game or a download needs cannot be closed from here
 

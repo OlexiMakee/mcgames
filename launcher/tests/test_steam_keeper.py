@@ -6,7 +6,7 @@ from gamedeck import steam_client, steam_keeper
 
 
 def test_saves_on_their_way_to_the_cloud():
-    from gamedeck.steam_keeper import uploading
+    from gamedeck.one_steam import uploading
 
     a, b = "[2026-12-23 00:23:45] [AppID 7] %s\n", "[2026-12-23 00:23:46] [AppID 8] %s\n"
     begun = a % "Need to upload file x.sav" + a % "Upload batch initiated, ID: 3"
@@ -77,9 +77,26 @@ def test_windows_steam_stays_while_its_window_is_open(monkeypatch):
     monkeypatch.setattr(steam_keeper.steam_client, "running", lambda rows=None: True)
     monkeypatch.setattr(steam_keeper.steam_client, "signed_in", lambda: True)
     monkeypatch.setattr(steam_keeper.steam_client, "told", 0)
-    monkeypatch.setattr(steam_keeper, "saves_pending", lambda: False)
+    monkeypatch.setattr(steam_keeper.one_steam, "saves_pending", lambda side: False)
     k.busy, k.close = lambda rows, now: False, lambda: closed.append(1) or True
     monkeypatch.setattr(steam_keeper.windows, "shown", lambda *a, **b: True)
     assert not k.step(5000) and k.used == 5000 and not closed
     monkeypatch.setattr(steam_keeper.windows, "shown", lambda *a, **b: False)
     assert not k.step(5100) and k.step(5000 + steam_keeper.UNUSED + 1) and closed
+
+
+def test_mac_steam_opened_beside_the_windows_one(monkeypatch):
+    osx = (7, 0, 0, "/x/Steam.AppBundle/Steam/Contents/MacOS/steam_osx")
+    mac_game = (8, 0, 0, "/x/Steam/steamapps/common/G/G.app/Contents/MacOS/G")
+    for need, rows, closed, away in (
+        ({"games": {"steam:1": 1}}, [osx], 0, 1),  # The game goes on; the Mac's Steam comes back after it.
+        ({"download": True}, [osx], 0, 1),
+        ({"saves": True}, [osx], 0, 1),
+        ({}, [osx], 1, 0),  # Nothing needs the Windows one: the person wants the other.
+        ({"games": {"steam:1": 1, "steam:2": 2}}, [osx, mac_game], 0, 0),
+        ({"signed": False}, [osx], 0, 0),
+    ):
+        k, run, now = keeper(monkeypatch, up=True, **need)
+        monkeypatch.setattr(steam_keeper, "processes", lambda rows=rows: rows)
+        k.step(9000)
+        assert (now["closed"], now.get("away", 0)) == (closed, away), need

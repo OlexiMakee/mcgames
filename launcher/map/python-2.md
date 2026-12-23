@@ -2,6 +2,34 @@
 
 Written by `tools/map.py`, not by hand.
 
+## service.py: Puts the parts together and gathers what the window shows
+
+service.py. [gamedeck/service.py](../gamedeck/service.py)
+
+- `support`: Only web links and plain text get to the page: this file is edited by hand
+- `played_at`: The last start that Steam or this launcher knows of; 0 = unknown
+- `change_config`
+- class `Service`:
+- `Service.live`: Cheap enough to poll
+- `Service.state`
+- `Service.game`
+- `Service.size`: What an installation would take, asked when the game's page is open
+- `Service.facts`: What the wikis and other players say
+- `Service.refresh`
+- `Service.parts_ready`
+- `Service.set_config`
+- `Service.set_vibration`
+- `Service.set_overlay`
+- `Service.set_category`: None gives the choice back to the rules
+- `Service.toggle_overlay`: The shortcut and the button: for the running game, or for all when none runs
+- `Service.show_files`
+- `Service.remove`: McGames leaves this Mac
+- `Service.install_client`
+- `Service.set_mic`
+- `Service.open_mic_settings`: Only macOS itself can change the answer
+- `Service.epic_login`
+- `Service.gog_login`
+
 ## setup.py: Everything a new Mac needs before the first Windows game
 
 setup.py. [gamedeck/setup.py](../gamedeck/setup.py)
@@ -74,14 +102,11 @@ steam_client.py. [gamedeck/steam_client.py](../gamedeck/steam_client.py)
 
 steam_keeper.py. [gamedeck/steam_keeper.py](../gamedeck/steam_keeper.py)
 
-- `uploading`: Games whose saves are still on their way to the cloud
-- `saves_pending`
-- `newest`
-- `downloading`: A Windows Steam game is on its way and data still arrives
 - class `Keeper`:
 - `Keeper.run`
 - `Keeper.busy`: Something in the bottle needs Steam, or would suffer from another program started there
 - `Keeper.step`
+- `Keeper.part`: The person opened the Mac's Steam beside the Windows one
 - `Keeper.close`
 - `Keeper.give_back`: Not while anything from the Mac's Steam plays: the restart would cut off its saves
 - `Keeper.leave`: The launcher quits: nobody would close Steam later

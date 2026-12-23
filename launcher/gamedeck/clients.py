@@ -10,7 +10,7 @@ import subprocess
 import threading
 import time
 
-from . import apps, bottle, hud, library, mac_steam, steam_client, steam_keeper, windows
+from . import apps, bottle, hud, library, mac_steam, one_steam, steam_client, windows
 from .monitor import processes
 from .paths import WHISKY_CMD
 from .proc import spawn, wait_until
@@ -112,6 +112,8 @@ class Clients:
         out, busy = [], bool(now) or any(inst.get(k, {}).get("where") == "windows" for k in running)
         for name, (side, *_) in CLIENTS.items():
             on, free = main_process(name, rows), side == "mac" or not busy
+            if name == "mac_steam" and busy and main_process("steam", rows):
+                free = False  # Only one Steam at a time
             if not on:
                 if have.get(name):
                     out.append(
@@ -119,6 +121,7 @@ class Clients:
                             "id": name,
                             "side": side,
                             "on": False,
+                            "away": name == "mac_steam" and one_steam.away(),
                             "why": [],
                             "mb": 0,
                             "free": free,
@@ -134,7 +137,7 @@ class Clients:
                 extra = {
                     "asks": bool(self.running.steam_asks),
                     "sign_in": not steam_client.signed_in(),
-                    "saves": steam_keeper.saves_pending(),
+                    "saves": one_steam.saves_pending("windows"),
                 }
             elif name == "mac_steam":
                 extra = {"replaced": mac_steam.lost()}
@@ -168,6 +171,11 @@ class Clients:
         if not self.installed().get(name):
             raise RuntimeError("client_missing")
         if CLIENTS[name][0] == "mac":
+            if name == "mac_steam":
+                with self.lock:
+                    if self.running.starting:
+                        raise RuntimeError("game_is_running")
+                    one_steam.to_mac()
             event("client_open", client=name)
             return subprocess.run(["/usr/bin/open", mac_app(name)], check=True, timeout=20)
         with self.lock:
@@ -178,7 +186,7 @@ class Clients:
             event("client_open", client=name)
             self.opened[name] = time.time()
             if name == "steam":
-                return steam_client.open_window()
+                return one_steam.open_windows()
             bottle.ensure_registered()
             apps.prepare(name)
             exe = bottle.bottle_path() / apps.APPS[name]["exe"]
