@@ -50,10 +50,11 @@ def read():
     return LOG.read_text("utf-8", "replace") if LOG.exists() else ""
 
 
-def prepare(windows_busy):
+def prepare():
     """Before a Mac game: give the account back to this Steam. The caller makes sure that no game is running.
+    A Windows download stops here and goes on with the next start of Windows Steam: one account serves only one of them.
     Without a network the sign-in never comes; the game is started anyway and Steam shows its own warning."""
-    if steam_client.running() and not windows_busy:
+    if steam_client.running():
         steam_client.stop()
         try:
             wait_until(lambda: not steam_client.running())

@@ -17,7 +17,7 @@ Inside of McGames. UI: `../McGames.app`. A new Mac is prepared by `../Install.co
 
 How it is built. Three layers that talk only through a local JSON API (`gamedeck/server.py`: `state`, `live`, `game`, actions), so each can be rewritten alone, in another language too:
 
-- `gamedeck/`, Python, standard library plus legendary. `service.py` only puts the parts together: `profiles` (settings for a game), `game_languages`, `running` (what runs, stop, Kill all), `play` (Play), `installs` (install, remove, components), `learning` (advice), `stores` (Steam and Epic behind the same methods; a new store is one class there). `steam_client` (Windows Steam), `mac_steam`, `choices`, `history`, `proc` are small tools for them.
+- `gamedeck/`, Python, standard library plus legendary. `service.py` only puts the parts together: `profiles` (settings for a game), `game_languages`, `running` (what runs, stop, Kill all), `play` (Play), `installs` (install, remove, components), `learning` (advice), `stores` (Steam and Epic behind the same methods; a new store is one class there). `steam_client` (Windows Steam), `steam_keeper` (closes it), `mac_steam`, `choices`, `history`, `proc` are small tools for them.
 - `web/`, plain JavaScript modules, no packages. Every part of the page is a function "state -> elements"; `dom.js` (`patch`) changes only the differences, `motion.js` moves the cards when a menu slides. `state.js` is the only file that talks to the server.
 - `native/app/`, Swift: window, menu bar, shortcut, numbers over the game (`Overlay`), monitors, the server process (`Server`).
 
@@ -43,6 +43,7 @@ Traps:
 - macOS 26 sometimes kills an Intel program that opens the sound device a second time (`!status` in `mmdevapi_private.h`; Apple Developer Forums, thread 824550). `Player.watch_sound` starts the game again, up to 3 times, and such a start is not recorded.
 - Metal's HUD does not see OpenGL games (DirectX 9 through WineD3D): their FPS comes from Wine's own `+fps` log (`monitor.WineFps`).
 - One account, two Steams: starting Windows Steam signs the Mac one out (`Session Replaced` in its connection_log) and it never signs in again by itself, so Mac games lose cloud saves. `mac_steam.prepare` closes Windows Steam and restarts the Mac one before a Mac game.
+- Windows Steam never idles: `steam_keeper` closes it 30 s after a Windows game, once `cloud_log.txt` shows the saves uploaded (10 min at most). It stays for a live download, and 10 min after a sign-in, install or failed start.
 - Steam runs hidden, and before the first start it may ask something (a licence, Steam Input). `Player.watch_question` shows its window; the player answers.
 - FPS that sits on one value is a limit, not a weak processor (`advisor.fps_cap`).
 - DXMT is 0.81, newer than Whisky's 0.80. `gamedeck/dxmt.py` installs or restores it; Whisky accepts only D3D DLLs without Wine's builtin marker.

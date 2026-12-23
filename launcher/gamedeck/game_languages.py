@@ -75,18 +75,23 @@ class GameLanguages:
                 out.setdefault(inst["where"], []).append((p, want))
         return out
 
-    def sync(self):
-        """Steam reads a game's language only at start-up, so it is closed for the change. True if anything changed."""
+    def sync(self, sides=("mac", "windows")):
+        """Steam reads a game's language only at start-up, so it is closed for the change. True if anything changed.
+        A Mac game asks only for its own Steam; the Windows one is started again only if it was open."""
         with self.writing:
-            pending, clients, want = self.pending_games(), self.pending_clients(), config()["game_language"]
+            want = config()["game_language"]
+            pending = {w: rows for w, rows in self.pending_games().items() if w in sides}
+            clients = self.pending_clients() & set(sides)
             if "windows" in pending or "windows" in clients:
                 self.running.refuse_while_playing()
+                open_before = steam_client.running()
                 steam_client.stop()
                 wait_until(lambda: not steam_client.running())
                 if "windows" in clients:
                     bottle.set_client_language(want)
                 self.write(pending.get("windows", []))
-                steam_client.start()
+                if open_before or sides == ("windows",):
+                    steam_client.start()
             if "mac" in pending or "mac" in clients:
                 was = mac_steam.running()
                 if was:
@@ -128,7 +133,7 @@ class GameLanguages:
 
     def apply(self, key, inst):
         """Before a start: Steam's setting, then the game's own file where the game keeps one."""
-        if key.startswith("steam:") and self.sync():
+        if key.startswith("steam:") and self.sync((inst["where"],)):
             # Steam needs a moment to notice that the new language has files to download.
             time.sleep(6)
             if not library.installed()[key]["ready"]:

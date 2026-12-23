@@ -18,6 +18,7 @@ from .paths import CACHE, DATA, RECIPES
 from .play import Player, setup_state
 from .profiles import Profiles
 from .running import Running
+from .steam_keeper import Keeper
 from .store import THEMES, config, read_json, set_config
 from .stores import STORES
 
@@ -71,6 +72,8 @@ class Service:
             self.running.monitor = Monitor(library.installed, self.profiles.settings_for, self.learning.session_ended,
                                            self.profiles.graphics_now)
             self.running.monitor.start()
+            self.keeper = Keeper(self.running, self.player.lock)
+            self.keeper.start()
 
     # ---- what the window shows
 

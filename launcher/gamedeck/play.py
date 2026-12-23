@@ -62,9 +62,7 @@ class Player:
         language = self.languages.chosen(key, inst)
         if inst["where"] == "mac":
             if g["store"] == "steam":
-                downloading = any(i["where"] == "windows" and not i["ready"] and k.startswith("steam:")
-                                  for k, i in library.installed().items())
-                if mac_steam.prepare(downloading):
+                if mac_steam.prepare():
                     event("mac_steam_restarted", key=key)
                 if self.running.starting:
                     self.running.starting["at"] = time.time()  # The wait above is not the game's.
@@ -73,6 +71,7 @@ class Player:
                 # with Windows Steam open that broadcast would show it there instead.
                 hud.set_mac_app(inst["dir"], not steam_client.running())
             return store.launch_mac(key, g, language)
+        steam_client.settle()
         p = self.prepare(key, g, inst)
         exe, logs = self.profiles.exe_of(key, g, inst), log_sizes()
         begin = lambda: store.launch_windows(key, g, inst, p, exe, language)

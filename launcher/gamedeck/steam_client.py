@@ -4,8 +4,11 @@ import time
 from . import bottle, hud, steam
 from .monitor import processes
 from .paths import STEAM_IN_BOTTLE, WHISKY_CMD
-from .proc import spawn
+from .proc import spawn, wait_until
 from .store import config
+
+told = 0  # When a command last went to the client
+stopped = 0  # When it was last asked to close
 
 
 def folder():
@@ -38,11 +41,15 @@ def signed_in():
 
 def tell(*args):
     """Hand arguments to the client: a second steam.exe passes them on to the running one."""
+    global told
+    if "-shutdown" not in args:
+        told = time.time()
     spawn([str(WHISKY_CMD), "run", config()["bottle"], str(exe()), "--", *args], "steam")
 
 
 def start():
     """Start it with the hidden HUD; games inherit it. False when it was already up."""
+    settle()
     if running():
         return False
     bottle.ensure_registered()
@@ -61,14 +68,28 @@ def start():
 
 def stop():
     """Ask it to close. The caller makes sure that no game is running."""
+    global stopped
     if running():
+        stopped = time.time()
         tell("-shutdown")
+
+
+def closing():
+    """It was asked to close a moment ago and is still there."""
+    return time.time() - stopped < 60 and running()
+
+
+def settle():
+    """A client on its way out would swallow the next command, and its helper changes the bottle's DLLs."""
+    if closing():
+        wait_until(lambda: not running())
 
 
 def open_window():
     """Its own window, for signing in. Steam updates itself first, so nothing here waits for it."""
     if not exe().exists():
         raise RuntimeError("setup_missing")
+    settle()
     bottle.ensure_registered()
     bottle.write_settings(exe(), environment=hud.ENVIRONMENT)
     tell("steam://open/main")

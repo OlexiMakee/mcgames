@@ -1054,10 +1054,10 @@ def test_mac_steam_knows_that_its_account_was_taken():
     assert not mac_steam.replaced(ON + lost) and not mac_steam.replaced("")
 
 
-@pytest.mark.parametrize("busy,windows,log,expected", [
-    (False, True, ON + OUT, ["close windows", "stop", "start"]), (True, True, ON + OUT, ["stop", "start"]),
-    (False, False, ON, []), (False, True, ON, ["close windows"])])
-def test_mac_game_gets_its_account_back(monkeypatch, busy, windows, log, expected):
+@pytest.mark.parametrize("windows,log,expected", [
+    (True, ON + OUT, ["close windows", "stop", "start"]), (False, ON + OUT, ["stop", "start"]),
+    (False, ON, []), (True, ON, ["close windows"])])
+def test_mac_game_gets_its_account_back(monkeypatch, windows, log, expected):
     from gamedeck import mac_steam, steam_client
     did, now = [], {"windows": windows, "mac": True, "log": log}
     monkeypatch.setattr(steam_client, "running", lambda: now["windows"])
@@ -1066,5 +1066,90 @@ def test_mac_game_gets_its_account_back(monkeypatch, busy, windows, log, expecte
     monkeypatch.setattr(mac_steam, "stop", lambda: did.append("stop"))
     monkeypatch.setattr(mac_steam, "start", lambda: (did.append("start"), now.update(log=now["log"] + ON)))
     monkeypatch.setattr(mac_steam, "read", lambda: now["log"])
-    assert mac_steam.prepare(busy) == ("stop" in expected)
+    assert mac_steam.prepare() == ("stop" in expected)
     assert did == expected
+
+
+def test_saves_on_their_way_to_the_cloud():
+    from gamedeck.steam_keeper import uploading
+    a, b = "[2026-12-23 00:23:45] [AppID 7] %s\n", "[2026-12-23 00:23:46] [AppID 8] %s\n"
+    begun = a % "Need to upload file x.sav" + a % "Upload batch initiated, ID: 3"
+    assert uploading(begun + b % "Upload complete, result OK") == {"7"}
+    assert not uploading(begun + a % "Upload complete, result OK") and not uploading("")
+    assert not uploading(begun + a % "Failed sync for 'up,AC Exit,' [login=false][offlineMode=false]")
+
+
+def keeper(monkeypatch, **now):
+    import threading
+    from types import SimpleNamespace
+    from gamedeck import steam_client, steam_keeper as sk
+    now = {"up": True, "games": {}, "saves": False, "download": False, "signed": True, "closed": 0, **now}
+    inst = {"steam:1": {"where": "windows", "ready": True}, "steam:2": {"where": "mac", "ready": True}}
+    monkeypatch.setattr(sk, "processes", lambda: [])
+    monkeypatch.setattr(sk, "event", lambda *a, **k: None)
+    monkeypatch.setattr(sk.library, "installed", lambda: inst)
+    monkeypatch.setattr(sk, "saves_pending", lambda: now["saves"])
+    monkeypatch.setattr(sk, "downloading", lambda i, t: now["download"])
+    monkeypatch.setattr(steam_client, "running", lambda rows=None: now["up"])
+    monkeypatch.setattr(steam_client, "signed_in", lambda: now["signed"])
+    monkeypatch.setattr(steam_client, "closing", lambda: False)
+    monkeypatch.setattr(steam_client, "told", 0)
+    monkeypatch.setattr(steam_client, "stop", lambda: now.update(up=False, closed=now["closed"] + 1))
+    run = SimpleNamespace(starting=None, games=lambda rows, inst: now["games"])
+    return sk.Keeper(run, threading.RLock()), run, now
+
+
+def test_windows_steam_closes_after_the_game_and_its_upload(monkeypatch):
+    k, run, now = keeper(monkeypatch, up=False)
+    k.step(1000)
+    run.starting = {"key": "steam:1"}
+    now["up"] = True
+    assert not k.step(1010)
+    run.starting = None
+    now["games"] = {"steam:1": 1}
+    assert not k.step(5000)
+    now.update(games={}, saves=True)
+    assert not k.step(5010) and not k.step(5100)  # Too early, then still uploading.
+    now["saves"] = False
+    assert k.step(5110) and now["closed"] == 1
+
+
+def test_a_short_game_does_not_keep_windows_steam(monkeypatch):
+    from gamedeck import steam_client
+    k, run, now = keeper(monkeypatch, games={"steam:1": 1})
+    monkeypatch.setattr(steam_client, "told", 4990)
+    k.step(5000)
+    now["games"] = {}
+    assert not k.step(5010) and k.step(5031)
+
+
+def test_an_upload_that_never_ends_does_not_keep_windows_steam(monkeypatch):
+    k, run, now = keeper(monkeypatch, games={"steam:1": 1}, saves=True)
+    k.step(5000)
+    now["games"] = {}
+    assert not k.step(5500) and k.step(5601)
+
+
+def test_idle_windows_steam_is_closed_but_not_a_needed_one(monkeypatch):
+    k, run, now = keeper(monkeypatch)
+    assert k.step(9000)  # Left over from before the launcher started.
+    k, run, now = keeper(monkeypatch, up=False)
+    k.step(9000)
+    now["up"] = True  # Just opened, for a sign-in or an install.
+    assert not k.step(9005) and not k.step(9500) and k.step(9700)
+    for need in ({"download": True}, {"signed": False}, {"games": {"steam:1": 1}}):
+        k, run, now = keeper(monkeypatch, **need)
+        assert not k.step(9000)
+    k, run, now = keeper(monkeypatch, games={"steam:2": 1})
+    assert k.step(9000)  # A Mac game does not need it.
+
+
+def test_closing_steam_is_awaited_before_a_start(monkeypatch):
+    import time
+    from gamedeck import steam_client
+    left = [True, True, True, False]
+    monkeypatch.setattr(steam_client, "running", lambda rows=None: left.pop(0) if len(left) > 1 else left[0])
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    monkeypatch.setattr(steam_client, "stopped", time.time())
+    steam_client.settle()
+    assert left == [False]

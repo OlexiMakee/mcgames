@@ -117,3 +117,4 @@ def serve(svc):
     # The window holds our stdin; when it quits or crashes, stdin closes and we follow.
     threading.Thread(target=lambda: (sys.stdin.read(), httpd.shutdown()), daemon=True).start()
     httpd.serve_forever()
+    svc.keeper.leave()
