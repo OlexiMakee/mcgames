@@ -116,9 +116,9 @@ def test_the_tag_of_gog():
 
     asked = []
 
-    def ask(url, method="GET"):
-        asked.append((method, url.rpartition("/")[2]))
-        return {"tags": [{"id": "9", "name": "FAVORITE"}]} if method == "GET" else {"success": "attach" in url}
+    def ask(url):
+        asked.append(url.rpartition("/")[2])
+        return {"tags": [{"id": "9", "name": "FAVORITE"}]} if "tags/" not in url else {"success": "attach" in url}
 
     assert gog.set_favorites({"1": True, "2": False}, ask)
-    assert asked[1:] == [("POST", "attach?product_id=1&tag_id=9"), ("POST", "detach?product_id=2&tag_id=9")]
+    assert asked[1:] == ["attach?product_id=1&tag_id=9", "detach?product_id=2&tag_id=9"]
