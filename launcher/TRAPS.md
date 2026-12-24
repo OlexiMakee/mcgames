@@ -152,3 +152,6 @@ Check what is really loaded with `vmmap <pid> | grep winemetal`.
 
 Its menu starts the games with a command line that begins with a space, so the program's name is empty and `ps` shows
 the first argument (`-NoHomeDir`). `monitor.nameless` finds the .exe that is mapped into the process instead.
+
+The menu stays open beside the game and after it, and Steam and EA count it as the game. Closing Steam then leaves the
+menu without its store, so `Running.games` counts an open menu too (`monitor.MENU`); a session is only the game itself.

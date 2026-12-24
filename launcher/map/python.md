@@ -448,6 +448,7 @@ monitor.py. [gamedeck/monitor.py](../gamedeck/monitor.py)
 - `windows_free`: True when the engine may be changed
 - `game_programs`: Names of the game's own programs in its folder, without starters and helpers
 - `windows_part`: The folder as it ends in a Windows path
+- `find_menus`: {key: process} of the menus that are open now
 - `find_games`: {key: heaviest process that runs from that installed game's folder}
 - `swap_grows`: macOS has moved at least `mb` more to the disk within the last `seconds`
 - `find_game`: (key, row) of the heaviest running game, or None

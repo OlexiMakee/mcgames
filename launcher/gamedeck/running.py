@@ -7,7 +7,7 @@ import subprocess
 import time
 
 from . import engine, epic, library
-from .monitor import find_games, processes
+from .monitor import find_games, find_menus, processes
 from .paths import GOGDL
 from .store import event
 
@@ -27,10 +27,11 @@ class Running:
         return self.monitor and self.monitor.current
 
     def games(self, rows=None, installed=None):
-        """{key: process} of every running library game, also those started without the launcher."""
-        found = find_games(
-            processes() if rows is None else rows, library.installed() if installed is None else installed
-        )
+        """{key: process} of every running library game, also those started without the launcher. A collection's menu
+        stands for its game until one is chosen there, and again after it."""
+        rows = processes() if rows is None else rows
+        installed = library.installed() if installed is None else installed
+        found = {**find_menus(rows, installed), **find_games(rows, installed)}
         now = self.starting
         if now and (now["key"] in found or time.time() - now["at"] > START_SECONDS):
             self.starting = None
@@ -41,12 +42,15 @@ class Running:
             raise RuntimeError("game_is_running")
 
     def stop(self, key=None):
-        games, cur = self.games(), self.current
+        rows, inst, cur = processes(), library.installed(), self.current
+        games = self.games(rows, inst)
         key = key or (cur and cur["key"])
         if key in games:
             if cur and cur["key"] == key:
                 self.monitor.stopped_by_user = True
-            os.kill(games[key][0], signal.SIGTERM)
+            menu = find_menus(rows, inst).get(key)
+            for pid in {games[key][0], *([menu[0]] if menu else [])}:
+                os.kill(pid, signal.SIGTERM)
 
     def close_others(self, keep, seconds=30):
         """Close every other game and wait until its session is saved."""

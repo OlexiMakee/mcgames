@@ -24,7 +24,7 @@ from . import (
     steam_client,
 )
 from .engine import log_sizes, new_log_lines
-from .monitor import processes, windows_free, windows_part
+from .monitor import MENU, processes, windows_free, windows_part
 from .paths import ROOT
 from .running import START_SECONDS
 from .store import event
@@ -253,6 +253,8 @@ class Player:
         while time.time() - first < START_SECONDS and not (seen and time.time() - seen > seconds):
             time.sleep(pause)
             alive = run.games().get(key)
+            if alive and MENU.search(alive[3]):
+                return  # From here on the player starts the games by hand.
             seen = seen or alive and time.time()
             if not any(advisor.scan_log([x]).get("mac_sound") for x in new_log_lines(logs)):
                 continue

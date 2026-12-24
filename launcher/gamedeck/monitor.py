@@ -117,6 +117,25 @@ def windows_part(folder):
     return "\\%s\\" % (folder.partition("/drive_c/")[2] or os.path.basename(folder)).replace("/", "\\")
 
 
+# A menu that a collection opens first and comes back to after each game, as Mass Effect does. While it is open the
+# game goes on, for its store too. Rockstar's own ones only wait, see STARTERS.
+MENU = re.compile(
+    r"\\(?!(GTA|RDR|LAN|MP|Bully))(?![^\\]*(setup|redist|install|updat|crash))[^\\]*launcher[^\\]*\.exe$", re.I
+)
+
+
+def find_menus(rows, installed):
+    """{key: process} of the menus that are open now."""
+    out = {}
+    for key, inst in installed.items():
+        if inst["where"] == "windows":
+            needle = windows_part(inst["dir"].rstrip("/")).lower()
+            hit = next((r for r in rows if needle in r[3].lower() and MENU.search(r[3])), None)
+            if hit and "\\_commonredist\\" not in hit[3].lower():
+                out[key] = hit
+    return out
+
+
 def find_games(rows, installed):
     """{key: heaviest process that runs from that installed game's folder}"""
     found = {}
