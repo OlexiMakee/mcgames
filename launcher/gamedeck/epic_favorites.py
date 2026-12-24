@@ -13,14 +13,26 @@ COLLECTION = "/library/api/public/collection/EGS_STATIC_FAV_COLLECTION/item/acco
 
 
 def pages(ask):
-    """ask(cursor) -> one answer of Epic. It hands out a long list in parts, as it does with the library."""
+    """ask(cursor) -> one answer of Epic. It hands out a long list in parts, as it does with the library.
+    -> [[namespace, item number, app name]], without a name where the mark was made without one."""
     out, cursor = [], None
     while True:
         d = ask(cursor)
-        out += [[x["sandbox"], x["catalogId"]] for x in d["records"]]
+        out += [[x["sandbox"], x["catalogId"], x.get("artifactId", "")] for x in d["records"]]
         cursor = (d.get("responseMetadata") or {}).get("nextCursor")
         if not cursor:
             return out
+
+
+def changes(have, wanted):
+    """-> [(what, path)] that Epic still has to do. A mark is taken away under the very name it was made with: Epic
+    answers 404 to any other, and half of the marks have no name at all."""
+    out = []
+    for what, space, item, app in wanted:
+        names = [x[2] for x in have if x[:2] == [space, item]]
+        for name in names if what == "remove" else [] if names else [app]:
+            out.append((what, "/sandbox/%s/catalog/%s" % (space, item) + ("/artifact/" + name if name else "")))
+    return out
 
 
 def main(args):
@@ -35,12 +47,10 @@ def main(args):
         return r.json()
 
     have = pages(ask)
-    for what, space, item, app in zip(*[iter(args)] * 4, strict=True):
-        if (what == "add") != ([space, item] in have):
-            send = web.post if what == "add" else web.delete
-            send(url + "/sandbox/%s/catalog/%s/artifact/%s" % (space, item, app), timeout=20).raise_for_status()
+    for what, path in changes(have, zip(*[iter(args)] * 4, strict=True)):
+        (web.post if what == "add" else web.delete)(url + path, timeout=20).raise_for_status()
     if not args:
-        print(json.dumps(have))
+        print(json.dumps([x[:2] for x in have]))
 
 
 if __name__ == "__main__":

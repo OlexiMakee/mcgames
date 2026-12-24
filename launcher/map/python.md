@@ -225,6 +225,7 @@ epic.py. [gamedeck/epic.py](../gamedeck/epic.py)
 epic_favorites.py. [gamedeck/epic_favorites.py](../gamedeck/epic_favorites.py)
 
 - `pages`: ask(cursor) -> one answer of Epic
+- `changes`: -> [(what, path)] that Epic still has to do
 - `main`
 
 ## favorites.py: The mark "favourite", given in McGames and carried to every store in which the person owns the game

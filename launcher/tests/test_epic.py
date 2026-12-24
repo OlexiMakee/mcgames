@@ -123,7 +123,29 @@ def test_favourites_of_epic(tmp_path):
         None: {"records": [{"sandbox": "n", "catalogId": "A"}], "responseMetadata": {"nextCursor": "c"}},
         "c": {"records": [{"sandbox": "n", "catalogId": "B", "artifactId": "x"}], "responseMetadata": {}},
     }
-    assert epic_favorites.pages(parts.get) == [["n", "A"], ["n", "B"]]
+    assert epic_favorites.pages(parts.get) == [["n", "A", ""], ["n", "B", "x"]]
+
+
+def test_a_favourite_of_epic_is_removed_under_the_name_it_was_made_with():
+    from gamedeck.epic_favorites import changes
+
+    have = [["n", "A", ""], ["n", "B", "x"], ["n", "D", ""], ["n", "D", "d"]]
+    wanted = [
+        ("remove", "n", "A", "a"),
+        ("remove", "n", "B", "b"),
+        ("remove", "n", "C", "c"),
+        ("remove", "n", "D", "d"),
+    ]
+    a, b, d = ("/sandbox/n/catalog/" + x for x in "ABD")
+    assert changes(have, wanted) == [
+        ("remove", a),
+        ("remove", b + "/artifact/x"),
+        ("remove", d),
+        ("remove", d + "/artifact/d"),
+    ]
+    assert changes(have, [("add", "n", "A", "a"), ("add", "n", "C", "c")]) == [
+        ("add", "/sandbox/n/catalog/C/artifact/c")
+    ]
 
 
 def test_favourites_stay_when_epic_does_not_answer(monkeypatch):

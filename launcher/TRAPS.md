@@ -43,7 +43,8 @@ it. Do not use `DYLD_INSERT_LIBRARIES` for this: a missing file there stops ever
 
 Steam: the file `cloud-storage-namespace-1.json` of the Mac's Steam, only while that Steam is closed, else it writes its
 own version over it. GOG: plain GET requests to `account/tags`; POST gives 403. Epic: the library's static collection;
-its records do not always name the app, so games are matched by namespace and item.
+its records do not always name the app, so games are matched by namespace and item, and a mark without a name can be
+removed only by a path without one (404 otherwise).
 
 ## FPS of OpenGL games
 
