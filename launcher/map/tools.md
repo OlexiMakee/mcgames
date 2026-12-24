@@ -53,6 +53,6 @@ witcher3_presets.py. [tools/witcher3_presets.py](../tools/witcher3_presets.py)
 
 [recipes/support.json](../recipes/support.json)
 
-## Recipes vibration.json: steam:570940
+## Recipes vibration.json: steam:570940, steam:367520
 
 [recipes/vibration.json](../recipes/vibration.json)

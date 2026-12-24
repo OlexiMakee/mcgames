@@ -436,6 +436,17 @@ library.py. [gamedeck/library.py](../gamedeck/library.py)
 - `installed`: Live state, read on every request: manifests are tiny local files
 - `refresh`
 
+## mac_input.py: Controller settings of single Mac games, for the games in recipes/vibration.json that have a `domain`
+
+mac_input.py. [gamedeck/mac_input.py](../gamedeck/mac_input.py)
+
+- `recipe`
+- `file`
+- `read`
+- `state`: True on, False off, None not supported, or the game has never run and has no settings yet
+- `switch`: The game has to be closed: it writes its settings back when it ends
+- `first_time`: Before a start: once, and only for the controller that the recipe was tested with
+
 ## mac_steam.py: The Mac's own Steam client: is it up, is it signed in, restart it
 
 mac_steam.py. [gamedeck/mac_steam.py](../gamedeck/mac_steam.py)
@@ -569,28 +580,3 @@ proc.py. [gamedeck/proc.py](../gamedeck/proc.py)
 - `run`: Run to the end and return the output; a failure becomes an error with the program's own words
 - `wait_until`
 - `to_trash`
-
-## profiles.py: Which settings each game gets: evidence, hardware, own history and the player's choice, and writing them down
-
-profiles.py. [gamedeck/profiles.py](../gamedeck/profiles.py)
-
-- `main_exe`: The program Whisky should attach the profile to: known names first, then the largest non-helper
-- `pe_bits`: 32 or 64 from the header of a Windows program, None if it is not one
-- class `Profiles`:
-- `Profiles.reload`: After a refresh or an installation
-- `Profiles.facts`
-- `Profiles.curated`
-- `Profiles.profile`
-- `Profiles.with_bits`: The program's own header is more reliable than the wiki
-- `Profiles.launchers`: Programs that an installed game starts through
-- `Profiles.settings_for`: What a session is recorded with
-- `Profiles.closest`: Nearest hardware first; the page shows only a few
-- `Profiles.exe_of`
-- `Profiles.write`: False when there is nothing to write yet
-- `Profiles.set_backend`: None returns to the recommended one
-- `Profiles.level`: Chosen level, or the recommended one. 'off' = never touch the game's files
-- `Profiles.set_level`: low|medium|high|off, or None for the recommended level
-- `Profiles.graphics_state`
-- `Profiles.graphics_now`
-- `Profiles.write_graphics`: Write a level once
-- `Profiles.check_graphics`: After the first session with a level: write it once more if the game reset it

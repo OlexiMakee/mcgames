@@ -1,12 +1,12 @@
-"""Optional rumble booster for the games in recipes/vibration.json.
+"""Vibration of the games in recipes/vibration.json: a rumble booster for a Windows game, `mac_input` for a Mac game.
 
-It replaces a file in the game folder. Dark Souls warns on its start screen that mods can restrict
+The booster replaces a file in the game folder. Dark Souls warns on its start screen that mods can restrict
 online play, so it is off unless the player turns it on, and off restores the original byte for byte."""
 
 import shutil
 from pathlib import Path
 
-from . import bottle, recipes
+from . import bottle, mac_input, recipes
 from .paths import DATA, ROOT
 from .store import event
 
@@ -17,6 +17,8 @@ BOOSTER = ROOT / "native/bin/booster.dll"
 def state(key, folder):
     """True on, False off, None not supported."""
     r = recipes.of("vibration", key)
+    if "domain" in r:
+        return mac_input.state(key)
     if not r:
         return None
     dll = Path(folder) / r["dll"]
@@ -25,6 +27,8 @@ def state(key, folder):
 
 def switch(key, folder, on):
     r = recipes.of("vibration", key)
+    if "domain" in r:
+        return mac_input.switch(key, on)
     dll, exe, original = r["dll"], r["exe"], r["original"]
     folder, original = Path(folder), DATA / "backup" / original
     if on and not state(key, folder):

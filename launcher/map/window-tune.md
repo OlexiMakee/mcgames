@@ -34,11 +34,11 @@ The DirectX translator and the game's own graphics level.
 - Words (`i18n.js`): `graphics`, `saved`, `recommended`, `graphicsNote`, `translator`
 - Shown: Game graphics; Saved.; Recommended: …, …[by]}; Applies from the next start.; DirectX translator
 
-## tune.js vibration: Stronger DualSense vibration
+## tune.js vibration: DualSense vibration over Bluetooth
 
 - Actions: `vibration`
-- Words (`i18n.js`): `vibration`, `vibOff`, `vibOn`, `off`, `on`
-- Shown: Stronger DualSense vibration; Off, the original file is back.; On. Play offline.; Turn off; Turn on
+- Words (`i18n.js`): `vibrationWireless`, `vibration`, `saved`, `vibOff`, `vibOn`, `off`, `on`
+- Shown: DualSense vibration over Bluetooth; Stronger DualSense vibration; Saved.; Off, the original file is back.; On. Play offline.; Turn off; Turn on
 
 ## tune.js overlay: Show FPS and readings in the game
 

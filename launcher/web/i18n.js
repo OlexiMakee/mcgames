@@ -292,6 +292,9 @@ export const I18N = {
       "Offline only: the game can permanently restrict online play over changed files. Before playing: Launch setting, Start Offline.",
     on: "Turn on",
     off: "Turn off",
+    vibrationWireless: "DualSense vibration over Bluetooth",
+    vibrationWirelessNote:
+      "Turns on two controller settings of the game, Native Input and Apple MFi. If the buttons get mixed up, turn it off.",
     vibOn: "On. Play offline.",
     vibOff: "Off, the original file is back.",
     sessions: "Recent sessions",
@@ -820,6 +823,9 @@ export const I18N = {
       "Лише офлайн: за змінені файли гра може назавжди обмежити онлайн. Перед грою: Launch setting, Start Offline.",
     on: "Увімкнути",
     off: "Вимкнути",
+    vibrationWireless: "Вібрація DualSense по Bluetooth",
+    vibrationWirelessNote:
+      "Вмикає два налаштування контролера в самій грі: Native Input і Apple MFi. Якщо кнопки переплутаються, вимкни.",
     vibOn: "Увімкнено. Грай офлайн.",
     vibOff: "Вимкнено, файл гри повернуто.",
     sessions: "Останні запуски",

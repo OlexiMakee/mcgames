@@ -109,13 +109,15 @@ function drawing(d) {
 }
 
 const vibration = d => [
-  el("h3", {}, T.vibration),
-  el("p", {}, T.vibrationNote),
+  el("h3", {}, d.vibration_in_settings ? T.vibrationWireless : T.vibration),
+  el("p", {}, d.vibration_in_settings ? T.vibrationWirelessNote : T.vibrationNote),
   el(
     "button",
     {
       disabled: !!S.running,
-      onclick: act("vibration", {key: d.key, on: !d.vibration}, () => (d.vibration ? T.vibOff : T.vibOn)),
+      onclick: act("vibration", {key: d.key, on: !d.vibration}, () =>
+        d.vibration_in_settings ? T.saved : d.vibration ? T.vibOff : T.vibOn,
+      ),
     },
     d.vibration ? T.off : T.on,
   ),

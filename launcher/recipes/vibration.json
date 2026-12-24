@@ -3,5 +3,13 @@
     "dll": "xinput1_3.dll",
     "exe": "DarkSoulsRemastered.exe",
     "original": "DarkSoulsRemastered-xinput1_3.dll"
+  },
+  "steam:367520": {
+    "controller": "DualSense",
+    "domain": "unity.Team Cherry.Hollow Knight",
+    "keys": {
+      "NativeInput": [0, 1],
+      "AppleMFi": [0, 1]
+    }
   }
 }

@@ -102,6 +102,13 @@ Its pages sometimes fail to load in 30 seconds (`launcher.log`: "Setting error c
 `SocialClubHelper` running, and every later start fails on it. `watch_rockstar` cleans up and starts once more, then shows an error;
 `start_game` also cleans up what an earlier failed start left.
 
+## Vibration of a Mac game over Bluetooth
+
+Hollow Knight (Mac, Steam) sends its rumble in the form a DualSense takes only by cable; over Bluetooth nothing happens. With its own settings Native Input
+and Apple MFi on, macOS drives the controller and it vibrates. `mac_input.py` sets the two once, before a start with a DualSense connected, and never
+again: a later change in the game or on its page stays. Confirmed by a player. Not tested: other controllers, and whether a button layout of one's own
+survives; the switch on the game's page brings the old values back. A game that has never run has no settings yet, so it gets them at the second start.
+
 ## Microphone
 
 macOS ties the answer to the app's signing requirement. `native/sign.sh` makes a certificate on this Mac at the first build and keeps

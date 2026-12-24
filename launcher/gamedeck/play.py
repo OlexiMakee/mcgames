@@ -3,6 +3,7 @@
 import os
 import re
 import signal
+import subprocess
 import threading
 import time
 
@@ -16,8 +17,10 @@ from . import (
     engine,
     epic,
     graphics,
+    hardware,
     hud,
     library,
+    mac_input,
     one_steam,
     rockstar,
     sound,
@@ -82,6 +85,10 @@ class Player:
         self.use_display(key, inst)
         language = self.languages.chosen(key, inst)
         if inst["where"] == "mac":
+            try:
+                mac_input.first_time(key, hardware.gamepads())
+            except (OSError, subprocess.SubprocessError) as e:  # The game runs without it too.
+                event("error", action="mac_input", error=type(e).__name__)
             if g["store"] == "steam":
                 if one_steam.to_mac():
                     event("mac_steam_restarted", key=key)

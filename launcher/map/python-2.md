@@ -2,6 +2,31 @@
 
 Written by `tools/map.py`, not by hand.
 
+## profiles.py: Which settings each game gets: evidence, hardware, own history and the player's choice, and writing them down
+
+profiles.py. [gamedeck/profiles.py](../gamedeck/profiles.py)
+
+- `main_exe`: The program Whisky should attach the profile to: known names first, then the largest non-helper
+- `pe_bits`: 32 or 64 from the header of a Windows program, None if it is not one
+- class `Profiles`:
+- `Profiles.reload`: After a refresh or an installation
+- `Profiles.facts`
+- `Profiles.curated`
+- `Profiles.profile`
+- `Profiles.with_bits`: The program's own header is more reliable than the wiki
+- `Profiles.launchers`: Programs that an installed game starts through
+- `Profiles.settings_for`: What a session is recorded with
+- `Profiles.closest`: Nearest hardware first; the page shows only a few
+- `Profiles.exe_of`
+- `Profiles.write`: False when there is nothing to write yet
+- `Profiles.set_backend`: None returns to the recommended one
+- `Profiles.level`: Chosen level, or the recommended one. 'off' = never touch the game's files
+- `Profiles.set_level`: low|medium|high|off, or None for the recommended level
+- `Profiles.graphics_state`
+- `Profiles.graphics_now`
+- `Profiles.write_graphics`: Write a level once
+- `Profiles.check_graphics`: After the first session with a level: write it once more if the game reset it
+
 ## recipes.py: What single games need, shipped as data in recipes/
 
 recipes.py. [gamedeck/recipes.py](../gamedeck/recipes.py)
@@ -261,7 +286,7 @@ updates.py. [gamedeck/updates.py](../gamedeck/updates.py)
 - `newer`: The version that is out, or None when this one is as new
 - `toolkit_links`: {page, search}
 
-## vibration.py: Optional rumble booster for the games in recipes/vibration.json
+## vibration.py: Vibration of the games in recipes/vibration.json: a rumble booster for a Windows game, `mac_input` for a Mac game
 
 vibration.py. [gamedeck/vibration.py](../gamedeck/vibration.py)
 
