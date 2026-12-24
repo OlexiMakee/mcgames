@@ -441,6 +441,8 @@ macho.py. [gamedeck/macho.py](../gamedeck/macho.py)
 monitor.py. [gamedeck/monitor.py](../gamedeck/monitor.py)
 
 - `full_path`: A script may start its program as ./dosbox/dosbox, as GOG's Mac games do, and ps shows just that
+- `mapped_exe`: The .exe in this process's memory
+- `nameless`: Mass Effect's menu starts the games without their name, and ps shows their first argument instead
 - `processes`
 - `windows_running`: Any Windows program that the person can close: a game, a store, an installer
 - `windows_free`: True when the engine may be changed

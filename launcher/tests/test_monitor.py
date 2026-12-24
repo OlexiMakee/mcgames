@@ -137,3 +137,14 @@ def test_services_left_by_a_game_do_not_count_as_an_open_program(monkeypatch):
     assert monitor.windows_free() and ended == [False]
     left.append((3, 0, 0, "C:\\Program Files (x86)\\Steam\\steam.exe"))
     assert not monitor.windows_free() and ended == [False]
+
+
+def test_a_program_started_without_its_name_is_known_by_its_file(monkeypatch):
+    wine, exe = "/x/Wine/bin/wine", "/b/drive_c/Steam/common/Mass Effect/Game/ME1/MassEffect1.exe"
+    monkeypatch.setattr(monitor, "_nameless", {})
+    monkeypatch.setattr(monitor, "full_path", lambda pid, name: wine if pid == 7 else "/bin/zsh")
+    monkeypatch.setattr(monitor, "mapped_exe", lambda pid: None)
+    assert monitor.nameless(7, "-NoHomeDir") == "-NoHomeDir"  # Its file is not in memory yet.
+    monkeypatch.setattr(monitor, "mapped_exe", lambda pid: exe)
+    assert monitor.nameless(7, "-NoHomeDir") == r"C:\Steam\common\Mass Effect\Game\ME1\MassEffect1.exe"
+    assert monitor.nameless(8, "-zsh") == "-zsh"

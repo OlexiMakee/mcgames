@@ -147,3 +147,8 @@ Check what is really loaded with `vmmap <pid> | grep winemetal`.
 - **Battle.net** shows its spinning logo for ever: each page process ends at `libcef+0x16d00e1` (WineHQ bug 59839),
   where Chromium expects `VirtualProtect` to report a written page as `PAGE_READWRITE`. `WINE_SIMULATE_WRITECOPY=1`
   makes the engine do that. Its pages also need DXVK.
+
+## Mass Effect Legendary Edition: a running game that `ps` does not name
+
+Its menu starts the games with a command line that begins with a space, so the program's name is empty and `ps` shows
+the first argument (`-NoHomeDir`). `monitor.nameless` finds the .exe that is mapped into the process instead.

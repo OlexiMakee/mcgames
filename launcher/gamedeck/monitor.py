@@ -4,6 +4,7 @@ import ctypes
 import json
 import os
 import re
+import struct
 import subprocess
 import threading
 import time
@@ -28,15 +29,49 @@ def full_path(pid, name):
     return os.fsdecode(buf.value) if _libproc.proc_pidpath(pid, buf, len(buf)) > 0 else name
 
 
+MAPPED = 22  # PROC_PIDREGIONPATHINFO2: the next piece of memory that comes from a file
+_nameless = {}  # pid: (what ps shows, the program found for it)
+
+
+def mapped_exe(pid):
+    """The .exe in this process's memory. Layout of proc_regionwithpathinfo from <sys/proc_info.h>."""
+    buf, at = ctypes.create_string_buffer(1272), 0
+    for _ in range(5000):
+        if _libproc.proc_pidinfo(pid, MAPPED, ctypes.c_uint64(at), buf, len(buf)) <= 0:
+            return None
+        start, size = struct.unpack_from("QQ", buf, 80)
+        path = os.fsdecode(buf.raw[248:].split(b"\0", 1)[0])
+        if path.lower().endswith(".exe"):
+            return path
+        at = start + size
+    return None
+
+
+def nameless(pid, name):
+    """Mass Effect's menu starts the games without their name, and ps shows their first argument instead. Such a
+    program is known by the file it was loaded from."""
+    if _nameless.get(pid, ("",))[0] != name:
+        if os.path.basename(full_path(pid, "")) not in ("wine", "wine64", "wine-preloader", "wine64-preloader"):
+            return name
+        path = mapped_exe(pid)
+        if not path:
+            return name  # Not loaded yet.
+        inside = path.partition("/drive_c/")[2]
+        _nameless[pid] = (name, ("C:/" + inside if inside else "Z:" + path).replace("/", "\\"))
+    return _nameless[pid][1]
+
+
 def processes():
     out = subprocess.run(["/bin/ps", "-Axo", "pid=,pcpu=,rss=,comm="], capture_output=True, text=True).stdout
     rows = []
     for line in out.splitlines():
         p = line.split(None, 3)
+        p += [""] if len(p) == 3 else []
         if len(p) == 4:
             # Epic's launcher starts programs as C:/..., everything else as C:\...
             path = p[3].replace("/", "\\") if re.match(r"[A-Za-z]:/", p[3]) else p[3]
             path = full_path(int(p[0]), path) if path.startswith(".") else path
+            path = path if "/" in path or "\\" in path else nameless(int(p[0]), path)
             rows.append((int(p[0]), float(p[1].replace(",", ".")), int(p[2]) // 1024, path))
     return rows
 
