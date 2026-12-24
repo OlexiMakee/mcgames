@@ -8,6 +8,12 @@ index.py. [tools/index.py](../tools/index.py)
 
 - `run`
 
+## links.py: Are the pages of other companies in recipes/links.json still there?
+
+links.py. [tools/links.py](../tools/links.py)
+
+- `answer`
+
 ## map.py: Writes map/: what every part of the program and of its window is for, in the Markdown that memory_os indexes
 
 map.py. [tools/map.py](../tools/map.py)
@@ -38,6 +44,10 @@ witcher3_presets.py. [tools/witcher3_presets.py](../tools/witcher3_presets.py)
 ## Recipes graphics.json: epic:9d2d0eb64d5c44529cece33fe2a46482, steam:2149010, steam:292030, steam:271590
 
 [recipes/graphics.json](../recipes/graphics.json)
+
+## Recipes links.json: toolkit
+
+[recipes/links.json](../recipes/links.json)
 
 ## Recipes support.json: repository, links, wallets
 

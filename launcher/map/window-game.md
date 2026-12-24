@@ -15,6 +15,13 @@ Before installation: how much space the game takes, and whether there is enough.
 - Words (`i18n.js`): `sizeWait`, `sizeUnknown`, `sizeMost`, `sizeNeeds`, `sizeLoads`, `sizeShort`
 - Shown: Asking the store for the size…; The store did not tell the size.; Needs up to … GB, without add-ons.; Needs about … GB, without add-ons.; Download: … GB.; Not enough space: … GB free.
 
+## game.js memory: A big Windows game on a Mac with little memory
+
+A big Windows game on a Mac with little memory. The limits are McGames' own: games were tested with 16 GB only.
+
+- Words (`i18n.js`): `ramLow`
+- Shown: This Mac has … GB of memory, and games were tested with 16. A big game like this may stutter or close.
+
 ## game.js close: The content stays until the menu has slid away
 
 The content stays until the menu has slid away.
@@ -38,13 +45,21 @@ A Mac game needs no translators or Windows ratings, so its page shows Mac facts 
 - Words (`i18n.js`): `arm`, `intel`, `bit32`, `archUnknown`, `macTitle`, `macRating`
 - Shown: Built for Apple silicon.; Built for Intel Macs, runs through Rosetta.; 32-bit, current macOS can't run it.; The databases don't list the processor type.; Mac version; AppleGamingWiki rating
 
+## game.js toolkit: Apple's toolkit: the person downloads it on Apple's page, McGames finds the file and installs it
+
+Apple's toolkit: the person downloads it on Apple's page, McGames finds the file and installs it.
+
+- Actions: `toolkit`, `toolkit_cancel`
+- Words (`i18n.js`): `gptk`, `gptkSearch`, `gptkFind`, `cancel`, `gptkGet`
+- Shown: Component required: Game Porting Toolkit; Page moved?; Look for "Game Porting Toolkit" among Apple\'s downloads.; Cancel; Get Game Porting Toolkit
+
 ## game.js needs: Extra launchers and Apple's toolkit
 
 Extra launchers and Apple's toolkit. One button installs every missing launcher.
 
 - Actions: `install_components`
-- Words (`i18n.js`): `needs`, `gptk`, `gptkBetter`, `gptkLink`, `appReady`, `appMissing`, `setupDone`, `setupSignIn`, `setupLater`, `appFailed`
-- Shown: What it needs; Component required: Game Porting Toolkit; Component recommended: Game Porting Toolkit; Apple's page; … is installed.; …: the game won't start without it.; ready; sign in from settings; the launcher does this when the game starts; Couldn't install …. Try again.
+- Words (`i18n.js`): `needs`, `gptk`, `gptkBetter`, `appReady`, `appMissing`, `setupDone`, `setupSignIn`, `setupLater`, `appFailed`
+- Shown: What it needs; Component required: Game Porting Toolkit; Component recommended: Game Porting Toolkit; … is installed.; …: the game won't start without it.; ready; sign in from settings; the launcher does this when the game starts; Couldn't install …. Try again.
 
 ## game.js windowsPart: How a Windows game runs here, and what the wikis say
 

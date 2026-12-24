@@ -2,6 +2,13 @@
 
 Written by `tools/map.py`, not by hand.
 
+## recipes.py: What single games need, shipped as data in recipes/
+
+recipes.py. [gamedeck/recipes.py](../gamedeck/recipes.py)
+
+- `load`
+- `of`
+
 ## remove.py: Taking McGames off this Mac
 
 remove.py. [gamedeck/remove.py](../gamedeck/remove.py)
@@ -56,7 +63,7 @@ rules.py. [gamedeck/rules.py](../gamedeck/rules.py)
 - `score`: Weighted mean
 - `outcomes`: One value for every independent source of the Windows game on Macs; a wiki page counts once, by its best result
 - `verdict`
-- `gptk_helps`: Several Macs report this game as good on D3DMetal, which is not installed here
+- `gptk_helps`: The game was tested on D3DMetal, or several Macs report it as good there, and it is not installed here
 - `graphics_level`: Best level that a Mac no faster than this one holds at 50+ FPS; 'medium' without such reports
 - `tested_level`: Correct the network's level by tests -> (level, True if tests decided)
 - `arguments`: Command line that keeps the game away from DirectX 12 when nothing here can run it
@@ -243,6 +250,16 @@ stores.py. [gamedeck/stores.py](../gamedeck/stores.py)
 - `Gog.size`
 - `Gog.install`
 - `Gog.uninstall`: To the Trash, not deleted: some GOG games keep their saves in their own folder
+
+## updates.py: What the published McGames knows and this one may not yet: a newer version, and pages of other companies that have moved
+
+updates.py. [gamedeck/updates.py](../gamedeck/updates.py)
+
+- `numbers`
+- `look`
+- `ask`
+- `newer`: The version that is out, or None when this one is as new
+- `toolkit_links`: {page, search}
 
 ## vibration.py: Optional rumble booster for the games in recipes/vibration.json
 

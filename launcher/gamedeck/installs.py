@@ -3,10 +3,10 @@
 import threading
 import time
 
-from . import apps, choices, engine, epic, gog, library, setup, sizes
+from . import apps, choices, engine, engine_toolkit, epic, gog, library, setup, sizes, updates
 from .monitor import processes, windows_free
 from .paths import CACHE
-from .proc import wait_until
+from .proc import run, wait_until
 from .store import event
 
 
@@ -138,6 +138,63 @@ class Components:
             if apps.prepare(name) or not apps.installed(engine.folder())[name]:
                 break
             time.sleep(1)
+
+
+class Toolkit:
+    """Apple's Game Porting Toolkit. The person signs in on Apple's page and downloads it; the file is then found and
+    installed without them."""
+
+    PATIENCE = 3600
+
+    def __init__(self, running, play_lock, done):
+        self.running, self.play_lock, self.done, self.lock = running, play_lock, done, threading.Lock()
+        self.job = None  # {stage: wait|busy|install} while working, {stage: failed, error} after a failure
+
+    def install(self):
+        if not engine.has_folder():
+            raise RuntimeError("setup_missing")
+        with self.lock:
+            if self.job and self.job["stage"] != "failed":
+                return
+            self.job = {"stage": "wait"}
+        threading.Thread(target=self.work, daemon=True).start()
+
+    def cancel(self):
+        with self.lock:
+            if self.job and self.job["stage"] != "install":
+                self.job = None
+
+    def work(self):
+        try:
+            if not self.wait():
+                return
+            event("toolkit")
+            self.job = None
+            self.done()
+        except Exception as e:  # The bar must never stay on after a failure.
+            event("error", action="toolkit", error=str(e)[:300])
+            self.job = {"stage": "failed", "error": str(e)}
+
+    def wait(self):
+        """-> False when the person gave up."""
+        kept = engine_toolkit.is_kept()
+        if not kept and not engine_toolkit.image():
+            run("/usr/bin/open", updates.toolkit_links()["page"])
+        for _ in range(self.PATIENCE // 2):
+            found = kept or engine_toolkit.image()
+            with self.play_lock:  # No game may start while the engine changes.
+                free = windows_free() and not self.running.starting
+                with self.lock:
+                    if not self.job:
+                        return False
+                    self.job = {"stage": "wait" if not found else "install" if free else "busy"}
+                if found and free:
+                    if not kept:
+                        engine_toolkit.install(found)
+                    engine_toolkit.deploy()
+                    return True
+            time.sleep(2)
+        raise RuntimeError("toolkit_not_found")
 
 
 class CommonParts:

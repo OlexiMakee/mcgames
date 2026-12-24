@@ -6,8 +6,8 @@ Written by `tools/map.py`, not by hand.
 
 Open it shows names and numbers, closed only the icons; they stay where they are, so nothing jumps.
 
-- Words (`i18n.js`): `fold`, `unfold`, `windowsGames`, `settings`
-- Shown: Collapse; Expand; Windows games; Settings
+- Words (`i18n.js`): `fold`, `unfold`, `windowsGames`, `newerHow`, `newer`, `settings`
+- Shown: Collapse; Expand; Windows games; McGames … is out. Click to see how to update.; Version … is out; Settings
 
 ## side.js machine: Facts about this Mac: two lines, and the rest on demand
 

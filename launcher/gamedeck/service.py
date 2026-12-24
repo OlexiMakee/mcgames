@@ -29,12 +29,13 @@ from . import (
     sizes,
     sound,
     steam_client,
+    updates,
     vibration,
 )
 from .clients import CLIENTS, Clients
 from .favorites import Favorites
 from .game_languages import GameLanguages
-from .installs import CommonParts, Components, Games
+from .installs import CommonParts, Components, Games, Toolkit
 from .learning import SUGGESTIONS, Learning
 from .monitor import Monitor, processes
 from .paths import CACHE, DATA, RECIPES
@@ -42,7 +43,7 @@ from .play import Player, setup_state
 from .profiles import Profiles
 from .running import Running
 from .steam_keeper import Keeper
-from .store import THEMES, config, read_json, set_config
+from .store import THEMES, config, event, read_json, set_config
 from .stores import STORES
 
 OVERLAY_ITEMS = ("fps", "gpu", "cpu", "ram", "vram", "swap", "gpu_c", "cpu_c")
@@ -102,6 +103,7 @@ class Service:
         self.player = Player(self.running, self.profiles, self.languages, STORES)
         self.games = Games(self.running, self.profiles, self.languages, STORES)
         self.components, self.parts = Components(self.profiles), CommonParts(self.parts_ready)
+        self.toolkit = Toolkit(self.running, self.player.lock, self.parts_ready)
         self.learning = Learning(self.profiles)
         self.favorites = Favorites(self.running, self.player.lock)
         self.clients = Clients(self.running, self.profiles, self.player.lock)
@@ -138,6 +140,7 @@ class Service:
             "removing": self.games.removing,
             "component": self.components.state(rows),
             "setup_job": self.parts.job,
+            "toolkit": self.toolkit.job,
             "ask": self.learning.ask,
             "busy": dict(self.busy),
             "clients": self.clients.state(rows, library.load()["games"], inst, sorted(games), downloads),
@@ -196,6 +199,8 @@ class Service:
             "setup": setup.state(),
             "steam_signed_in": steam_client.signed_in(),
             "support": support(),
+            "newer": updates.newer(),
+            "toolkit_links": updates.toolkit_links(),
             "all_clients": list(CLIENTS),
             "main_languages": [{"id": x, "code": languages.CODE[x]} for x in languages.MAIN],
             **self.live(),
@@ -264,6 +269,10 @@ class Service:
 
     def refresh(self, background=True):
         def work():
+            try:
+                updates.look()
+            except (OSError, ValueError) as e:
+                event("error", action="updates", error=type(e).__name__)
             try:
                 library.refresh()
                 self.profiles.reload()
@@ -343,6 +352,7 @@ class Service:
             any(not d.get("stopped") for d in self.games.downloads(inst).values())
             or self.components.state(processes())
             or self.parts.job
+            or self.toolkit.job
         ):
             raise RuntimeError("download_runs")
         engine.kill()

@@ -74,6 +74,16 @@ McGames starts games without them. They are for those who want them: Settings, S
 - The Mac's own programs are looked for in both `/Applications` and `~/Applications` (Epic installs itself there). Games that Epic's Mac launcher installed are read from its `LauncherInstalled.dat` and started through it (`epic.of_mac_client`); tested only with a pretend game.
 - Tested: Steam, Epic, GOG Galaxy up to the sign-in page, Rockstar. Ubisoft Connect, EA App, Battle.net: only that their installers open.
 
+## Game Porting Toolkit
+
+Only Apple gives it out, after a sign-in, and Whisky does not contain it. The button on a game's page (`installs.Toolkit`) opens Apple's page and waits up
+to an hour for the file in Downloads. `engine_toolkit.py` opens the image, checks Apple's signatures and puts the library where Whisky's own import puts it
+(`com.franke.Whisky/D3DMetal`). Then Whisky's app is opened for a few seconds without a window: at its start it moves a kept library into its Wine. The result
+is the same, file by file, as after the import in Whisky's settings. A new engine without D3DMetal gets it back by the same button, without a download.
+
+Apple's addresses are in `recipes/links.json`. `updates.py` reads the published copy of that file at every start, so a moved page is corrected by one commit,
+without a new version; links to other sites than developer.apple.com are ignored. `.github/workflows/links.yml` asks once a week whether the pages are there.
+
 ## Size before installation
 
 `sizes.py` asks the store when a game's page is open and keeps the answer for two weeks. Steam: the parts for this system and language from the

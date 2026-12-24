@@ -70,6 +70,12 @@ function need(d) {
   ];
 }
 
+// A big Windows game on a Mac with little memory. The limits are McGames' own: games were tested with 16 GB only.
+function memory(d) {
+  const size = d.installed?.size || ui.sizes[d.key]?.disk || 0;
+  return S.ram_gb < 16 && size > 2e10 && el("p", {className: "issues"}, T.ramLow(S.ram_gb));
+}
+
 // The content stays until the menu has slid away.
 export function close() {
   const key = ui.open;
@@ -128,6 +134,23 @@ function macPart(d) {
   return [el("h3", {}, T.macTitle), el("p", {}, arch), wiki && el("p", {}, `${T.macRating}: ${wiki}.`)];
 }
 
+// Apple's toolkit: the person downloads it on Apple's page, McGames finds the file and installs it.
+function toolkit() {
+  const j = S.toolkit;
+  if (j && j.stage !== "failed")
+    return [
+      progress(T.gptk, null, T.gptkStage[j.stage]),
+      j.stage === "wait" &&
+        el("p", {}, el("a", {href: S.toolkit_links.search, target: "_blank"}, T.gptkSearch), " ", T.gptkFind),
+      j.stage !== "install" && el("button", {onclick: act("toolkit_cancel")}, T.cancel),
+    ];
+  return [
+    j && el("p", {className: "bad"}, T.error[j.error] || T.error.failed),
+    el("p", {className: "soft"}, T.gptkHow),
+    el("button", {className: "main", onclick: act("toolkit")}, T.gptkGet),
+  ];
+}
+
 // Extra launchers and Apple's toolkit. One button installs every missing launcher.
 function needs(d) {
   const list = Object.entries(d.apps),
@@ -139,22 +162,7 @@ function needs(d) {
   if (!list.length && !gptk && !d.setup.length) return [];
   return [
     el("h3", {}, T.needs),
-    gptk &&
-      el(
-        "div",
-        {},
-        el("p", {}, must ? T.gptk : T.gptkBetter),
-        el(
-          "ol",
-          {},
-          T.gptkHow.map(x => el("li", {}, x)),
-        ),
-        el(
-          "p",
-          {},
-          el("a", {href: "https://developer.apple.com/games/game-porting-toolkit/", target: "_blank"}, T.gptkLink),
-        ),
-      ),
+    gptk && el("div", {}, el("p", {}, must ? T.gptk : T.gptkBetter), toolkit()),
     el(
       "ul",
       {},
@@ -355,6 +363,7 @@ export function panel() {
     S.downloads[d.key] && download(d.key),
     !loading(d.key) && el("div", {className: "row"}, mainButton(d, busy)),
     need(d),
+    win && memory(d),
     ready &&
       busy &&
       busy !== d.key &&

@@ -87,18 +87,22 @@ cat > "$tmp/app/Contents/Info.plist" <<P
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
-<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSDownloadsFolderUsageDescription</key><string>McGames looks here for the Game Porting Toolkit that you download from Apple.</string>
 <key>NSMicrophoneUsageDescription</key><string>Games use the microphone only for voice chat. They also run without it.</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 P
-microphone() {
+words() { # language, microphone, Downloads
   mkdir -p "$tmp/app/Contents/Resources/$1.lproj"
-  echo "\"NSMicrophoneUsageDescription\" = \"$2\";" > "$tmp/app/Contents/Resources/$1.lproj/InfoPlist.strings"
+  printf '"NSMicrophoneUsageDescription" = "%s";\n"NSDownloadsFolderUsageDescription" = "%s";\n' "$2" "$3" \
+    > "$tmp/app/Contents/Resources/$1.lproj/InfoPlist.strings"
 }
-microphone uk "Мікрофон потрібен іграм лише для голосового чату. Без нього вони теж працюють."
-microphone en "Games use the microphone only for voice chat. They also run without it."
+words uk "Мікрофон потрібен іграм лише для голосового чату. Без нього вони теж працюють." \
+  "Тут McGames шукає Game Porting Toolkit, який ти завантажуєш з Apple."
+words en "Games use the microphone only for voice chat. They also run without it." \
+  "McGames looks here for the Game Porting Toolkit that you download from Apple."
 # The program itself: only what it reads, no person's data.
 wait $side
 in="$tmp/app/Contents/Resources/launcher"

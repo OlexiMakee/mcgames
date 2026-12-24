@@ -183,6 +183,11 @@ def test_reports_with_a_missing_translator_count_less():
     ]
     p = rules.profile(WIN, {**NONE, "pcgw": pcgw(d3d=[11]), "players": r}, M4)
     assert p["score"] < 80 and "gptk_optional" in p["todo"]
+    # A test with this very game says more than the reports, in both directions.
+    ev = {**NONE, "pcgw": pcgw(d3d=[11])}
+    tested = lambda name: {"proven": {"graphicsBackend": name}}
+    assert "gptk_optional" in rules.profile(WIN, ev, M4, tested("d3dMetal"))["todo"]
+    assert rules.profile(WIN, {**ev, "players": r}, M4, tested("dxmt"))["todo"] == []
 
 
 def test_a_steady_limit_scores_well():

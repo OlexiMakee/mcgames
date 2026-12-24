@@ -1,0 +1,16 @@
+# Once a week: are the pages that McGames sends people to still there? If one is gone, GitHub writes to the owner.
+name: links
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 launcher/tools/links.py

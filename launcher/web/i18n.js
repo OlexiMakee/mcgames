@@ -213,12 +213,16 @@ export const I18N = {
     appInstalling: n => `Installing ${n}. Confirm in the installer window.`,
     gptk: "Component required: Game Porting Toolkit",
     gptkBetter: "Component recommended: Game Porting Toolkit",
-    gptkHow: [
-      "Open Apple's page and sign in with your Apple ID.",
-      "Download Game Porting Toolkit (a .dmg file).",
-      "In Whisky open Settings, Game Porting Toolkit and choose that file.",
-    ],
-    gptkLink: "Apple's page",
+    gptkHow:
+      "Apple gives it out for free, after you sign in on its page and accept its terms. Download the .dmg file there; McGames then finds it in Downloads and installs it.",
+    gptkGet: "Get Game Porting Toolkit",
+    gptkSearch: "Page moved?",
+    gptkFind: 'Look for "Game Porting Toolkit" among Apple\'s downloads.',
+    gptkStage: {
+      wait: "Waiting for the file in Downloads. On Apple's page sign in and download Game Porting Toolkit.",
+      busy: "The file is here. Close the running Windows programs, and McGames goes on.",
+      install: "Installing Game Porting Toolkit.",
+    },
     how: "How it runs",
     reason: {
       installed: "The game is already installed, this copy will start.",
@@ -226,7 +230,7 @@ export const I18N = {
       hidden_mac: "The game includes Mac files, although the store doesn't say so.",
       mac_32bit: "The Mac version is 32-bit and current macOS can't run it, so the Windows version is used.",
       no_mac_build: "Windows version through Whisky.",
-      proven_here: "The DirectX translator has been tested on this Mac.",
+      proven_here: "The DirectX translator has been tested with this game.",
       players: "The DirectX translator was chosen from Mac owner reports.",
       described_test: "This DirectX translator worked in a published test on a Mac, and others did not.",
       whisky_db: "The DirectX translator comes from the Whisky database.",
@@ -265,6 +269,10 @@ export const I18N = {
     dlClient: n => `${n} is downloading it; the details are in its window.`,
     dlStopped: p => `The download stopped at ${p}%.`,
     dlResume: "Resume download",
+    ramLow: n =>
+      `This Mac has ${n} GB of memory, and games were tested with 16. A big game like this may stutter or close.`,
+    newer: v => `Version ${v} is out`,
+    newerHow: v => `McGames ${v} is out. Click to see how to update.`,
     sizeWait: "Asking the store for the size…",
     sizeUnknown: "The store did not tell the size.",
     sizeNeeds: n => `Needs about ${n} GB, without add-ons.`,
@@ -481,6 +489,12 @@ export const I18N = {
     copy: "Copy",
     copied: "Copied.",
     error: {
+      downloads_denied:
+        "macOS doesn't let McGames look into Downloads. Allow it in System Settings, Privacy & Security, Files and Folders.",
+      toolkit_unknown:
+        "This file is not the Game Porting Toolkit that McGames knows. Download it again from Apple's page.",
+      toolkit_not_found: "No Game Porting Toolkit appeared in Downloads within an hour. Press the button again.",
+      whisky_open: "Quit Whisky and press the button again.",
       sound_missing: "This sound device is not connected.",
       sound_failed: "The device did not answer. Check it in macOS settings.",
       mac_sound: "The game closed several times because of a sound fault in macOS. Press Play again.",
@@ -727,12 +741,16 @@ export const I18N = {
     appInstalling: n => `Встановлюю ${n}. Підтвердь у вікні інсталятора.`,
     gptk: "Необхідний компонент: Game Porting Toolkit",
     gptkBetter: "Бажаний компонент: Game Porting Toolkit",
-    gptkHow: [
-      "Відкрий сторінку Apple і увійди зі своїм Apple ID.",
-      "Завантаж Game Porting Toolkit (файл .dmg).",
-      "У Whisky відкрий Settings, Game Porting Toolkit і вибери цей файл.",
-    ],
-    gptkLink: "Сторінка Apple",
+    gptkHow:
+      "Apple дає його безкоштовно, коли увійдеш на її сторінці й приймеш її умови. Завантаж там файл .dmg, а McGames сам знайде його в Завантаженнях і встановить.",
+    gptkGet: "Отримати Game Porting Toolkit",
+    gptkSearch: "Сторінка переїхала?",
+    gptkFind: "Шукай «Game Porting Toolkit» серед завантажень Apple.",
+    gptkStage: {
+      wait: "Чекаю на файл у Завантаженнях. На сторінці Apple увійди й завантаж Game Porting Toolkit.",
+      busy: "Файл уже є. Закрий запущені програми Windows, і McGames продовжить.",
+      install: "Встановлюю Game Porting Toolkit.",
+    },
     how: "Як запускається",
     reason: {
       installed: "Гра вже встановлена, запускається ця копія.",
@@ -740,7 +758,7 @@ export const I18N = {
       hidden_mac: "У грі є файли для Mac, хоча магазин цього не показує.",
       mac_32bit: "Версія для Mac 32-бітна, нова macOS її не запускає. Тому Windows-версія.",
       no_mac_build: "Windows-версія через Whisky.",
-      proven_here: "Транслятор DirectX уже перевірено на цьому Mac.",
+      proven_here: "Транслятор DirectX уже перевірено з цією грою.",
       players: "Транслятор DirectX вибрано за відгуками власників Mac.",
       described_test: "Цей транслятор DirectX спрацював в опублікованому тесті на Mac, а інші ні.",
       whisky_db: "Транслятор DirectX узято з бази Whisky.",
@@ -779,6 +797,10 @@ export const I18N = {
     dlClient: n => `Завантажує ${n}, подробиці в його вікні.`,
     dlStopped: p => `Завантаження перервалося на ${p}%.`,
     dlResume: "Продовжити завантаження",
+    ramLow: n =>
+      `У цього Mac ${n} ГБ пам'яті, а ігри перевірені на 16. Така велика гра може пригальмовувати або закритися.`,
+    newer: v => `Вийшла версія ${v}`,
+    newerHow: v => `Вийшла версія McGames ${v}. Натисни, щоб побачити, як оновити.`,
     sizeWait: "Питаю в магазину розмір…",
     sizeUnknown: "Магазин не сказав розмір.",
     sizeNeeds: n => `Потрібно приблизно ${n} ГБ, без доповнень.`,
@@ -996,6 +1018,11 @@ export const I18N = {
     copy: "Копіювати",
     copied: "Скопійовано.",
     error: {
+      downloads_denied:
+        "macOS не пускає McGames у Завантаження. Дозволь це в Системних параметрах: Приватність і безпека, Файли та папки.",
+      toolkit_unknown: "Це не той Game Porting Toolkit, який знає McGames. Завантаж його ще раз зі сторінки Apple.",
+      toolkit_not_found: "За годину Game Porting Toolkit не з'явився в Завантаженнях. Натисни кнопку ще раз.",
+      whisky_open: "Закрий Whisky і натисни кнопку ще раз.",
       sound_missing: "Цей звуковий пристрій не підключено.",
       sound_failed: "Пристрій не відповів. Перевір його в налаштуваннях macOS.",
       mac_sound: "Гра кілька разів закрилась через збій звуку в macOS. Натисни Play ще раз.",

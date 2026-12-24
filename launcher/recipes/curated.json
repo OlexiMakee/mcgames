@@ -14,6 +14,9 @@
     "hidden_mac": true
   },
   "steam:292030": {
+    "proven": {
+      "graphicsBackend": "dxmt"
+    },
     "branch": "next-gen",
     "d3d": [
       11,
@@ -126,6 +129,9 @@
     }
   },
   "steam:1328670": {
+    "proven": {
+      "graphicsBackend": "d3dMetal"
+    },
     "report": {
       "value": "perfect",
       "url": "https://www.youtube.com/watch?v=ZWLPcsU9Qrg",

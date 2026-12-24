@@ -64,7 +64,18 @@ export function side() {
     ),
     group(Object.fromEntries(Object.entries(T.windowsViews).filter(([id]) => id !== "bad" || S.games.some(VIEWS.bad)))),
     el("div", {className: "foot"}, machine()),
-    el("div", {className: "stay"}, item("settings", T.settings)),
+    el(
+      "div",
+      {className: "stay"},
+      S.newer &&
+        el(
+          "a",
+          {key: "newer", href: S.support.repository + "#update", target: "_blank", title: T.newerHow(S.newer)},
+          icon("load"),
+          el("span", {className: "name"}, T.newer(S.newer)),
+        ),
+      item("settings", T.settings),
+    ),
   ];
 }
 

@@ -286,10 +286,13 @@ def verdict(where, points, basis, ev, api_reason, checked=False):
     return "unlikely" if len(known) > 1 else "unknown"  # A single failed attempt proves nothing.
 
 
-def gptk_helps(ev, hw):
-    """Several Macs report this game as good on D3DMetal, which is not installed here."""
+def gptk_helps(ev, hw, curated):
+    """The game was tested on D3DMetal, or several Macs report it as good there, and it is not installed here."""
     if hw["backends"].get("d3dMetal"):
         return False
+    tested = curated.get("proven", {}).get("graphicsBackend")
+    if tested:
+        return tested == "d3dMetal"
     good = [r for r in reports(ev, "windows") if RATING.get(r["rating"], 0) >= 75]
     apple = sum(r["backend"] == "D3D_METAL" for r in good)
     return apple >= 2 and apple > len(good) / 2
@@ -378,7 +381,7 @@ def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engin
             out["settings"]["graphicsBackend"] = name
         if api_reason == "d3d12_needs_gptk":
             out["todo"].append("gptk")
-        elif gptk_helps(ev, hw):
+        elif not bits32 and gptk_helps(ev, hw, curated):
             out["todo"].append("gptk_optional")
         pcgw = ev["pcgw"] or {}
         out["todo"] += ["app:" + x for x in apps]

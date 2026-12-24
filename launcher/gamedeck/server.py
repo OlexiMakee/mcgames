@@ -43,6 +43,10 @@ KNOWN = {
     "epic_import",
     "sound_missing",
     "sound_failed",
+    "downloads_denied",
+    "toolkit_unknown",
+    "toolkit_not_found",
+    "whisky_open",
 }
 
 
@@ -57,6 +61,8 @@ def actions(svc):
         "uninstall": lambda b: svc.games.uninstall(b["key"]),
         "install_components": lambda b: svc.components.install(b["key"]),
         "setup": lambda b: svc.parts.install(),
+        "toolkit": lambda b: svc.toolkit.install(),
+        "toolkit_cancel": lambda b: svc.toolkit.cancel(),
         "profile": lambda b: svc.profiles.set_backend(b["key"], b["graphicsBackend"]),
         "category": lambda b: svc.set_category(b["key"], b["category"]),
         "favorite": lambda b: svc.favorites.set(b["key"], bool(b["on"])),

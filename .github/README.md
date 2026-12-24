@@ -19,7 +19,7 @@ Made by [OlexiMakee](https://github.com/OlexiMakee).
 
 ## Install
 
-You need a Mac with Apple silicon, macOS 14 or newer, about 5 GB of free space plus the games.
+You need a Mac with Apple silicon, macOS 15 or newer, about 5 GB of free space plus the games.
 
 ```bash
 git clone https://github.com/OlexiMakee/mcgames.git
@@ -49,9 +49,13 @@ Then the app opens. Sign in to Steam, Epic or GOG there, and install a game.
 If you use Whisky for other things: the installer changes its Wine engine for all bottles (DXMT 0.81 and a fix for a black
 screen). The original files are kept in `data/backup` in your games folder.
 
-DirectX 12 games also need Apple's Game Porting Toolkit. Apple gives it only after you sign in with your own Apple ID, so the game's page shows how to get it.
+DirectX 12 games also need Apple's Game Porting Toolkit. Apple gives it only after you sign in with your own Apple ID. Press **Get Game Porting
+Toolkit** on the game's page: Apple's page opens, you download the file, and McGames finds it in Downloads and installs it.
 
-To update, quit McGames and run this in the `mcgames` folder:
+### Update
+
+McGames tells you in its side menu when a new version is out. Quit McGames and run this in the `mcgames` folder (if you deleted the folder,
+install again as above; games and settings stay):
 
 ```bash
 git pull && ./Install.command
@@ -62,7 +66,8 @@ Nothing of that is ticked beforehand, and everything goes to the Trash first. Dr
 
 ## Tested games
 
-On a MacBook Pro M4 with 16 GB, macOS 26.5: Dark Souls: Remastered, The Witcher 3 (DirectX 11 version), GTA V (story mode).
+On a MacBook Pro M4 with 16 GB, macOS 26.5: Dark Souls: Remastered, The Witcher 3 (DirectX 11 version), GTA V (story mode), Portal,
+Little Nightmares, Mass Effect Legendary Edition. Macs with less memory are not tested; big games may stutter there.
 Other games start with settings from public compatibility databases. Online games with anti-cheat mostly do not work.
 
 The launcher says that a game failed only after it failed in your own tests. Otherwise it shows what others report:
@@ -73,7 +78,7 @@ The launcher says that a game failed only after it failed in your own tests. Oth
 ## Your data
 
 Everything stays on your Mac. There is no telemetry. The launcher asks Steam, Epic, GOG and public compatibility databases about games in your
-library. Sign-ins happen on the Steam, Epic and GOG side; the launcher never sees your password.
+library, and GitHub whether a newer McGames is out. Sign-ins happen on the Steam, Epic and GOG side; the launcher never sees your password.
 
 ## Support
 

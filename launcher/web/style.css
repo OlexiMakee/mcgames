@@ -180,7 +180,7 @@ button.main:hover:enabled {
   flex-direction: column;
   gap: 2px;
 }
-#side button {
+#side :is(button, .stay a) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -188,14 +188,18 @@ button.main:hover:enabled {
   flex: none;
   white-space: nowrap;
 }
-#side button {
+#side .stay a {
+  color: var(--accent);
+  text-decoration: none;
+}
+#side :is(button, .stay a) {
   border: 0;
   background: none;
   text-align: left;
   padding: 8px 10px;
   position: relative;
 }
-#side button:hover {
+#side :is(button, .stay a):hover {
   background: var(--card);
 }
 #side button[aria-current="true"] {

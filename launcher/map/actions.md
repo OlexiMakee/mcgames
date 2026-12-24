@@ -58,6 +58,14 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/setup`. [web/setup.js](../web/setup.js)
 
+## Action toolkit: toolkit.install, used in game.js
+
+`POST /api/toolkit`. [web/game.js](../web/game.js)
+
+## Action toolkit_cancel: toolkit.cancel, used in game.js
+
+`POST /api/toolkit_cancel`. [web/game.js](../web/game.js)
+
 ## Action profile: profiles.set_backend, used in tune.js
 
 `POST /api/profile`. [web/tune.js](../web/tune.js)
@@ -149,7 +157,3 @@ Written by `tools/map.py`, not by hand.
 ## Action epic_login: epic_login, used in
 
 `POST /api/epic_login`.
-
-## Action gog_login: gog_login, used in
-
-`POST /api/gog_login`.

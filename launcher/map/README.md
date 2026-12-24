@@ -2,6 +2,7 @@
 
 Written by `tools/map.py`, not by hand. Start with [README](../README.md).
 
+- [actions-2.md](actions-2.md): Actions: what the window asks the program for
 - [actions.md](actions.md): Actions: what the window asks the program for
 - [native.md](native.md): Native parts: Swift, C, shell
 - [python-2.md](python-2.md): Program: Python modules

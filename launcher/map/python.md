@@ -192,6 +192,22 @@ engine_sound.py. [gamedeck/engine_sound.py](../gamedeck/engine_sound.py)
 - `with_guard`: The program that also loads the guard; the same data if it already does, None if there is no place for it
 - `protect`: True when programs started from now on have the guard
 
+## engine_toolkit.py: Apple's Game Porting Toolkit in the engine
+
+engine_toolkit.py. [gamedeck/engine_toolkit.py](../gamedeck/engine_toolkit.py)
+
+- `ready`
+- `is_kept`: It was here before, and only a new engine came without it
+- `is_library`
+- `image`: The newest downloaded toolkit, or None. macOS asks the person once before McGames may look into Downloads
+- `opened`: The image as a folder, read-only and not shown in Finder
+- `library`: Apple's library inside the image
+- `of_apple`
+- `keep`: Copies the library where Whisky looks for it
+- `whisky_app`
+- `deploy`: Whisky does it at its start
+- `install`
+
 ## epic.py: Epic library
 
 epic.py. [gamedeck/epic.py](../gamedeck/epic.py)
@@ -376,6 +392,11 @@ installs.py. [gamedeck/installs.py](../gamedeck/installs.py)
 - `Components.add`: The bottle has to exist, and an installer beside a running game would change its DLLs
 - `Components.work`
 - `Components.one`
+- class `Toolkit`: Apple's Game Porting Toolkit
+- `Toolkit.install`
+- `Toolkit.cancel`
+- `Toolkit.work`
+- `Toolkit.wait`: -> False when the person gave up
 - class `CommonParts`: Whisky, Wine, DXMT, Windows Steam
 - `CommonParts.install`
 - `CommonParts.work`
@@ -573,10 +594,3 @@ profiles.py. [gamedeck/profiles.py](../gamedeck/profiles.py)
 - `Profiles.graphics_now`
 - `Profiles.write_graphics`: Write a level once
 - `Profiles.check_graphics`: After the first session with a level: write it once more if the game reset it
-
-## recipes.py: What single games need, shipped as data in recipes/
-
-recipes.py. [gamedeck/recipes.py](../gamedeck/recipes.py)
-
-- `load`
-- `of`
