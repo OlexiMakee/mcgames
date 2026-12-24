@@ -532,6 +532,7 @@ play.py. [gamedeck/play.py](../gamedeck/play.py)
 - `Player.window_moved`: The player dragged the game to another monitor
 - `Player.set_display`
 - `Player.watch_question`: Steam runs hidden, and a question it asks before the start (about the controller, the cloud) stays unseen
+- `Player.watch_service`: The store starts its program (EA, Ubisoft) before the game, and the game waits for it
 - `Player.watch_sound`: macOS 26 sometimes kills an Intel program that opens the sound device a second time: a check fails inside Apple's own audio library. engine_sound prevents it; this is for an engine that does not take the guard
 
 ## proc.py: Programs that must outlive the launcher window, and waiting for them

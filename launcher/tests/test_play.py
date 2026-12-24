@@ -140,3 +140,27 @@ def test_hidden_question_of_steam_is_noticed(tmp_path, monkeypatch):
     monkeypatch.setattr(steam_client, "tell", lambda *a: done.append("window"))
     p.watch_question("g", 400, lambda: done.append("start"), pause=0.001)
     assert done == ["window", "start"] and run.steam_asks is None
+
+
+def test_a_dropped_store_program_is_started_again_with_the_game(monkeypatch):
+    ea = (1, 0, 0, r"C:\Program Files\EA Desktop\1\EA Desktop\EADesktop.exe")
+    menu = (2, 0, 0, r"C:\Steam\common\Mass Effect\Game\Launcher\MassEffectLauncher.exe")
+    updater = (3, 0, 0, r"C:\Program Files\EA Desktop\1\EA Desktop\EAUpdater.exe")
+    done = []
+    p, run = player(monkeypatch, dict)
+    monkeypatch.setattr(play.clients.Clients, "end_leftovers", staticmethod(lambda name: done.append(name)))
+    monkeypatch.setattr(play, "event", lambda *a, **k: None)
+
+    def watch(rows, tries=4):
+        done.clear()
+        run.starting, run.start_error = {"key": "g", "at": play.time.time()}, None
+        steps = iter(rows)
+        monkeypatch.setattr(play, "processes", lambda: next(steps))
+        p.watch_service("g", "ea", "/x/drive_c/Steam/common/Mass Effect", lambda: done.append("again"), tries, pause=0)
+
+    watch([[], [ea], [], [], [], [ea], [ea, menu]])
+    assert done == ["ea", "again"] and run.starting  # The game's menu has opened: nothing more to watch.
+    watch([[ea], [updater], [updater], [updater], [updater], [ea], [ea, menu]])
+    assert done == []  # An update replaces the program and must not be cut short.
+    watch([[ea], [], [], []], tries=1)
+    assert done == ["ea"] and run.starting is None and run.start_error == {"key": "g", "code": "service_failed"}

@@ -29,6 +29,7 @@ KNOWN = {
     "component_missing",
     "kill_failed",
     "rockstar_failed",
+    "service_failed",
     "windows_running",
     "setup_missing",
     "uninstall_incomplete",

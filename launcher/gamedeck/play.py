@@ -1,6 +1,7 @@
 """Play: puts everything a game needs in place, in the right order, and starts it on the chosen monitor."""
 
 import os
+import re
 import signal
 import threading
 import time
@@ -10,6 +11,7 @@ from . import (
     apps,
     bottle,
     choices,
+    clients,
     displays,
     engine,
     epic,
@@ -22,7 +24,7 @@ from . import (
     steam_client,
 )
 from .engine import log_sizes, new_log_lines
-from .monitor import processes, windows_free
+from .monitor import processes, windows_free, windows_part
 from .paths import ROOT
 from .running import START_SECONDS
 from .store import event
@@ -99,6 +101,8 @@ class Player:
             threading.Thread(target=self.watch_sound, args=(key, begin, logs), daemon=True).start()
             if g["store"] == "steam":
                 threading.Thread(target=self.watch_question, args=(key, g["appid"], begin), daemon=True).start()
+            for x in self.profiles.launchers(key, g, inst):
+                threading.Thread(target=self.watch_service, args=(key, x, inst["dir"], begin), daemon=True).start()
         if again:
             rockstar.begin(key, again, self.running, self.follow_window)
 
@@ -212,6 +216,35 @@ class Player:
                 since = time.time()
                 again()
         run.steam_asks = None
+
+    def watch_service(self, key, name, folder, again, tries=4, pause=1):
+        """The store starts its program (EA, Ubisoft) before the game, and the game waits for it. The engine now and
+        then drops that program in its first seconds, and then the game never comes: start both again."""
+        run, seen, gone, needle = self.running, False, 0, windows_part(folder.rstrip("/")).lower()
+        while run.starting and run.starting["key"] == key and time.time() - run.starting["at"] < START_SECONDS:
+            time.sleep(pause)
+            rows = processes()
+            if any(needle in r[3].lower() for r in rows):
+                return  # The game's own program, or its menu, has taken over.
+            alive = bool(clients.main_process(name, rows))
+            updating = any(
+                re.search(r"updat|install", r[3].rsplit("\\", 1)[-1], re.I) for r in clients.programs(name, rows)
+            )
+            gone = 0 if alive or updating or not seen else gone + 1
+            seen = seen or alive
+            if gone < 3:
+                continue
+            tries -= 1
+            event("service_failed", key=key, app=name, left=tries)
+            clients.Clients.end_leftovers(name)
+            time.sleep(5 * pause)  # Until Steam has noticed that this start is over.
+            if not run.starting or run.starting["key"] != key:
+                return
+            if not tries:
+                run.start_error, run.starting = {"key": key, "code": "service_failed"}, None
+                return
+            seen, gone, run.starting = False, 0, {"key": key, "at": time.time()}
+            again()
 
     def watch_sound(self, key, again, logs, tries=4, pause=1, seconds=25):
         """macOS 26 sometimes kills an Intel program that opens the sound device a second time: a check fails inside
