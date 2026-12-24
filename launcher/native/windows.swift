@@ -1,16 +1,18 @@
 import CoreGraphics
 import Foundation
 
-// windows -> JSON list of the processes that have a real window on the screen. Tooltips and tray helpers are smaller.
+// windows -> {"pids": processes with a real window on the screen, "front": the one whose window is on top, or 0}.
+// Tooltips and tray helpers are smaller.
 let list =
     CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
     ?? []
-let pids = Set(
-    list.compactMap { w -> Int? in
-        guard let b = w[kCGWindowBounds as String] as? [String: Double], (b["Width"] ?? 0) >= 240,
-            (b["Height"] ?? 0) >= 160,
-            (w[kCGWindowAlpha as String] as? Double ?? 1) > 0
-        else { return nil }
-        return w[kCGWindowOwnerPID as String] as? Int
-    })
-print(String(data: try! JSONSerialization.data(withJSONObject: pids.sorted()), encoding: .utf8)!)
+// macOS lists them from the front to the back.
+let real = list.filter { w in
+    guard let b = w[kCGWindowBounds as String] as? [String: Double] else { return false }
+    return (b["Width"] ?? 0) >= 240 && (b["Height"] ?? 0) >= 160 && (w[kCGWindowAlpha as String] as? Double ?? 1) > 0
+}
+let owner = { (w: [String: Any]) in w[kCGWindowOwnerPID as String] as? Int ?? 0 }
+// Layer 0 holds the programs' own windows; the menu bar, the Dock and the numbers over a game lie above it.
+let front = real.first { $0[kCGWindowLayer as String] as? Int == 0 }.map(owner) ?? 0
+let out: [String: Any] = ["pids": Set(real.map(owner)).sorted(), "front": front]
+print(String(data: try! JSONSerialization.data(withJSONObject: out), encoding: .utf8)!)

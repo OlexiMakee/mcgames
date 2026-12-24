@@ -1,4 +1,5 @@
 import time
+from types import SimpleNamespace
 
 from helpers import keeper
 
@@ -72,7 +73,8 @@ def test_closing_steam_is_awaited_before_a_start(monkeypatch):
 
 def test_windows_steam_stays_while_its_window_is_open(monkeypatch):
     k = steam_keeper.Keeper.__new__(steam_keeper.Keeper)
-    k.up, k.used, k.ended, k.owed, closed = True, 0, 0, True, []
+    k.up, k.used, k.ended, k.owed, k.persons, k.looked, closed = True, 0, 0, True, False, 0, []
+    k.running = SimpleNamespace(starting=None)
     monkeypatch.setattr(steam_keeper, "processes", lambda: [])
     monkeypatch.setattr(steam_keeper.steam_client, "running", lambda rows=None: True)
     monkeypatch.setattr(steam_keeper.steam_client, "signed_in", lambda: True)
@@ -100,3 +102,34 @@ def test_mac_steam_opened_beside_the_windows_one(monkeypatch):
         monkeypatch.setattr(steam_keeper, "processes", lambda rows=rows: rows)
         k.step(9000)
         assert (now["closed"], now.get("away", 0)) == (closed, away), need
+
+
+def test_steam_opened_by_the_person_stays_after_the_game(monkeypatch):
+    k, run, now = keeper(monkeypatch)
+    window = {"shown": True, "front": False}
+    monkeypatch.setattr(steam_keeper.windows, "shown", lambda *a: window["shown"])
+    monkeypatch.setattr(steam_keeper.windows, "front", lambda *a: window["front"])
+    k.step(1000)  # Its window is open before the game.
+    now["games"] = {"steam:1": 1}
+    k.step(1100)
+    now["games"] = {}
+    assert not k.step(1200) and not k.step(9000)
+    window["shown"] = False  # Closed by the person: nobody sees it any more.
+    assert not k.step(9100) and k.step(9000 + steam_keeper.UNUSED + 1)
+
+
+def test_steam_opened_for_the_game_waits_only_for_a_person_in_its_window(monkeypatch):
+    k, run, now = keeper(monkeypatch, up=False)
+    window = {"shown": False, "front": False}
+    monkeypatch.setattr(steam_keeper.windows, "shown", lambda *a: window["shown"])
+    monkeypatch.setattr(steam_keeper.windows, "front", lambda *a: window["front"])
+    k.step(990)
+    run.starting = {"key": "steam:1"}
+    now["up"], window["shown"] = True, True  # A question of Steam during the start is not the person's window.
+    k.step(1000)
+    run.starting, now["games"] = None, {"steam:1": 1}
+    k.step(1100)
+    now["games"], window["front"] = {}, True  # The controller settings, right after the game
+    assert not k.step(1200) and not k.step(3000)
+    window["front"] = False
+    assert not k.step(3000 + steam_keeper.LEFT_ALONE - 1) and k.step(3000 + steam_keeper.LEFT_ALONE)

@@ -1,5 +1,8 @@
-"""Windows Steam lives only as long as a Windows game or a download needs it. Then the Mac's own Steam comes back if it
-had made way (`one_steam`). Also watches that the person does not end up with both open."""
+"""Windows Steam lives only as long as a Windows game, a download or the person needs it. Then the Mac's own Steam comes
+back if it had made way (`one_steam`). Also watches that the person does not end up with both open.
+
+A Steam that the person had open before the game stays after it. One that McGames started for the game closes with it,
+unless the person is in its window at that moment."""
 
 import threading
 import time
@@ -13,6 +16,8 @@ AFTER_GAME = 30  # Steam begins the upload of the saves within seconds of the ex
 UPLOAD_LIMIT = 600  # An upload that never ends, as without a network, must not keep Steam open
 UNUSED = 600  # Opened for a sign-in, an install or a start that has not become a game yet
 STALLED = 600  # A paused download is no reason to stay
+LEFT_ALONE = 300  # After a game: its window is open, but another program has been in front for this long
+WINDOW = r"\\Steam\\(?!steamapps\\)"
 
 
 class Keeper(threading.Thread):
@@ -24,6 +29,8 @@ class Keeper(threading.Thread):
             0,
             0,
         )  # Steam seen running before; last use without a game; last game's end
+        self.persons = False  # The person had its window open before a game; `looked`: when it was last in front
+        self.looked = 0
         self.owed = True  # The Mac's Steam may have lost its account; also when the launcher was closed at that time
 
     def run(self):
@@ -48,7 +55,7 @@ class Keeper(threading.Thread):
     def step(self, now=None):
         now, rows = now or time.time(), processes()
         if not steam_client.running(rows):
-            self.up, self.used, self.ended = False, 0, 0
+            self.up, self.used, self.ended, self.persons, self.looked = False, 0, 0, False, 0
             if self.owed or one_steam.AWAY.exists():
                 self.give_back(rows)
             return False
@@ -58,14 +65,21 @@ class Keeper(threading.Thread):
         if steam_client.told > self.ended:  # The command that started the last game is spent.
             self.used = max(self.used, steam_client.told)
         busy = self.busy(rows, now)
+        shown = windows.shown(rows, WINDOW)
+        if shown and not self.ended and not self.running.starting:
+            self.persons = True
+        if shown and windows.front(rows, WINDOW):
+            self.looked = now
         if not steam_client.signed_in():
             return False
         if any(r[3].endswith("/steam_osx") for r in rows):
             return self.part(rows, busy)
         if busy:
             return False
-        if windows.shown(rows, r"\\Steam\\(?!steamapps\\)") and not self.ended:
-            self.used = now  # The person has it open in front of them.
+        if shown and self.persons:
+            self.used = now
+            return False
+        if shown and now - max(self.looked, self.ended) < LEFT_ALONE:
             return False
         if now - self.used < UNUSED or now - self.ended < AFTER_GAME:
             return False
@@ -112,12 +126,12 @@ class Keeper(threading.Thread):
                 event("mac_steam_restarted")
 
     def leave(self, wait=60):
-        """The launcher quits: nobody would close Steam later. A running game keeps it; the Mac's Steam then comes back
-        with the next start of McGames."""
+        """The launcher quits: nobody would close Steam later. A running game or an open window keeps it; the Mac's
+        Steam then comes back with the next start of McGames."""
         rows = processes()
         if not steam_client.running(rows):
             return self.give_back(rows)
-        if not steam_client.signed_in() or self.busy(rows, time.time()):
+        if not steam_client.signed_in() or self.busy(rows, time.time()) or windows.shown(rows, WINDOW, 0):
             return
         for done in (lambda: not one_steam.saves_pending("windows"), lambda: self.close() or steam_client.closing()):
             try:

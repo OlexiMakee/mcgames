@@ -37,6 +37,10 @@ witcher3_presets.py. [tools/witcher3_presets.py](../tools/witcher3_presets.py)
 
 - `build`
 
+## Recipes controller.json: steam:33230
+
+[recipes/controller.json](../recipes/controller.json)
+
 ## Recipes curated.json: steam:570940, steam:234140, steam:241930, steam:200260, steam:292030, epic:9d2d0eb64d5c44529cece33fe2a46482, steam:1293830, epic:8769e24080ea413b8ebca3f1b8c50951, steam:271590, steam:782330, steam:403640, steam:356190
 
 [recipes/curated.json](../recipes/curated.json)

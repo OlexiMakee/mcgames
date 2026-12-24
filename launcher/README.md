@@ -109,6 +109,9 @@ and Apple MFi on, macOS drives the controller and it vibrates. `mac_input.py` se
 again: a later change in the game or on its page stays. Confirmed by a player. Not tested: other controllers, and whether a button layout of one's own
 survives; the switch on the game's page brings the old values back. A game that has never run has no settings yet, so it gets them at the second start.
 
+Windows games that need the same kind of help are in `recipes/controller.json` (`windows_input.py`): Assassin's Creed 2 gets a DualSense's buttons and
+uses it whenever it is connected. The game creates that file on its first run, so it works from the second start on.
+
 ## Microphone
 
 macOS ties the answer to the app's signing requirement. `native/sign.sh` makes a certificate on this Mac at the first build and keeps

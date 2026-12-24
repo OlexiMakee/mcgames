@@ -61,11 +61,23 @@ and stays closed. A Steam with a running game, a moving download or an upload of
 waits. The Mac's Steam opened by hand during a Windows game is closed and comes back after the game; the game itself
 goes on. Every start of Windows Steam must go through `one_steam`, never `steam_client.start` directly.
 
+## Assassin's Creed 2 ignores a DualSense
+
+It sees the controller (DirectInput, named "Wireless Controller"), writes a wrong button layout for it into
+`Assassin2.ini` and stays on the keyboard. `recipes/controller.json` has the layout that works: the one the game ships
+for "Controller (XUSB Gamepad)", since Wine shows the DualSense as an Xbox pad. Steam Input has to be on its default:
+forced on, it hides the controller, and the game goes back to the keyboard by itself. In `localconfig.vdf`
+`UseSteamControllerConfig` 1 is the default, 0 forced off, 2 forced on (read from controller.txt). Confirmed by a player,
+with vibration, over Bluetooth.
+
 ## When Windows Steam closes
 
-It never idles: it stays while its own window is on the screen (`native/windows.swift`); otherwise `steam_keeper` closes
-it 30 s after a Windows game, once `cloud_log.txt` shows the saves uploaded (10 min at most). It stays for a live
-download, and 10 min after a sign-in, install or failed start.
+Whose Steam is it? If its window was open before the game, it is the person's: it stays after the game, and closes 10 min
+after its window is gone. If McGames started it for the game, `steam_keeper` closes it 30 s after the game, once
+`cloud_log.txt` shows the saves uploaded (10 min at most); with its window open only when another program has been in
+front for 5 min (`native/windows.swift`), since the person may be setting up a controller there. It also stays for a live
+download, and 10 min after a sign-in, install or failed start. A Mac game or the Mac's Steam opened by hand closes it at
+once. "Bring back Steam for Mac" is on its card in the bottom bar.
 
 ## Steam asks a question behind the scenes
 

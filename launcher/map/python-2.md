@@ -225,7 +225,7 @@ steam_favorites.py. [gamedeck/steam_favorites.py](../gamedeck/steam_favorites.py
 - `changed`: The new text of the store, or None if nothing changes
 - `write`: Only while this Steam is closed. -> True if there was an account to write to
 
-## steam_keeper.py: Windows Steam lives only as long as a Windows game or a download needs it
+## steam_keeper.py: Windows Steam lives only as long as a Windows game, a download or the person needs it
 
 steam_keeper.py. [gamedeck/steam_keeper.py](../gamedeck/steam_keeper.py)
 
@@ -293,9 +293,18 @@ vibration.py. [gamedeck/vibration.py](../gamedeck/vibration.py)
 - `state`: True on, False off, None not supported
 - `switch`
 
-## windows.py: Which programs have a window on the screen now
+## windows.py: Which programs have a window on the screen now, and whose is in front
 
 windows.py. [gamedeck/windows.py](../gamedeck/windows.py)
 
 - `pids`: Set of process ids, or None when macOS could not be asked
 - `shown`: Does a program whose path matches have a window?
+- `front`: Is the window on top one of a program whose path matches?
+
+## windows_input.py: Old Windows games that see the controller but neither know its buttons nor use it by themselves, from recipes/controller.json
+
+windows_input.py. [gamedeck/windows_input.py](../gamedeck/windows_input.py)
+
+- `values`: {key: value} of one [section], or None when it is not there
+- `changes`: What to write
+- `prepare`: Before a start

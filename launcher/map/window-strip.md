@@ -38,8 +38,8 @@ A store's program in the bottom bar: is it open, what for, open or close it.
 A program that a game or a download needs cannot be closed from here.
 
 - Actions: `close_client`, `open_client`
-- Words (`i18n.js`): `clientWait`, `clientOpening`, `clientOpen`, `clientUsed`, `clientClosing`, `clientClose`
-- Shown: Close the Windows game first.; Opening ….; Open; A game or a download uses it.; … is closing.; Close
+- Words (`i18n.js`): `clientWait`, `clientOpening`, `clientOpen`, `clientUsed`, `macSteamBack`, `clientClosing`, `clientClose`
+- Shown: Close the Windows game first.; Opening ….; Open; A game or a download uses it.; Bring back Steam for Mac; … is closing.; Close
 
 ## strip.js strip: The bottom bar
 

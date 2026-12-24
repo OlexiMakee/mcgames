@@ -190,7 +190,11 @@ export const I18N = {
       open: () => "Open.",
       background: () => "Works in the background, no window.",
     },
-    clientNote: {steam: "Closes by itself when no game needs it. Only one Steam is open at a time."},
+    clientNote: {
+      steam:
+        "Opened by you, it stays until you close its window. Opened for a game, it closes after it. Only one Steam is open at a time.",
+    },
+    macSteamBack: "Bring back Steam for Mac",
     clientOff: "Not running.",
     clientAway: "Made way for Windows Steam. Opens again by itself after it.",
     clientMemory: n => `${n} GB of memory`,
@@ -721,7 +725,11 @@ export const I18N = {
       open: () => "Відкрито.",
       background: () => "Працює у фоні, без вікна.",
     },
-    clientNote: {steam: "Закриється сам, коли жодній грі не буде потрібен. Одночасно відкритий лише один Steam."},
+    clientNote: {
+      steam:
+        "Якщо Steam відкрито вручну, він лишається, доки не закриєш вікно. Якщо його відкрила гра, закриється після неї. Одночасно працює лише один Steam.",
+    },
+    macSteamBack: "Повернути Steam для Mac",
     clientOff: "Не запущено.",
     clientAway: "Звільнив місце для Windows Steam. Після нього відкриється сам.",
     clientMemory: n => `Пам'ять: ${n} ГБ`,

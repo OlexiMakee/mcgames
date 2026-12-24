@@ -7,7 +7,7 @@ from .store import config, read_json, write_json
 
 FILE = DATA / "user_profiles.json"
 # Notes about files on the disk. They mean nothing for a game installed anew.
-WRITTEN = ("applied", "checked", "fitted", "language_written")
+WRITTEN = ("applied", "checked", "fitted", "language_written", "pad_bound", "pad_seen")
 _lock = threading.RLock()
 
 

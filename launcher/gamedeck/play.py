@@ -25,6 +25,7 @@ from . import (
     rockstar,
     sound,
     steam_client,
+    windows_input,
 )
 from .engine import log_sizes, new_log_lines
 from .monitor import MENU, processes, windows_free, windows_part
@@ -130,6 +131,10 @@ class Player:
         sound.write(key)
         graphics.replace(inst["dir"], p["replace"])
         self.profiles.write_graphics(key, inst, p)
+        try:
+            windows_input.prepare(key, bottle.users_dir(), hardware.gamepads())
+        except (OSError, ValueError, subprocess.SubprocessError) as e:  # The game runs without it too.
+            event("error", action="windows_input", error=type(e).__name__)
         return p
 
     # ---- monitors

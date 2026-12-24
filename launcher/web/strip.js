@@ -95,6 +95,18 @@ export function clientButtons(c) {
       },
       T.clientOpen,
     ),
+    c.id === "steam" &&
+      c.on &&
+      S.clients.some(x => x.id === "mac_steam" && x.away) &&
+      el(
+        "button",
+        {
+          disabled: used,
+          title: used ? T.clientUsed : "",
+          onclick: act("open_client", {id: "mac_steam"}, () => T.clientOpening(T.app.mac_steam)),
+        },
+        T.macSteamBack,
+      ),
     c.on &&
       el(
         "button",

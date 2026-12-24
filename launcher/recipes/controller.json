@@ -1,0 +1,40 @@
+{
+  "steam:33230": {
+    "controller": "DualSense",
+    "device": "Wireless Controller",
+    "file": "AppData/Roaming/Ubisoft/Assassin's Creed 2/Assassin2.ini",
+    "select": {
+      "Input": {
+        "SelectedInput": "Wireless Controller"
+      }
+    },
+    "bindings": {
+      "VendorID": "1356",
+      "ProductID": "3302",
+      "Button1": "0",
+      "Button2": "2",
+      "Button3": "3",
+      "Button4": "1",
+      "PadUp": "64",
+      "PadRight": "65",
+      "PadDown": "66",
+      "PadLeft": "67",
+      "Select": "6",
+      "Start": "7",
+      "ShoulderLeft1": "10",
+      "ShoulderLeft2": "4",
+      "ShoulderRight1": "11",
+      "ShoulderRight2": "5",
+      "StickLeft": "8",
+      "StickRight": "9",
+      "LeftStickUp": "130",
+      "LeftStickDown": "130",
+      "LeftStickLeft": "129",
+      "LeftStickRight": "129",
+      "RightStickUp": "133",
+      "RightStickDown": "133",
+      "RightStickLeft": "132",
+      "RightStickRight": "132"
+    }
+  }
+}
