@@ -161,6 +161,7 @@ def online_library():
                     "mac": False,
                     "minutes": 0,
                     "launchers": launchers(g.get("metadata", {})),
+                    "namespace": g.get("metadata", {}).get("namespace"),
                     "item": (g.get("metadata", {}).get("namespace"), g.get("metadata", {}).get("id")),
                 },
             )

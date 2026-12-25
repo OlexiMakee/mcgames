@@ -27,9 +27,11 @@ from . import (
     remove,
     rules,
     setup,
+    shop,
     sizes,
     sound,
     steam_client,
+    stores,
     updates,
     vibration,
 )
@@ -344,6 +346,18 @@ class Service:
         if not inst or not Path(inst["dir"]).is_dir():
             raise RuntimeError("not_installed")
         subprocess.run(["/usr/bin/open", inst["dir"]], check=True, timeout=20)
+
+    def open_shop(self, key):
+        """The game's page in its store. -> the program that shows it, or None for the browser"""
+        g, inst = library.load()["games"][key], library.installed()
+        where = inst[key]["where"] if key in inst else self.profiles.profile(key, g, inst)["where"]
+        for_client, for_browser = shop.address(g, self.profiles.facts(key, g)["pcgw"])
+        name = shop.client(g["store"], where)
+        if not for_client or not self.clients.installed().get(name):
+            stores.open_url(for_browser)
+            return None
+        self.clients.open(name, for_client)
+        return name
 
     def remove(self, parts):
         """McGames leaves this Mac. The window sees `removed` and closes itself."""

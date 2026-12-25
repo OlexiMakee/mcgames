@@ -3,7 +3,7 @@
 import json
 import time
 
-from . import compat, epic, gog, languages, steam, steam_favorites
+from . import compat, epic, gog, languages, shop, steam, steam_favorites
 from .engine import folder
 from .paths import CACHE, DATA, MAC_STEAM, STEAM_IN_BOTTLE
 from .store import event, read_json, write_json
@@ -64,6 +64,7 @@ def scan():
             "minutes": g["minutes"],
             "art": g.get("art", ""),
             "launchers": g.get("launchers", []),
+            "namespace": g.get("namespace"),
         }
     old = load()["games"]
     owned = gog.library()
@@ -77,6 +78,7 @@ def scan():
             "mac": g["mac"],
             "minutes": 0,
             "art": g["art"],
+            "page": g.get("page"),
         }
     # A copy from GOG's own installer works without an account.
     for i, f in gog.installed(bottle).items():
@@ -140,6 +142,11 @@ def installed():
 def refresh():
     games = scan()
     errors = compat.refresh(games)
+    if any(g["store"] == "epic" for g in games.values()):
+        try:
+            shop.refresh_epic()
+        except (OSError, ValueError) as e:
+            errors["epic_pages"] = type(e).__name__  # The list from last time stays.
     write_json(CACHE / "refresh.json", {"at": int(time.time()), "errors": errors})
     event("refresh", games=len(games), errors=errors)
     return errors

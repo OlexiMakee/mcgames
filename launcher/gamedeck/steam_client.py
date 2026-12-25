@@ -81,11 +81,12 @@ def settle():
         wait_until(lambda: not running())
 
 
-def open_window():
-    """Its own window, for signing in. Steam updates itself first, so nothing here waits for it."""
+def open_window(url="steam://open/main"):
+    """Its own window, for signing in or with a page of the shop. Steam updates itself first, so nothing here
+    waits for it."""
     if not exe().exists():
         raise RuntimeError("setup_missing")
     settle()
     engine.ensure_registered()
     engine.write_settings(exe(), environment=hud.ENVIRONMENT)
-    tell("steam://open/main")
+    tell(url)

@@ -162,12 +162,13 @@ def product(d):
         "mac": bool(has.get("osx")),
         "windows": bool(has.get("windows")),
         "art": "https:" + art if art.startswith("//") else art,
+        "page": (d.get("links") or {}).get("product_card"),
     }
 
 
 def products(ids):
     known = read_json(PRODUCTS, {})
-    new = [i for i in ids if i not in known]
+    new = [i for i in ids if not {"page", "skip"} & set(known.get(i, ()))]
     for at in range(0, len(new), 50):
         for d in get_json("https://api.gog.com/products?ids=" + ",".join(new[at : at + 50])):
             known[str(d["id"])] = product(d)

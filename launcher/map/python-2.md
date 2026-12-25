@@ -120,7 +120,7 @@ rules.py. [gamedeck/rules.py](../gamedeck/rules.py)
 - `graphics_level`: Best level that a Mac no faster than this one holds at 50+ FPS; 'medium' without such reports
 - `tested_level`: Correct the network's level by tests -> (level, True if tests decided)
 - `arguments`: Command line that keeps the game away from DirectX 12 when nothing here can run it
-- `marks`: Icons of the card
+- `marks`: Icons of the card: where it runs, its store, and the launchers that a Windows game needs besides
 - `profile`: Full recommendation
 
 ## running.py: What runs now: the games, a start in progress, and how to end them
@@ -167,6 +167,7 @@ service.py. [gamedeck/service.py](../gamedeck/service.py)
 - `Service.set_sound`: device: its id, "auto" for the one of macOS, None for the common choice
 - `Service.test_sound`
 - `Service.show_files`
+- `Service.open_shop`: The game's page in its store. -> the program that shows it, or None for the browser
 - `Service.remove`: McGames leaves this Mac
 - `Service.install_client`
 - `Service.set_mic`
@@ -188,6 +189,15 @@ setup.py. [gamedeck/setup.py](../gamedeck/setup.py)
 - `add_helpers`
 - `state`
 - `install`: -> {step: error} of what did not work
+
+## shop.py: The page of a game in its store, opened in the program that serves this copy: the Mac's Steam for a Mac game, the Windows one for a Windows game, and the same with Epic and GOG
+
+shop.py. [gamedeck/shop.py](../gamedeck/shop.py)
+
+- `refresh_epic`
+- `client`: Name of the program in `clients.CLIENTS`
+- `epic_page`: The page's name in Epic's store, or None if no list knows it
+- `address`: (for the store's program, for a browser)
 
 ## sizes.py: How much a game takes before it is installed
 
@@ -241,7 +251,7 @@ steam_client.py. [gamedeck/steam_client.py](../gamedeck/steam_client.py)
 - `stop`: Ask it to close
 - `closing`: It was asked to close a moment ago and is still there
 - `settle`: A client on its way out would swallow the next command, and its helper changes the bottle's DLLs
-- `open_window`: Its own window, for signing in
+- `open_window`: Its own window, for signing in or with a page of the shop
 
 ## steam_favorites.py: Steam's own Favourites: the collection `favorite` in the file that each Steam on this Mac keeps for its account and syncs through its cloud
 

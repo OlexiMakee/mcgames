@@ -83,6 +83,7 @@ def actions(svc):
         "mic": lambda b: svc.set_mic(b["status"]),
         "mic_settings": lambda b: svc.open_mic_settings(),
         "open_client": lambda b: svc.clients.open(b["id"]),
+        "shop": lambda b: svc.open_shop(b["key"]),
         "close_client": lambda b: svc.clients.close(b["id"]),
         "install_client": lambda b: svc.install_client(b["id"]),
         "epic_login": lambda b: svc.epic_login(b["code"]),

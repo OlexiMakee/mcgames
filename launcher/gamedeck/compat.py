@@ -118,6 +118,7 @@ def parse_pcgw(text):
         "anticheat": sorted(set(KERNEL_AC.findall(text))),
         "steam": steam_id(text),
         "apps": parse_apps(text),
+        "epic_page": epic_page(text),
         "languages": languages.from_wiki(text),
     }
 
@@ -128,10 +129,16 @@ def steam_id(text):
     return int(m[1]) if m else None
 
 
+def epic_page(text):
+    """The last part of the address of its page in Epic's store."""
+    m = re.search(r"\{\{Availability/row\|\s*(?:Epic Games Store|EGS|Epic)\s*\|\s*([\w-]+)\s*\|", text, re.I)
+    return m[1] if m else None
+
+
 def parse_apps(text):
     """{store: [extra launcher]} from the third column of the store table."""
     out = {}
-    for name, store in (("Steam", "steam"), ("Epic Games Store", "epic"), (r"GOG(?:\.com)?", "gog")):
+    for name, store in (("Steam", "steam"), (r"(?:Epic Games Store|EGS)", "epic"), (r"GOG(?:\.com)?", "gog")):
         m = re.search(r"\{\{Availability/row\|\s*%s\s*\|[^|\n]*\|([^|\n]*)\|" % name, text)
         if m:
             out[store] = [k for k, rx in APP_NAMES.items() if re.search(rx, m[1])]
@@ -425,7 +432,7 @@ def refresh(games, max_age=14 * 86400):
         "bridgeplay": bridgeplay,
         "highball": highball,
         "highball_reports": highball_reports,
-        "pcgamingwiki": lambda: _wiki("pcgamingwiki", PCGW, parse_pcgw, games, max_age, _appid_agrees, "win32"),
+        "pcgamingwiki": lambda: _wiki("pcgamingwiki", PCGW, parse_pcgw, games, max_age, _appid_agrees, "epic_page"),
         "applegamingwiki": lambda: _wiki("applegamingwiki", AGW, parse_agw, games, max_age, _appid_agrees),
     }
 

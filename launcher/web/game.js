@@ -340,7 +340,7 @@ export function panel() {
     el(
       "p",
       {className: "v " + pr.verdict},
-      marks({marks: pr.marks}),
+      marks({key: d.key, marks: pr.marks}, true),
       T.verdict[pr.verdict] + (d.minutes >= 60 ? `, ${T.played(time(d.minutes * 60))}` : ""),
     ),
     d.played_at > 0 && el("p", {className: "soft"}, lastPlayed(d)),

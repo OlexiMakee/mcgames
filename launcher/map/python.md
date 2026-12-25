@@ -79,7 +79,8 @@ clients.py. [gamedeck/clients.py](../gamedeck/clients.py)
 - `Clients.state`: [{id, on, side, why, mb, free, opening}] of every client that is installed or open. free: it may be opened now
 - `Clients.opening`: Asked to open and no window yet
 - `Clients.windows_busy`: A Windows game runs or starts
-- `Clients.open`
+- `Clients.open`: `url`: a page it shows, in the form that this program understands
+- `Clients.page`: Arguments with which the program registered itself for such addresses
 - `Clients.end_leftovers`: Helpers that outlived a crash of their program: beside EA's old service its new window stays empty
 - `Clients.second_try`: Wine now and then drops a program in its first seconds
 - `Clients.close`: Asked by the person
@@ -96,6 +97,7 @@ compat.py. [gamedeck/compat.py](../gamedeck/compat.py)
 - `d3d_versions`
 - `parse_pcgw`
 - `steam_id`: The game's number in Steam, also for a copy from Epic: reports of players are filed under it
+- `epic_page`: The last part of the address of its page in Epic's store
 - `parse_apps`: {store: [extra launcher]} from the third column of the store table
 - `parse_players`: Reports of real Macs from one macgamingdb.app page
 - `parse_agw`

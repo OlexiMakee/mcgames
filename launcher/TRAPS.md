@@ -201,3 +201,10 @@ Epic's library also has Android games (LIMBO, Double Dragon Trilogy, KOTOR): `re
 
 Weapon and numbers are there, walls are not (KEX engine, MoltenVK). DirectX 11 through DXMT is right. `+r_rhirenderfamily` on the command line is
 ignored, so the recipe writes `kexengine.cfg`, also before the first start.
+
+## Pages of games in the stores
+
+`shop.py` opens the page in the program that serves this copy (`steam://store/<id>`, `com.epicgames.launcher://store/p/<page>`, Galaxy's
+`goggalaxy://openStoreUrl/<address>`), else in the browser. Epic names no page in the data of a game. Its public list knows two thirds, PCGamingWiki
+nearly all others; the rest get a search in the browser, because Epic's program ignores the address of a search. Checked by hand: Windows Steam,
+Mac Epic. Windows Epic asks for its own sign-in first. Galaxy not tried.

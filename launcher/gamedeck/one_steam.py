@@ -128,10 +128,10 @@ def start_windows():
         return steam_client.start()
 
 
-def open_windows():
+def open_windows(*url):
     with _change:
         make_way()
-        steam_client.open_window()
+        steam_client.open_window(*url)
 
 
 def to_mac():

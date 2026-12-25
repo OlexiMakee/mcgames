@@ -2,7 +2,7 @@
 import {BACKENDS, STORES} from "./i18n.js";
 import {el} from "./dom.js";
 import {icon} from "./icons.js";
-import {S, T} from "./state.js";
+import {S, T, act} from "./state.js";
 
 // Length of play in hours and minutes.
 export const time = s =>
@@ -37,16 +37,30 @@ export const isRunning = g => S.running_games.includes(g.key) || S.starting === 
 // Where the game runs, where it was bought and which launcher it starts through. The list itself comes from the rules.
 const MARK = {mac: "native", windows: "panes"};
 const markName = id => ({mac: "Mac", windows: "Windows"})[id] || STORES[id] || T.app[id];
-export const marks = g =>
+// `shop`: the mark of the store is a button that opens the game's page there.
+export const marks = (g, shop) =>
   el(
     "span",
     {
       className: "marks",
-      role: "img",
+      role: shop ? "group" : "img",
       "aria-label": g.marks.map(markName).join(", "),
       title: g.marks.map(markName).join(", "),
     },
-    g.marks.map(id => icon(MARK[id] || id)),
+    g.marks.map(id =>
+      shop && STORES[id]
+        ? el(
+            "button",
+            {
+              className: "shop",
+              title: T.openShop(STORES[id]),
+              "aria-label": T.openShop(STORES[id]),
+              onclick: act("shop", {key: g.key}, name => T.shopOpening(STORES[id], !!name)),
+            },
+            icon(id),
+          )
+        : icon(MARK[id] || id),
+    ),
   );
 export const loading = key => !!S.downloads[key] && !S.downloads[key].stopped;
 export const nameOf = key => S.games.find(g => g.key === key)?.name || key;

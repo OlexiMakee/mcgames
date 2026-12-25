@@ -37,6 +37,14 @@ Name of the translator from DirectX to Metal.
 - Words (`i18n.js`): `standard`
 - Shown: standard
 
+## format.js marks: `shop`: the mark of the store is a button that opens the game's page there
+
+`shop`: the mark of the store is a button that opens the game's page there.
+
+- Actions: `shop`
+- Words (`i18n.js`): `openShop`
+- Shown: Open the game's page in …
+
 ## format.js langName: Name of a language in the language of the page
 
 Name of a language in the language of the page.

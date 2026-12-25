@@ -166,7 +166,8 @@ class Clients:
             inst.get(k, {}).get("where") == "windows" for k in self.running.games(installed=inst)
         )
 
-    def open(self, name):
+    def open(self, name, url=None):
+        """`url`: a page it shows, in the form that this program understands."""
         if not self.installed().get(name):
             raise RuntimeError("client_missing")
         if CLIENTS[name][0] == "mac":
@@ -176,7 +177,8 @@ class Clients:
                         raise RuntimeError("game_is_running")
                     one_steam.to_mac()
             event("client_open", client=name)
-            return subprocess.run(["/usr/bin/open", mac_app(name)], check=True, timeout=20)
+            what = ["-a", mac_app(name), url] if url else [mac_app(name)]
+            return subprocess.run(["/usr/bin/open", *what], check=True, timeout=20)
         with self.lock:
             if self.windows_busy():
                 raise RuntimeError("game_is_running")
@@ -185,7 +187,7 @@ class Clients:
             event("client_open", client=name)
             self.opened[name] = time.time()
             if name == "steam":
-                return one_steam.open_windows()
+                return one_steam.open_windows(*([url] if url else []))
             engine.ensure_registered()
             apps.prepare(name)
             exe = apps.program(name, engine.folder())
@@ -194,10 +196,15 @@ class Clients:
 
             def start():
                 self.end_leftovers(name)
-                engine.start("client-" + name, exe)
+                engine.start("client-" + name, exe, *self.page(name, url))
 
             start()
             threading.Thread(target=self.second_try, args=(name, start), daemon=True).start()
+
+    @staticmethod
+    def page(name, url):
+        """Arguments with which the program registered itself for such addresses."""
+        return [] if not url else ["/urlProtocol=" + url] if name == "gog" else [url]
 
     @staticmethod
     def end_leftovers(name):

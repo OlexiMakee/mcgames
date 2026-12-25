@@ -348,8 +348,8 @@ def arguments(ev, curated, hw, engine, where):
 
 
 def marks(game, ev, where):
-    """Icons of the card. A Mac game needs nothing else, so it has one; a Windows game shows its store and launchers."""
-    return ["mac"] if where == "mac" else ["windows", game.get("store"), *launchers(game, ev)]
+    """Icons of the card: where it runs, its store, and the launchers that a Windows game needs besides."""
+    return [where, game.get("store"), *(launchers(game, ev) if where == "windows" else [])]
 
 
 def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engine=None):

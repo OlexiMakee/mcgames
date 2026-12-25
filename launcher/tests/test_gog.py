@@ -73,9 +73,13 @@ def test_gog_library_reads_every_page_and_only_its_own_games():
         "content_system_compatibility": {"windows": True, "osx": False},
         "images": {"logo2x": "//i/x.jpg"},
     }
-    assert gog.product(game) == {"name": "X", "mac": False, "windows": True, "art": "https://i/x.jpg"} and gog.product(
-        {**game, "game_type": "dlc"}
-    ) == {"skip": True}
+    assert gog.product(game) == {
+        "name": "X",
+        "mac": False,
+        "windows": True,
+        "art": "https://i/x.jpg",
+        "page": None,
+    } and gog.product({**game, "game_type": "dlc"}) == {"skip": True}
 
 
 def test_gog_download_numbers(tmp_path):

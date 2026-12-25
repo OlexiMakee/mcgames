@@ -323,7 +323,7 @@ def test_directx9_game_uses_the_only_translator_there_is():
 def test_marks_of_a_card_come_from_data():
     ev = {**NONE, "pcgw": pcgw(d3d=[11], apps={"steam": ["ubisoft"], "epic": ["rockstar"]})}
     marks = lambda game, ev=ev: rules.profile(game, ev, HW)["marks"]
-    assert marks({"name": "X", "mac": True, "store": "steam"}) == ["mac"]
+    assert marks({"name": "X", "mac": True, "store": "steam"}) == ["mac", "steam"]
     assert marks({**WIN, "store": "steam"}) == ["windows", "steam", "ubisoft"]
     assert marks({**WIN, "store": "epic"}) == ["windows", "epic", "rockstar"]
     # Epic names the launcher itself, also for a game without a wiki page, and it is not shown twice.
