@@ -90,7 +90,7 @@ compat.py. [gamedeck/compat.py](../gamedeck/compat.py)
 
 - `norm`
 - `clean_title`
-- `title_variants`
+- `title_variants`: Spellings to ask a wiki for. "|" separates titles in its requests, so only what stands before it is used
 - `template`: Fields of the first {{name ...}} wiki template, nested templates kept inside values
 - `plain`
 - `d3d_versions`

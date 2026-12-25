@@ -75,3 +75,8 @@ def test_highball_players_reports(tmp_path, monkeypatch):
     ]
     found = compat.Evidence(tmp_path).for_game("epic:x", {"name": "Some Game", "appid": None})["players"]
     assert found == got and "user" not in found[0]
+
+
+def test_a_bar_in_a_title_does_not_stop_the_refresh():
+    assert compat.title_variants("Keylocker | Turn Based Cyberpunk Action") == ["Keylocker"]
+    assert compat.title_variants("| Bar") == ["Bar"] and compat.title_variants("|") == []

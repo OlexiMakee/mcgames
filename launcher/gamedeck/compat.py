@@ -48,7 +48,8 @@ def clean_title(name):
 
 
 def title_variants(name):
-    t = clean_title(name)
+    """Spellings to ask a wiki for. "|" separates titles in its requests, so only what stands before it is used."""
+    t = clean_title(clean_title(name).strip("| ").split("|")[0])
     small = {"of", "the", "and", "in", "a", "to", "for", "on"}
     words = t.lower().split(" ")
     cased = " ".join(
@@ -337,7 +338,7 @@ def _wiki_pass(api, parse, want, cache, matches, save):
     for n in range(4):
         titles = [names[k][n] for k in order if k not in tried and n < len(names[k])]
         _fetch(api, list(dict.fromkeys(titles)), keep)
-    for k in [k for k in order if k not in tried][:SEARCH_BUDGET]:
+    for k in [k for k in order if k not in tried and names[k]][:SEARCH_BUDGET]:
         r = query(api, action="query", list="search", srsearch=names[k][-1], srlimit=3, format="json")
         titles = [x["title"] for x in r.get("query", {}).get("search", []) if "|" not in x["title"]]
         found = _pages(api, titles) if titles else {}
