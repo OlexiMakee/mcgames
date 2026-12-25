@@ -6,9 +6,9 @@ Written by `tools/map.py`, not by hand.
 
 `GET /api/state`. [web/state.js](../web/state.js)
 
-## Action live: live, used in app.js
+## Action live: live, used in app.js, state.js
 
-`GET /api/live`. [web/app.js](../web/app.js)
+`GET /api/live`. [web/app.js](../web/app.js), [web/state.js](../web/state.js)
 
 ## Action game: game, used in state.js
 

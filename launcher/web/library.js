@@ -1,7 +1,7 @@
 // The middle of the window: the cards or the settings.
 import {el} from "./dom.js";
 import {S, T, act, ui} from "./state.js";
-import {art, download, lastPlayed, marks, isRunning, loading, translator} from "./format.js";
+import {art, doing, download, isRunning, lastPlayed, loading, marks, ring, translator} from "./format.js";
 import {VIEWS} from "./side.js";
 import {settings} from "./settings.js";
 import {guide} from "./setup.js";
@@ -33,10 +33,10 @@ function games() {
 
 // Corner of a card: installed, downloading, starts, runs, or its score.
 function status(g) {
-  if (S.removing === g.key) return T.removing;
-  if (S.starting === g.key) return T.isStarting;
+  const now = doing(g.key);
+  if (now) return [ring(now.p, now.look), now.text];
   if (isRunning(g)) return T.isRunning;
-  if (loading(g.key) || (g.installed && !g.installed.ready)) return T.loading;
+  if (g.installed && !g.installed.ready) return T.loading;
   return g.installed ? T.isInstalled : g.score != null ? `${g.score}/100` : "";
 }
 

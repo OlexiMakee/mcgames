@@ -45,6 +45,17 @@ Name of the translator from DirectX to Metal.
 - Words (`i18n.js`): `openShop`
 - Shown: Open the game's page in …
 
+## format.js ring: Something goes on: a quiet turning ring, or one that fills when the share is known
+
+Something goes on: a quiet turning ring, or one that fills when the share is known. Words beside it say what.
+
+## format.js doing: What happens to a game now besides playing: {text, p, look}, or null
+
+What happens to a game now besides playing: {text, p, look}, or null. A share is shown only when the store tells one.
+
+- Words (`i18n.js`): `startAsks`, `isStarting`, `loadIdle`, `loading`
+- Shown: waits for your answer in Steam; starting; download is paused; downloading
+
 ## format.js langName: Name of a language in the language of the page
 
 Name of a language in the language of the page.

@@ -81,8 +81,8 @@ Removal of a game, after a question.
 Space that an installed game takes, its folder in Finder, removal.
 
 - Actions: `files`
-- Words (`i18n.js`): `takes`, `openFiles`, `removing`, `uninstall`
-- Shown: Takes … GB; Open in Finder; removing; Uninstall
+- Words (`i18n.js`): `takes`, `openFiles`, `uninstall`
+- Shown: Takes … GB; Open in Finder; Uninstall
 
 ## game.js star: The mark goes to every store where the person owns the game; the note says to which
 

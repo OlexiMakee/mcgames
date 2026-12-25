@@ -12,6 +12,8 @@ import {
   loading,
   marks,
   progress,
+  removing,
+  ring,
   shortName,
   time,
   translator,
@@ -227,7 +229,7 @@ async function uninstall(d) {
 // Space that an installed game takes, its folder in Finder, removal.
 function files(d) {
   const mine = isRunning(d),
-    gone = S.removing === d.key;
+    gone = removing(d.key);
   return el(
     "div",
     {className: "row"},
@@ -237,11 +239,11 @@ function files(d) {
       "button",
       {
         className: "danger",
-        disabled: mine || !!S.removing,
+        disabled: mine || !!gone || Object.values(S.removing).includes("works"),
         title: mine ? T.error.game_is_running : "",
         onclick: () => uninstall(d),
       },
-      gone ? T.removing : T.uninstall,
+      gone ? [ring(null, S.removing[d.key]), gone] : T.uninstall,
     ),
   );
 }
@@ -286,10 +288,16 @@ function mainButton(d, busy) {
       "button",
       {
         className: "main",
-        disabled: !ready || !!S.starting || S.removing === d.key,
+        disabled: !ready || !!S.starting || !!S.removing[d.key],
         onclick: act("launch", {key: d.key, replace: !!busy}, () => T.starting(d.name)),
       },
-      S.starting === d.key ? T.isStarting : !ready ? T.stillLoading : busy ? T.replaceGame(shortName(busy)) : T.play,
+      S.starting === d.key
+        ? [ring(), T.isStarting]
+        : !ready
+          ? T.stillLoading
+          : busy
+            ? T.replaceGame(shortName(busy))
+            : T.play,
     );
   return el(
     "button",

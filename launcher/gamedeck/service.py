@@ -140,7 +140,7 @@ class Service:
             "steam_asks": self.running.steam_asks,
             "start_error": self.running.start_error,
             "downloads": downloads,
-            "removing": self.games.removing,
+            "removing": self.games.removals.state(rows, inst),
             "component": self.components.state(rows),
             "setup_job": self.parts.job,
             "toolkit": self.toolkit.job,

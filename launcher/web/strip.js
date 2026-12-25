@@ -1,8 +1,9 @@
 // The bar at the bottom: the running game, downloads, the stores' own programs, Kill all. Icons first; words on hover.
 import {el} from "./dom.js";
 import {icon} from "./icons.js";
-import {S, T, act, call, load, redraw, say} from "./state.js";
-import {dlText, loading, nameOf, shortName} from "./format.js";
+import {S, T, act, redraw, ui} from "./state.js";
+import {dlText, doing, loading, nameOf, ring, shortName} from "./format.js";
+import {show} from "./game.js";
 
 const tool = (sign, name, onclick, on) =>
   el("button", {className: "face" + (on ? " on" : ""), title: name, "aria-label": name, onclick}, icon(sign));
@@ -20,7 +21,11 @@ function game() {
     rest = S.running_games.filter(k => k !== r?.key).map(k => [el("b", {}, nameOf(k)), quit(k)]);
   if (!r)
     return S.starting
-      ? [el("b", {}, nameOf(S.starting)), el("span", {}, S.steam_asks ? T.steamAsks : T.isStarting)]
+      ? [
+          ring(null, S.steam_asks ? "asks" : ""),
+          el("b", {}, nameOf(S.starting)),
+          el("span", {}, S.steam_asks ? T.steamAsks : T.isStarting),
+        ]
       : rest;
   const l = r.live || {};
   return [
@@ -46,15 +51,17 @@ const chip = (key, name, look, face, card, onclick) =>
   );
 const line = (text, soft) => el("p", {className: soft ? "soft" : ""}, text);
 
-// A download in the bottom bar, as a ring that fills.
-function download(key) {
-  const p = Math.floor(Math.min(100, S.downloads[key].percent || 0));
+// A download or a removal on the left side: a ring, the game and the state in words. From the third one on only the ring,
+// the rest is in its card. A press opens the game's page.
+function job(key, i) {
+  const now = doing(key);
   return chip(
-    "dl-" + key,
-    shortName(key),
-    "load",
-    [el("i", {className: "ring", style: `--p:${p}`}), icon("load")],
-    [line(dlText(key))],
+    "job-" + key,
+    `${shortName(key)}: ${now.text}`,
+    "load job",
+    [ring(now.p, now.look), i < 2 && el("b", {}, shortName(key)), i < 2 && el("span", {}, now.text)],
+    [line(loading(key) ? dlText(key) : S.removing[key] === "asks" ? T.uninstallSteam : T.removingNow)],
+    () => ui.open !== key && show(key),
   );
 }
 
@@ -66,7 +73,11 @@ function client(c) {
     c.id,
     T.app[c.id],
     [c.on && "on", alert && "alert", c.opening && "opening"].filter(Boolean).join(" "),
-    [icon(c.id.replace("mac_", "")), el("span", {className: "side"}, icon(c.side === "mac" ? "native" : "panes"))],
+    [
+      c.opening && ring(),
+      icon(c.id.replace("mac_", "")),
+      el("span", {className: "side"}, icon(c.side === "mac" ? "native" : "panes")),
+    ],
     [
       c.opening
         ? line(T.clientOpening(T.app[c.id]))
@@ -122,18 +133,11 @@ export function clientButtons(c) {
 
 // The bottom bar.
 export function strip() {
-  const loads = Object.keys(S.downloads).filter(loading);
+  const jobs = [...Object.keys(S.removing), ...Object.keys(S.downloads).filter(k => loading(k) && !S.removing[k])];
   return [
     el("div", {key: "game", className: "now"}, game()),
-    el(
-      "div",
-      {key: "chips", className: "chips"},
-      loads.map(download),
-      loads.length > 0 && S.clients.length > 0 && el("hr"),
-      S.clients.map(client),
-      el("hr"),
-      killAll(),
-    ),
+    el("div", {key: "jobs", className: "chips jobs"}, jobs.map(job)),
+    el("div", {key: "chips", className: "chips"}, S.clients.map(client), el("hr"), killAll()),
   ];
 }
 

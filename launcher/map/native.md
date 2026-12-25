@@ -124,7 +124,7 @@ Written by `tools/map.py`, not by hand.
 - func `play`
 - func `listen`
 
-## windows.swift: windows -> {"pids": processes with a real window on the screen, "front": the one whose window is on top, or 0}
+## windows.swift: windows -> {"pids": processes with a real window on the screen, "front": the one whose window is on top, or 0, "questions": {window: process} of windows as small as a question, on any desktop}
 
 [native/windows.swift](../native/windows.swift)
 

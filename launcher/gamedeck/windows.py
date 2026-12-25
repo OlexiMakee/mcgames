@@ -9,7 +9,7 @@ import time
 from .paths import ROOT
 
 TOOL = ROOT / "native/bin/windows"
-_seen = {"at": 0.0, "pids": None, "front": 0}
+_seen = {"at": 0.0, "pids": None, "front": 0, "questions": {}}
 
 
 def pids(max_age=3):
@@ -19,8 +19,9 @@ def pids(max_age=3):
             out = subprocess.run([str(TOOL)], capture_output=True, text=True, timeout=10, check=True).stdout
             now = json.loads(out)
             _seen["pids"], _seen["front"] = set(now["pids"]), now["front"]
+            _seen["questions"] = now.get("questions", {})
         except OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError:
-            _seen["pids"], _seen["front"] = None, 0
+            _seen["pids"], _seen["front"], _seen["questions"] = None, 0, {}
         _seen["at"] = time.monotonic()
     return _seen["pids"]
 
@@ -34,3 +35,10 @@ def shown(rows, pattern, max_age=3):
 def front(rows, pattern, max_age=3):
     """Is the window on top one of a program whose path matches?"""
     return pids(max_age) is not None and any(r[0] == _seen["front"] and re.search(pattern, r[3], re.I) for r in rows)
+
+
+def questions(rows, pattern, max_age=3):
+    """Ids of the windows, small as a question is, of programs whose path matches."""
+    pids(max_age)
+    mine = {r[0] for r in rows if re.search(pattern, r[3], re.I)}
+    return {w for w, pid in _seen["questions"].items() if pid in mine}

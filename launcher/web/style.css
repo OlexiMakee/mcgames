@@ -744,13 +744,25 @@ th {
   background: var(--good);
   border: 2px solid var(--card);
 }
-.chip.opening .face {
-  animation: wait 1s infinite alternate;
+.jobs {
+  margin: 0;
+  min-width: 0;
 }
-@keyframes wait {
-  to {
-    opacity: 0.35;
-  }
+.jobs:empty,
+.now:empty {
+  display: none;
+}
+#run .job .face {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+.jobs .pop {
+  left: 0;
+  right: auto;
 }
 #run .sure .face {
   background: #b91c1c;
@@ -759,13 +771,62 @@ th {
 .chip.alert .face::after {
   background: var(--warn);
 }
+/* Work in progress: a ring that fills, or a quarter that turns when nobody knows how much is left. */
 .ring {
-  position: absolute;
-  inset: 1px 2px;
+  --p: 25;
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: conic-gradient(var(--good) calc(var(--p) * 1%), var(--line) 0);
+  color: var(--good);
+  background: conic-gradient(currentColor calc(var(--p) * 1%), color-mix(in srgb, currentColor 22%, #0000) 0);
   mask: radial-gradient(closest-side, #0000 calc(100% - 3px), #000 calc(100% - 2px));
   -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 3px), #000 calc(100% - 2px));
+}
+.ring.turns {
+  animation: turn 1.4s linear infinite;
+}
+.ring.asks {
+  color: var(--warn);
+}
+.meta .ring {
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+button .ring:not(:only-child),
+p .ring {
+  margin-right: 7px;
+  vertical-align: -2px;
+}
+button.main .ring {
+  color: inherit;
+}
+#run .face .ring {
+  margin: 0;
+}
+.chip.opening .ring {
+  position: absolute;
+  inset: 1px 2px;
+  width: auto;
+  height: auto;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring.turns {
+    animation: breathe 1.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.4;
+  }
 }
 /* The gap belongs to the card, so the pointer can cross it. */
 .pop {

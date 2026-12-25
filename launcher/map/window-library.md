@@ -10,8 +10,8 @@ The score says how well a Windows game runs here, so Mac games go after them.
 
 Corner of a card: installed, downloading, starts, runs, or its score.
 
-- Words (`i18n.js`): `removing`, `isStarting`, `isRunning`, `loading`, `isInstalled`
-- Shown: removing; starting; running; downloading; installed
+- Words (`i18n.js`): `isRunning`, `loading`, `isInstalled`
+- Shown: running; downloading; installed
 
 ## library.js library: -> {name, count, content}
 

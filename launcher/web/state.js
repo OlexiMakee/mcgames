@@ -56,6 +56,15 @@ export async function load() {
 export const act = (path, body, done) => async ev => {
   const b = ev?.currentTarget;
   if (b) b.disabled = true;
+  // Some work answers only when it is done; the page shows at once that it has begun.
+  const begun = setTimeout(async () => {
+    try {
+      put(await call("live"));
+      redraw();
+    } catch {
+      /* The answer of the work itself tells what is wrong. */
+    }
+  }, 250);
   try {
     const reply = await call(path, body || {});
     await load();
@@ -63,6 +72,7 @@ export const act = (path, body, done) => async ev => {
   } catch (e) {
     say(T.error[e.code] || T.error.failed);
   } finally {
+    clearTimeout(begun);
     if (b) b.disabled = !!b.props?.disabled;
   }
 };

@@ -2,7 +2,7 @@
 import {el} from "./dom.js";
 import {icon} from "./icons.js";
 import {S, T, flip, redraw, say, ui} from "./state.js";
-import {day, loading} from "./format.js";
+import {day, loading, ring} from "./format.js";
 import {fade} from "./motion.js";
 import {close} from "./game.js";
 
@@ -116,7 +116,7 @@ function machine() {
           {className: d.free < 5e10 ? "meter low" : "meter"},
           el("i", {}, el("i", {style: `width:${Math.round(100 * (1 - d.free / d.total))}%`})),
         ),
-        lines([S.busy.refresh ? T.refreshing : S.refreshed ? T.refreshed(day(S.refreshed)) : T.noBase]),
+        lines([S.busy.refresh ? [ring(), T.refreshing] : S.refreshed ? T.refreshed(day(S.refreshed)) : T.noBase]),
       ),
     ),
   );

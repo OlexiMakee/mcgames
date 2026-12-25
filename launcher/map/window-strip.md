@@ -22,9 +22,12 @@ Left side of the bottom bar: the game that starts or runs, and what it waits for
 
 An icon that opens a small card above itself while the pointer or the keyboard is on it.
 
-## strip.js download: A download in the bottom bar, as a ring that fills
+## strip.js job: A download or a removal on the left side: a ring, the game and the state in words
 
-A download in the bottom bar, as a ring that fills.
+A download or a removal on the left side: a ring, the game and the state in words. From the third one on only the ring, the rest is in its card. A press opens the game's page.
+
+- Words (`i18n.js`): `uninstallSteam`, `removingNow`
+- Shown: Confirm once more in the Steam window.; The files are being deleted.
 
 ## strip.js client: A store's program in the bottom bar: is it open, what for, open or close it
 

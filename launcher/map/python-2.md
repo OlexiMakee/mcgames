@@ -62,6 +62,18 @@ recipes.py. [gamedeck/recipes.py](../gamedeck/recipes.py)
 - `load`
 - `of`
 
+## removals.py: Games that are being removed
+
+removals.py. [gamedeck/removals.py](../gamedeck/removals.py)
+
+- `questions`
+- class `Removals`:
+- `Removals.begin`
+- `Removals.end`
+- `Removals.ask`: Steam was told
+- `Removals.state`: {key: "works" or "asks"}
+- `Removals.over`: The person said no, or no question ever came
+
 ## remove.py: Taking McGames off this Mac
 
 remove.py. [gamedeck/remove.py](../gamedeck/remove.py)
@@ -338,6 +350,7 @@ windows.py. [gamedeck/windows.py](../gamedeck/windows.py)
 - `pids`: Set of process ids, or None when macOS could not be asked
 - `shown`: Does a program whose path matches have a window?
 - `front`: Is the window on top one of a program whose path matches?
+- `questions`: Ids of the windows, small as a question is, of programs whose path matches
 
 ## windows_input.py: Old Windows games that see the controller but neither know its buttons nor use it by themselves, from recipes/controller.json
 

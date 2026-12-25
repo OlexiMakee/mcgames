@@ -62,6 +62,22 @@ export const marks = (g, shop) =>
         : icon(MARK[id] || id),
     ),
   );
+// Something goes on: a quiet turning ring, or one that fills when the share is known. Words beside it say what.
+export const ring = (p, look = "") =>
+  el("i", {className: `ring ${p == null ? "turns" : ""} ${look}`, style: p == null ? "" : `--p:${p}`});
+const DOING = {works: "removing", asks: "removingAsks"};
+export const removing = key => T[DOING[S.removing[key]]];
+const share = key => Math.floor(Math.min(100, S.downloads[key].percent || 0));
+// What happens to a game now besides playing: {text, p, look}, or null. A share is shown only when the store tells one.
+export function doing(key) {
+  if (S.removing[key]) return {text: removing(key), look: S.removing[key] === "asks" ? "asks" : ""};
+  if (S.starting === key) return S.steam_asks ? {text: T.startAsks, look: "asks"} : {text: T.isStarting};
+  if (!loading(key)) return null;
+  const d = S.downloads[key],
+    known = d.total && d.done;
+  if (d.idle) return {text: known ? `${T.loadIdle}, ${share(key)}%` : T.loadIdle, p: share(key)};
+  return known ? {text: `${T.loading} ${share(key)}%`, p: share(key)} : {text: T.loading};
+}
 export const loading = key => !!S.downloads[key] && !S.downloads[key].stopped;
 export const nameOf = key => S.games.find(g => g.key === key)?.name || key;
 export const shortName = key => nameOf(key).split(/: | [—–-] /)[0];

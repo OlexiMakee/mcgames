@@ -50,7 +50,7 @@ def test_a_running_game_is_not_removed(monkeypatch):
             g.uninstall(key)
     now.clear()
     g.uninstall("epic:a")
-    assert removed == ["epic:a"] and g.removing is None
+    assert removed == ["epic:a"] and g.removals.now == {}
 
 
 def test_every_store_can_do_the_same():

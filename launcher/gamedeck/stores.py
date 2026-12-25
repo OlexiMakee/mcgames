@@ -4,7 +4,7 @@ launch_mac(key, game, language)
 launch_windows(key, game, inst, profile, exe, language)  -> None when started; a function that starts it when the
                                                             caller must first clean up the Rockstar launcher
 install(key, game, profile, language)
-uninstall(key, game, inst)
+uninstall(key, game, inst)  -> None when it is gone; the store's small windows before it began to ask the person
 size(game, profile, language)  -> {disk, download, about} of what install would bring, None if unknown"""
 
 import json
@@ -12,7 +12,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import apps, engine, epic, gog, hud, languages, one_steam, steam, steam_client
+from . import apps, engine, epic, gog, hud, languages, one_steam, removals, steam, steam_client
+from .monitor import processes
 from .proc import log_file, spawn, to_trash, wait_until
 
 
@@ -61,9 +62,11 @@ class Steam:
         url = "steam://uninstall/%d" % g["appid"]
         if inst["where"] == "mac":
             one_steam.to_mac()
-            return open_url(url)
-        one_steam.start_windows()
-        steam_client.tell(url)
+        else:
+            one_steam.start_windows()
+        before = removals.questions(inst["where"], processes())
+        open_url(url) if inst["where"] == "mac" else steam_client.tell(url)
+        return before
 
 
 class Epic:

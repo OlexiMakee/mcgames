@@ -208,3 +208,11 @@ ignored, so the recipe writes `kexengine.cfg`, also before the first start.
 `goggalaxy://openStoreUrl/<address>`), else in the browser. Epic names no page in the data of a game. Its public list knows two thirds, PCGamingWiki
 nearly all others; the rest get a search in the browser, because Epic's program ignores the address of a search. Checked by hand: Windows Steam,
 Mac Epic. Windows Epic asks for its own sign-in first. Galaxy not tried.
+
+## What goes on, in the bottom bar
+
+One function, `doing` in `web/format.js`, says what happens to a game (starts, downloads, is removed), for the bar, the cards and the buttons. The ring
+fills when the store tells the share, else a quarter of it turns; a download that stands still does not turn. Steam's log tells of a yes to its question
+about a removal but not of a no, so `removals.py` watches the question itself: a new small window of Steam (648x224), found by size, because macOS gives
+window titles only to programs that may record the screen. Closed and the game still there after 10 seconds = no. Tried with Windows Steam; not with the
+Mac's.

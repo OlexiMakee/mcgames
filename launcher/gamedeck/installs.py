@@ -3,7 +3,7 @@
 import threading
 import time
 
-from . import apps, choices, engine, engine_toolkit, epic, gog, library, setup, sizes, updates
+from . import apps, choices, engine, engine_toolkit, epic, gog, library, one_steam, removals, setup, sizes, updates
 from .monitor import processes, windows_free
 from .paths import CACHE
 from .proc import run, wait_until
@@ -14,7 +14,7 @@ class Games:
     def __init__(self, running, profiles, game_languages, stores):
         self.running, self.profiles, self.languages, self.stores = running, profiles, game_languages, stores
         self.lock = threading.Lock()
-        self.removing = None  # Key of the game that is being removed
+        self.removals = removals.Removals()
 
     def install(self, key):
         g = library.load()["games"][key]
@@ -32,15 +32,20 @@ class Games:
             raise RuntimeError("not_installed")
         with self.lock:
             now = self.running.starting
-            if self.removing or key in self.running.games() or now and now["key"] == key:
+            if None in self.removals.now.values() or key in self.running.games() or now and now["key"] == key:
                 raise RuntimeError("game_is_running")
-            self.removing = key
+            self.removals.begin(key)
         try:
             event("uninstall", key=key, where=inst["where"])
             sizes.remember(key, inst)
-            self.stores[g["store"]].uninstall(key, g, inst)
-        finally:
-            self.removing = None
+            before = self.stores[g["store"]].uninstall(key, g, inst)
+        except BaseException:
+            self.removals.end(key)
+            raise
+        if before is None:
+            self.removals.end(key)
+        else:
+            self.removals.ask(key, inst["where"], before)
 
     @staticmethod
     def downloads(installed):
@@ -56,6 +61,11 @@ class Games:
             for k, i in installed.items()
             if not i["ready"] and k.startswith("steam:")
         }
+        for side in {installed[k]["where"] for k in out}:
+            if not one_steam.downloading(side, installed):  # Paused, or Steam is closed
+                for k in out:
+                    if installed[k]["where"] == side:
+                        out[k]["idle"] = True
         # Logs of finished games stay on the disk; only the others are worth asking about.
         logs = [x for x in (CACHE / "run").glob("epic-*.log") if "epic:" + x.stem[5:] not in installed]
         active = epic.installing() if logs else set()
