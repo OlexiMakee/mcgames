@@ -56,6 +56,8 @@ def test_uninstall_that_leaves_files_is_reported(epic_home, monkeypatch):
     said = "Deleting failed, please remove /g/A manually."
     with pytest.raises(RuntimeError, match="uninstall_incomplete"):
         epic.uninstall("A")
+    said = "OSError(66, 'Directory not empty')\nDeleting failed, please remove manually."
+    epic.uninstall("A")  # Only what the game made itself is left.
 
 
 def test_games_that_epics_launcher_installed(tmp_path):
@@ -158,3 +160,10 @@ def test_favourites_stay_when_epic_does_not_answer(monkeypatch):
     monkeypatch.setattr(epic, "online_favorites", silent)
     monkeypatch.setattr(epic, "event", lambda *a, **k: None)
     assert epic.favorites() is None
+
+
+def test_games_for_phones_have_no_copy_for_a_mac():
+    made_for = lambda *platforms: {"releaseInfo": [{"platform": [x]} for x in platforms]}
+    assert epic.only_phones(made_for("Android")) and epic.only_phones(made_for("Android", "IOS"))
+    assert not epic.only_phones(made_for("Android", "Windows")) and not epic.only_phones(made_for("Mac"))
+    assert not epic.only_phones({}) and not epic.only_phones({"releaseInfo": [{}]})

@@ -96,11 +96,22 @@ def write(path, text, enc):
     files.replace(path, text.encode(enc, "surrogateescape" if enc != "utf-16" else "strict"))
 
 
-def replace(folder, edits):
-    """Fixed one-line edits of a game's own text file, such as which DirectX its launcher picks."""
+def replace(folder, edits, home=None, size=None):
+    """Fixed one-line edits of a game's own text file, such as which DirectX its launcher picks. An edit with `home` is
+    for a file in the person's Windows folder; the game makes that one at its first start, so it is begun here. `size`
+    of the monitor stands in for {w} and {h}."""
     done = False
     for e in edits:
-        p = Path(folder) / e["file"]
+        if "{w}" in e["new"]:
+            if not size:
+                continue
+            e = {**e, "new": e["new"].replace("{w}", str(size[0])).replace("{h}", str(size[1]))}
+        p = Path(home if e.get("home") else folder) / e["file"]
+        if e.get("home") and not p.exists():
+            p.parent.mkdir(parents=True, exist_ok=True)
+            write(p, e["new"] + "\n", "utf-8")
+            done = True
+            continue
         text, enc = read(p) if p.exists() else ("", "utf-8")
         if text.count(e["old"]) == 1:
             write(p, text.replace(e["old"], e["new"]), enc)

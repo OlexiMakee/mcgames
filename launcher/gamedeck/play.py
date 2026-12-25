@@ -14,8 +14,10 @@ from . import (
     choices,
     clients,
     displays,
+    dosbox,
     engine,
     epic,
+    gog,
     graphics,
     hardware,
     hud,
@@ -129,7 +131,12 @@ class Player:
             rockstar.prepare_game(inst["dir"])
         bottle.no_crash_window()
         sound.write(key)
-        graphics.replace(inst["dir"], p["replace"])
+        if g["store"] == "gog":
+            gog.complete(inst["dir"])
+        dosbox.prepare(inst["dir"])
+        d = displays.choose(displays.connected(), choices.display(key)) if p["replace"] else None
+        size = (d["width"], d["height"]) if d else None
+        graphics.replace(inst["dir"], p["replace"], bottle.users_dir(), size)
         self.profiles.write_graphics(key, inst, p)
         try:
             windows_input.prepare(key, bottle.users_dir(), hardware.gamepads())

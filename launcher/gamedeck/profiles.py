@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from . import bottle, choices, compat, engine, graphics, hardware, history, library, recipes, rules
+from . import bottle, choices, compat, engine, graphics, hardware, history, library, pe, recipes, rules
 from .store import event
 
 HELPER_EXE = re.compile(r"redist|setup|unins|crash|report|install|dxweb|dotnet|cleanup|launcher|touchup", re.I)
@@ -17,22 +17,14 @@ def main_exe(folder, known=()):
         if p.name.lower() in names:
             return p
     main = [p for p in exes if not HELPER_EXE.search(p.name)] or exes
+    # Noita keeps a larger noita_dev.exe beside its noita.exe.
+    named = [p for p in main if p.parent == Path(folder) and p.stem.lower() == Path(folder).name.lower()]
+    if named:
+        return named[0]
     # Valve's games keep larger editor tools in bin beside the small hl2.exe.
     top = [p for p in main if p.parent == Path(folder)]
     main = [p for p in main if p.parent != Path(folder) / "bin"] if top else main
     return max(main, key=lambda p: (p.stat().st_size, str(p)), default=None)
-
-
-def pe_bits(path):
-    """32 or 64 from the header of a Windows program, None if it is not one."""
-    try:
-        with open(path, "rb") as f:
-            f.seek(0x3C)
-            f.seek(int.from_bytes(f.read(4), "little"))
-            head = f.read(6)
-    except OSError:
-        return None
-    return {0x14C: 32, 0x8664: 64}.get(int.from_bytes(head[4:6], "little")) if head[:4] == b"PE\0\0" else None
 
 
 class Profiles:
@@ -67,13 +59,13 @@ class Profiles:
         )
 
     def with_bits(self, key, game, inst):
-        """The program's own header is more reliable than the wiki. Read once, when the game is complete."""
+        """What the program says about itself. Read once, when the game is complete."""
         if not inst or inst["where"] != "windows" or not inst.get("ready"):
             return inst
         if key not in self.bits:
             exe = self.exe_of(key, game, inst) if Path(inst["dir"]).is_dir() else None
-            self.bits[key] = pe_bits(exe) if exe else None
-        return {**inst, "bits": self.bits[key]}
+            self.bits[key] = (pe.bits(exe), pe.direct3d(exe)) if exe else (None, [])
+        return {**inst, "bits": self.bits[key][0], "own_d3d": self.bits[key][1]}
 
     def launchers(self, key, game, inst):
         """Programs that an installed game starts through. Kept, because the rules are too slow for every poll."""

@@ -61,3 +61,10 @@ def test_fps_is_reported_for_each_group_of_settings():
     got = [(g["level"], g["fps_cap"], g["fps_avg"]) for g in s["by_settings"]]
     assert got == [("medium", 30, 30), ("medium", None, 45), ("high", None, 38)]
     assert (s["fps_avg"], s["fps_cap"]) == (30, 30)
+
+
+def test_an_old_screen_size_is_named_as_the_reason():
+    line = '0fbc:err:system:NtUserChangeDisplaySettings Changing L"DISPLAY1" display settings returned -2.'
+    lost = session(seconds=6, exit="early", log=advisor.scan_log([line]))
+    assert codes(lost, {}, HW) == [("screen_mode", None)]
+    assert "screen_mode" not in advisor.scan_log([line.replace("-2", "0")])

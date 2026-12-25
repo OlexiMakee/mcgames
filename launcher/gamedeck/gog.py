@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import urllib.request
 from pathlib import Path
@@ -251,6 +252,20 @@ def installed(bottle):
                 except OSError, ValueError, KeyError:
                     continue  # It is being written or removed right now.
     return out
+
+
+def complete(folder):
+    """The settings files that a game is meant to change, such as those of DOSBox. GOG's installer copies them out of a
+    folder of their own, gogdl leaves them there. Only the missing ones: the others hold the person's settings."""
+    folder, done = Path(folder), 0
+    for app in folder.glob("gog-support/*/app"):
+        for src in app.rglob("*"):
+            to = folder / src.relative_to(app)
+            if src.is_file() and not to.exists():
+                to.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, to)
+                done += 1
+    return done
 
 
 def mac_app(folder):

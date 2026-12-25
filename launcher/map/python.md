@@ -118,6 +118,13 @@ displays.py. [gamedeck/displays.py](../gamedeck/displays.py)
 - `choose`: The wanted monitor if it is connected, else the main one
 - `number`: How Windows counts it: the main monitor is 0, the others follow in macOS order
 
+## dosbox.py: DOS games come with DOSBox and its settings
+
+dosbox.py. [gamedeck/dosbox.py](../gamedeck/dosbox.py)
+
+- `fit`: The settings with OpenGL and the screen's own size
+- `prepare`: -> how many files were changed
+
 ## engine.py: The Windows engine: the only door to the program that runs Windows programs on this Mac
 
 engine.py. [gamedeck/engine.py](../gamedeck/engine.py)
@@ -221,6 +228,7 @@ epic.py. [gamedeck/epic.py](../gamedeck/epic.py)
 - `signed_in`
 - `launchers`: Epic says itself which games it hands over to another company's program
 - `size`: {disk, download} from the list of files that Epic would send
+- `only_phones`: Epic gives games away for Android and iOS as well; those have no copy for a computer
 - `online_library`
 - `has_account`
 - `installed`: Read from legendary's own list
@@ -310,6 +318,7 @@ gog.py. [gamedeck/gog.py](../gamedeck/gog.py)
 - `find`: (folder of the copy, its info files)
 - `bases`
 - `installed`
+- `complete`: The settings files that a game is meant to change, such as those of DOSBox
 - `mac_app`
 - `download_size`: gogdl's answer: '*' is common to all languages, one more part is the language
 - `install_command`
@@ -537,6 +546,14 @@ one_steam.py. [gamedeck/one_steam.py](../gamedeck/one_steam.py)
 
 paths.py. [gamedeck/paths.py](../gamedeck/paths.py)
 
+## pe.py: What a Windows program says about itself: 32 or 64 bits, and the libraries it loads at its start
+
+pe.py. [gamedeck/pe.py](../gamedeck/pe.py)
+
+- `bits`: 32 or 64 from the header of a Windows program, None if it is not one
+- `imports`: Names of the libraries in lower case
+- `direct3d`: [9], [11, 12]
+
 ## place.py: The folder the person chose for Windows games, and where that choice is remembered
 
 place.py. [gamedeck/place.py](../gamedeck/place.py)
@@ -551,32 +568,3 @@ place.py. [gamedeck/place.py](../gamedeck/place.py)
 - `links`: Windows in Wine needs symbolic links, which disks formatted as exFAT or FAT do not have
 - `choose`: Take an empty or an earlier folder as it is; in any other one make a folder of our own. -> the folder
 - `main`: `state` or `choose <folder>`, asked by the window before anything else starts
-
-## play.py: Play: puts everything a game needs in place, in the right order, and starts it on the chosen monitor
-
-play.py. [gamedeck/play.py](../gamedeck/play.py)
-
-- `setup_state`: Everything the game needs beyond its own files, in the order Play puts it in place
-- class `Player`:
-- `Player.launch`: One game at a time: two would share the memory and the same bottle DLLs
-- `Player.start`
-- `Player.prepare`: The Windows side: the engine, extra launchers, the game's files and settings. -> the profile used
-- `Player.use_display`: Tell the game its monitor and match the resolution to it
-- `Player.begun`: The game's program runs now, however it was started
-- `Player.follow_window`: Put the running game on the chosen monitor and let its window follow the player from there on
-- `Player.aim`: A helper started before goes first: two would pull the window apart
-- `Player.window_moved`: The player dragged the game to another monitor
-- `Player.set_display`
-- `Player.watch_question`: Steam runs hidden, and a question it asks before the start (about the controller, the cloud) stays unseen
-- `Player.watch_service`: The store starts its program (EA, Ubisoft) before the game, and the game waits for it
-- `Player.watch_sound`: macOS 26 sometimes kills an Intel program that opens the sound device a second time: a check fails inside Apple's own audio library. engine_sound prevents it; this is for an engine that does not take the guard
-
-## proc.py: Programs that must outlive the launcher window, and waiting for them
-
-proc.py. [gamedeck/proc.py](../gamedeck/proc.py)
-
-- `log_file`
-- `spawn`: Run detached, output to a file
-- `run`: Run to the end and return the output; a failure becomes an error with the program's own words
-- `wait_until`
-- `to_trash`

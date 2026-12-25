@@ -83,7 +83,8 @@ def reports(ev, where):
 
 
 def api_versions(ev, curated):
-    return curated.get("d3d") or (ev["pcgw"] or {}).get("d3d") or []
+    """The wiki knows every version a game can use; the program itself (`own_d3d`) only some, so it comes last."""
+    return curated.get("d3d") or (ev["pcgw"] or {}).get("d3d") or ev.get("own_d3d") or []
 
 
 def players_backend(ev, hw, d3d):
@@ -354,6 +355,7 @@ def marks(game, ev, where):
 def profile(game, ev, hw, curated=None, installed=None, user=None, own=(), engine=None):
     """Full recommendation. `user` holds accepted suggestions and manual choices; they always win."""
     curated, user = dict(curated or {}), user or {}
+    ev = {**ev, "own_d3d": (installed or {}).get("own_d3d")}
     bits32 = only_32bit(ev, installed)
     if bits32:
         hw = {**hw, "backends": {**hw["backends"], "d3dMetal": False}}  # Apple ships it for 64-bit programs only.

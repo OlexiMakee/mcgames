@@ -5,7 +5,7 @@ from helpers import HW, M4, played
 
 from gamedeck import (
     compat,
-    profiles,
+    pe,
     rules,
 )
 
@@ -308,8 +308,8 @@ def test_32bit_game_never_gets_d3dmetal(tmp_path):
         exe.write_bytes(
             b"MZ".ljust(0x3C, b"\0") + (0x40).to_bytes(4, "little") + b"PE\0\0" + machine.to_bytes(2, "little")
         )
-        assert profiles.pe_bits(exe) == bits
-    assert profiles.pe_bits(tmp_path / "none.exe") is None
+        assert pe.bits(exe) == bits
+    assert pe.bits(tmp_path / "none.exe") is None
 
 
 def test_directx9_game_uses_the_only_translator_there_is():
@@ -337,3 +337,10 @@ def test_only_riots_own_vanguard_is_an_anticheat():
 
     assert compat.parse_pcgw("The Vanguard edition adds a sword.")["anticheat"] == []
     assert compat.parse_pcgw("Needs [[Riot Vanguard]].")["anticheat"] == ["Riot Vanguard"]
+
+
+def test_the_program_says_its_directx_when_the_wiki_does_not():
+    here = {"where": "windows", "ready": True, "bits": 64, "own_d3d": [11]}
+    asked = lambda ev: rules.profile(WIN, {**NONE, **ev}, HW, None, here)["settings"].get("graphicsBackend")
+    assert asked({}) == "dxmt"
+    assert asked({"pcgw": pcgw(d3d=[9])}) == "wined3d"

@@ -168,3 +168,36 @@ the first argument (`-NoHomeDir`). `monitor.nameless` finds the .exe that is map
 
 The menu stays open beside the game and after it, and Steam and EA count it as the game. Closing Steam then leaves the
 menu without its store, so `Running.games` counts an open menu too (`monitor.MENU`); a session is only the game itself.
+
+## Old games: a MacBook's screen has no 640x480, 800x600 or 1024x768
+
+macOS offers such a screen only sizes of its own shape, from 960x600 up, so `ChangeDisplaySettings` answers -2 and an old full-screen game ends
+with an error, a black screen or a picture in the corner. The log line is `NtUserChangeDisplaySettings Changing ... returned -2`; `advisor` names it as
+`screen_mode`, and the page says what to choose. What helps: the game's own settings file with a size that exists (`replace` in
+`recipes/curated.json`; `{w}`, `{h}` = the chosen monitor, `home` = a file in the person's Windows folder). Fallout 1 and 2 take 1024x640, Arx Fatalis and
+Defense Grid the whole screen. Fallout copies its settings into `AppData/Roaming` at the first start, so they must be right before it. Its double scaling
+needs an even height and fails at 1169. An outer monitor may lack 1024x640: not tested.
+
+Wine can imitate the old sizes (`HKCU\Software\Wine\X11 Driver`, `EmulateModeset=Y`), but only for the whole bottle and after a restart of it, a rule for one
+program does nothing. Everything drawn with OpenGL is then enlarged twice and cut. With `Direct3D\renderer=vulkan` Defense Grid was right, Fallout and
+Castlevania crashed. So McGames does not use it.
+
+A game without the focus gives the Mac its own size back, and its picture sits in the corner of a grey screen. That is no fault: bring it to the front before
+judging a picture.
+
+## DOS games (DOSBox)
+
+`dosbox.py` changes three values before each start, and only where the shipped file still says `output=overlay` or `ddraw`: DirectDraw crashes inside WineD3D
+(page fault in DOSBox), so `opengl`; `fullresolution` becomes `desktop`; smoothing filters become `normal2x`, because `super2xsai` left Daggerfall
+a small, cut picture. GOG's DOS games keep their `.conf` files in `gog-support/<id>/app`, and only GOG's own installer copies them out: `gog.complete`.
+FPS of a DOS game in the bar is how often DOSBox redraws. A still menu gives 9 to 20, that says nothing about speed.
+
+## Epic: games for phones, games of EA
+
+Epic's library also has Android games (LIMBO, Double Dragon Trilogy, KOTOR): `releaseInfo` names only "Android", there is no file for a computer.
+`legendary list` leaves out what EA and Ubisoft hand out themselves unless it is asked with `--third-party`.
+
+## DOOM 64: the world stays black on Vulkan
+
+Weapon and numbers are there, walls are not (KEX engine, MoltenVK). DirectX 11 through DXMT is right. `+r_rhirenderfamily` on the command line is
+ignored, so the recipe writes `kexengine.cfg`, also before the first start.

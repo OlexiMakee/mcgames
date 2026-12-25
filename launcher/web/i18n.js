@@ -357,6 +357,8 @@ export const I18N = {
       crash_switch_backend: (f, b) =>
         `The game closed after ${f.seconds} s.` +
         (b ? ` Try the ${b} translator.` : " There are no other translators available for it."),
+      screen_mode: () =>
+        "The game asked for an old screen size, such as 1024x768, and this screen has none. Choose 1024x640 or a window in the game's own settings.",
       device_lost_switch: (f, b) =>
         `The DirectX translator lost the GPU (times: ${f.count}).` + (b ? ` Try ${b}.` : ""),
       low_memory: f =>
@@ -892,6 +894,8 @@ export const I18N = {
       crash_switch_backend: (f, b) =>
         `Гра закрилася за ${f.seconds} с.` +
         (b ? ` Спробуй транслятор ${b}.` : " Інших доступних трансляторів для неї немає."),
+      screen_mode: () =>
+        "Гра попросила старий розмір екрана, наприклад 1024x768, а цей екран його не має. Обери 1024x640 або вікно в налаштуваннях самої гри.",
       device_lost_switch: (f, b) =>
         `Транслятор DirectX втрачав зв'язок з GPU (разів: ${f.count}).` + (b ? ` Спробуй ${b}.` : ""),
       low_memory: f =>

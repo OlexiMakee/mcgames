@@ -2,18 +2,46 @@
 
 Written by `tools/map.py`, not by hand.
 
+## play.py: Play: puts everything a game needs in place, in the right order, and starts it on the chosen monitor
+
+play.py. [gamedeck/play.py](../gamedeck/play.py)
+
+- `setup_state`: Everything the game needs beyond its own files, in the order Play puts it in place
+- class `Player`:
+- `Player.launch`: One game at a time: two would share the memory and the same bottle DLLs
+- `Player.start`
+- `Player.prepare`: The Windows side: the engine, extra launchers, the game's files and settings. -> the profile used
+- `Player.use_display`: Tell the game its monitor and match the resolution to it
+- `Player.begun`: The game's program runs now, however it was started
+- `Player.follow_window`: Put the running game on the chosen monitor and let its window follow the player from there on
+- `Player.aim`: A helper started before goes first: two would pull the window apart
+- `Player.window_moved`: The player dragged the game to another monitor
+- `Player.set_display`
+- `Player.watch_question`: Steam runs hidden, and a question it asks before the start (about the controller, the cloud) stays unseen
+- `Player.watch_service`: The store starts its program (EA, Ubisoft) before the game, and the game waits for it
+- `Player.watch_sound`: macOS 26 sometimes kills an Intel program that opens the sound device a second time: a check fails inside Apple's own audio library. engine_sound prevents it; this is for an engine that does not take the guard
+
+## proc.py: Programs that must outlive the launcher window, and waiting for them
+
+proc.py. [gamedeck/proc.py](../gamedeck/proc.py)
+
+- `log_file`
+- `spawn`: Run detached, output to a file
+- `run`: Run to the end and return the output; a failure becomes an error with the program's own words
+- `wait_until`
+- `to_trash`
+
 ## profiles.py: Which settings each game gets: evidence, hardware, own history and the player's choice, and writing them down
 
 profiles.py. [gamedeck/profiles.py](../gamedeck/profiles.py)
 
 - `main_exe`: The program Whisky should attach the profile to: known names first, then the largest non-helper
-- `pe_bits`: 32 or 64 from the header of a Windows program, None if it is not one
 - class `Profiles`:
 - `Profiles.reload`: After a refresh or an installation
 - `Profiles.facts`
 - `Profiles.curated`
 - `Profiles.profile`
-- `Profiles.with_bits`: The program's own header is more reliable than the wiki
+- `Profiles.with_bits`: What the program says about itself
 - `Profiles.launchers`: Programs that an installed game starts through
 - `Profiles.settings_for`: What a session is recorded with
 - `Profiles.closest`: Nearest hardware first; the page shows only a few
@@ -77,7 +105,7 @@ rules.py. [gamedeck/rules.py](../gamedeck/rules.py)
 - `only_32bit`: The program file decides, without one PCGamingWiki does
 - `launchers`: The store programs this copy starts through, besides its own store: what the store says, and PCGamingWiki
 - `reports`
-- `api_versions`
+- `api_versions`: The wiki knows every version a game can use; the program itself (`own_d3d`) only some, so it comes last
 - `players_backend`: The translator other Macs report best, if it can run here
 - `failed`: The translator itself let the player down; a silent controller or low FPS says nothing about it
 - `proven`: Translator that worked in tests: the latest one the player called good, else the best measured one

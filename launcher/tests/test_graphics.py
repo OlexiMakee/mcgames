@@ -163,3 +163,19 @@ def test_little_nightmares_keeps_what_the_player_found(tmp_path):
 def test_one_recipe_for_a_game_bought_elsewhere():
     table = {"epic:a": {"args": ["x"]}, "steam:1": "epic:a"}
     assert recipes.of("n", "steam:1", table) == {"args": ["x"]} and recipes.of("n", "steam:2", table) == {}
+
+
+def test_one_line_edits_of_a_games_own_files(tmp_path):
+    game, home = tmp_path / "game", tmp_path / "home"
+    game.mkdir()
+    (game / "cfg.ini").write_text("resolution=1024x768\nbpp=32\n")
+    size = [{"file": "cfg.ini", "old": "resolution=1024x768", "new": "resolution={w}x{h}"}]
+    assert not graphics.replace(game, size) and graphics.replace(game, size, home, (1800, 1169))
+    assert (game / "cfg.ini").read_text() == "resolution=1800x1169\nbpp=32\n"
+    assert not graphics.replace(game, size, home, (1920, 1080))  # What the person has chosen since then stays.
+
+    own = [{"home": True, "file": "Saved Games/k.cfg", "old": 'api "vulkan"', "new": 'api "d3d11"'}]
+    assert graphics.replace(game, own, home) and (home / "Saved Games/k.cfg").read_text() == 'api "d3d11"\n'
+    (home / "Saved Games/k.cfg").write_text('fov "90"\napi "vulkan"\n')
+    assert graphics.replace(game, own, home) and not graphics.replace(game, own, home)
+    assert (home / "Saved Games/k.cfg").read_text() == 'fov "90"\napi "d3d11"\n'

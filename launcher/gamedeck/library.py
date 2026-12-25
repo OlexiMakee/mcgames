@@ -50,8 +50,11 @@ def scan():
         )
     lib = epic.cached_library()
     if epic.signed_in():
-        for app, g in epic.online_library().items():
-            lib[app] = {**lib.get(app, {}), **g, "minutes": lib.get(app, {}).get("minutes", 0)}
+        # Epic's own cache also names phone games and tools; the hours are all that only it knows.
+        lib = {
+            app: {**lib.get(app, {}), **g, "minutes": lib.get(app, {}).get("minutes", 0)}
+            for app, g in epic.online_library().items()
+        }
     for app, g in lib.items():
         games["epic:" + app] = {
             "store": "epic",

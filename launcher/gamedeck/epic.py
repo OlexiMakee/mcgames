@@ -136,13 +136,22 @@ def size(app, mac):
     return {"disk": m["disk_size"], "download": m["download_size"], "about": False}
 
 
+def only_phones(metadata):
+    """Epic gives games away for Android and iOS as well; those have no copy for a computer."""
+    on = {p for r in metadata.get("releaseInfo") or [] for p in r.get("platform") or []}
+    return bool(on) and not on & {"Windows", "Win32", "Mac"}
+
+
 def online_library():
     out = {}
     for platform in ("Windows", "Mac"):
-        for g in json.loads(legendary("list", "--platform", platform, "--json", timeout=300)):
+        # Without --third-party legendary leaves out what EA and Ubisoft hand out themselves.
+        for g in json.loads(legendary("list", "--platform", platform, "--third-party", "--json", timeout=300)):
             # The same account also owns Unreal assets and tools.
-            if "games" not in {c.get("path") for c in g.get("metadata", {}).get("categories", [])} or (
-                NOT_GAMES.search(g["app_title"])
+            if (
+                "games" not in {c.get("path") for c in g.get("metadata", {}).get("categories", [])}
+                or NOT_GAMES.search(g["app_title"])
+                or only_phones(g.get("metadata", {}))
             ):
                 continue
             e = out.setdefault(
@@ -271,9 +280,11 @@ def adopt(app, bottle):
 
 
 def uninstall(app):
-    """legendary drops the game from its list even when files could not be deleted, and only its log says so."""
+    """legendary drops the game from its list even when files could not be deleted, and only its log says so. What the
+    game made itself, such as saves, it leaves in the folder and calls that a failure too: it is none."""
     r = subprocess.run([str(LEGENDARY), "-y", "uninstall", app], capture_output=True, text=True, timeout=900)
-    if r.returncode or "manually" in r.stderr or app in installed():
+    kept = "Directory not empty" in r.stderr
+    if r.returncode or "manually" in r.stderr and not kept or app in installed():
         event("error", action="uninstall", app=app, error=r.stderr.strip()[-300:])
         raise RuntimeError("uninstall_incomplete")
 

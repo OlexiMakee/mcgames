@@ -18,3 +18,8 @@ def test_main_program_of_a_valve_game_is_not_an_editor(tmp_path):
     (tmp_path / "bin/x64").mkdir()
     (tmp_path / "bin/x64/witcher3.exe").write_bytes(b"x" * 500)
     assert profiles.main_exe(tmp_path).name == "witcher3.exe"
+    noita = tmp_path / "Noita"
+    noita.mkdir()
+    for name, size in (("noita.exe", 10), ("noita_dev.exe", 20)):
+        (noita / name).write_bytes(b"x" * size)
+    assert profiles.main_exe(noita).name == "noita.exe"

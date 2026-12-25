@@ -337,12 +337,13 @@
     }
   },
   "steam:1700": {
-    "report": {
-      "value": "perfect",
-      "url": "https://codeweavers.com/compatibility/crossover/arx-fatalis",
-      "en": "CrossOver 24 on a Mac: runs great. CodeWeavers' database, a rating without FPS.",
-      "uk": "CrossOver 24 на Mac: йде чудово. За базою CodeWeavers, лише оцінка без FPS."
-    }
+    "replace": [
+      {
+        "file": "cfg.ini",
+        "old": "resolution=1024x768",
+        "new": "resolution={w}x{h}"
+      }
+    ]
   },
   "steam:1235140": {
     "report": {
@@ -595,5 +596,78 @@
       "en": "Advice: turn High Resolution (Retina) mode off. No tests on an M4.",
       "uk": "Радять вимкнути режим високої роздільності (Retina). Тестів на M4 немає."
     }
+  },
+  "epic:f8ef168f3522419caad27d82878e0329": {
+    "replace": [
+      {
+        "file": "Fallout 1 English/f1_res.ini",
+        "old": "SCR_HEIGHT=768",
+        "new": "SCR_HEIGHT=640"
+      },
+      {
+        "file": "Fallout 1 French/f1_res.ini",
+        "old": "SCR_HEIGHT=768",
+        "new": "SCR_HEIGHT=640"
+      },
+      {
+        "file": "Fallout 1 German/f1_res.ini",
+        "old": "SCR_HEIGHT=768",
+        "new": "SCR_HEIGHT=640"
+      },
+      {
+        "file": "Fallout 1 Spanish/f1_res.ini",
+        "old": "SCR_HEIGHT=768",
+        "new": "SCR_HEIGHT=640"
+      }
+    ]
+  },
+  "epic:74034e8449f2470d9f45115f3a49f9aa": {
+    "replace": [
+      {
+        "file": "Fallout 2 English/f2_res.ini",
+        "old": "SCR_HEIGHT=768",
+        "new": "SCR_HEIGHT=640"
+      },
+      {
+        "file": "Fallout 2 French/f2_res.ini",
+        "old": "SCR_HEIGHT=768",
+        "new": "SCR_HEIGHT=640"
+      },
+      {
+        "file": "Fallout 2 German/f2_res.ini",
+        "old": "SCR_HEIGHT=768",
+        "new": "SCR_HEIGHT=640"
+      }
+    ]
+  },
+  "epic:5b60142e120c4f2d88027595c21d4a04": {
+    "proven": {
+      "graphicsBackend": "dxmt"
+    },
+    "replace": [
+      {
+        "home": true,
+        "file": "Saved Games/Nightdive Studios/DOOM 64/kexengine.cfg",
+        "old": "seta r_rhirenderfamily \"vulkan\"",
+        "new": "seta r_rhirenderfamily \"d3d11\""
+      }
+    ]
+  },
+  "epic:d1df808b70104992a53512d64fae933c": {
+    "report": {
+      "value": "menu",
+      "en": "Tested on an M4 with 16 GB: the window opens and stays black, with both ways to draw DirectX 9.",
+      "uk": "Перевірено на M4 з 16 ГБ: вікно відкривається й лишається чорним, обидва способи малювати DirectX 9 не допомогли."
+    }
+  },
+  "epic:a434dcb20f0d439b93aaa31dac9e3210": {
+    "replace": [
+      {
+        "home": true,
+        "file": "AppData/Local/DefenseGrid/config.ini",
+        "old": "DisplayWidth\t1024\r\nDisplayHeight\t768\r\nBitsPerPixel\t32\r\nQuality\t1\r\nFullScreen\tTrue\r\nVSync\tTrue",
+        "new": "DisplayWidth\t{w}\r\nDisplayHeight\t{h}\r\nBitsPerPixel\t32\r\nQuality\t1\r\nFullScreen\tTrue\r\nVSync\tTrue"
+      }
+    ]
   }
 }

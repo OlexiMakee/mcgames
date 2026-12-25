@@ -15,6 +15,7 @@ SIGNATURES = (
     ("no_d3d12", re.compile(r"d3d12.*(not supported|failed|not found)|D3D12CreateDevice.*fail", re.I)),
     ("device_lost", re.compile(r"DEVICE_REMOVED|DEVICE_LOST|VK_ERROR_DEVICE_LOST|device lost", re.I)),
     ("out_of_memory", re.compile(r"out of memory|E_OUTOFMEMORY|VK_ERROR_OUT_OF", re.I)),
+    ("screen_mode", re.compile(r"ChangeDisplaySettings Changing .* returned -2\b")),  # Old sizes such as 1024x768
     ("mac_sound", re.compile(r"_wassert \(L\"!status\",.*mmdevapi_private\.h", re.I)),  # See Player.watch_sound
     ("crash", re.compile(r"Unhandled (page fault|exception)|unhandled .*exception.*starting debugger", re.I)),
 )
@@ -171,7 +172,9 @@ def advise(session, settings, hw, baseline=None, tried=(), level=None):
     if windows and "no_d3d12" in log and not hw["backends"]["d3dMetal"]:
         add("needs_gptk")
     if session["exit"] == "early":
-        if windows:
+        if windows and "screen_mode" in log:
+            add("screen_mode")
+        elif windows:
             add("crash_switch_backend", other_backend(), seconds=session["seconds"])
         return out
     if windows and "device_lost" in log:

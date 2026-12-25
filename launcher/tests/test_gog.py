@@ -122,3 +122,15 @@ def test_favourites_of_gog():
     ask = lambda url: {"tags": tags, "products": pages[int(url[-1]) - 1], "totalPages": 2}
     assert gog.tagged(ask) == {"1", "3"}
     assert gog.tagged(lambda url: {"tags": [], "products": [], "totalPages": 1}) == set()
+
+
+def test_settings_that_only_the_installer_copies(tmp_path):
+    inside = tmp_path / "gog-support/1207659142/app"
+    (inside / "dragon").mkdir(parents=True)
+    (inside / "dosbox_game.conf").write_text("[sdl]")
+    (inside / "dragon/SW.CFG").write_text("new")
+    (tmp_path / "dragon").mkdir()
+    (tmp_path / "dragon/SW.CFG").write_text("the person's")
+    assert gog.complete(tmp_path) == 1 and gog.complete(tmp_path) == 0
+    assert (tmp_path / "dosbox_game.conf").read_text() == "[sdl]"
+    assert (tmp_path / "dragon/SW.CFG").read_text() == "the person's"

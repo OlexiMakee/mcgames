@@ -192,7 +192,13 @@ def write_settings(exe, overrides=None, environment=None, bottle=None):
 
 
 def log_sizes(logs=WHISKY_LOGS):
-    return {p: p.stat().st_size for p in logs.glob("*.log")} if logs.exists() else {}
+    out = {}
+    for p in logs.glob("*.log") if logs.exists() else ():
+        try:
+            out[p] = p.stat().st_size
+        except FileNotFoundError:
+            continue  # Whisky deletes old logs whenever it starts a program.
+    return out
 
 
 def new_log_lines(before, logs=WHISKY_LOGS):

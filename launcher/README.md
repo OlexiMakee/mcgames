@@ -56,7 +56,7 @@ folder of their own and never see real games. GitHub runs them at every push, th
 Rules for changes, also for AI agents: [AGENTS.md](AGENTS.md). What each file, page part and action is for: [map/README.md](map/README.md),
 written by `tools/map.py`. `tools/index.py` puts all of it into [memory_os](https://github.com/OlexiMakee/memory_os) for searching.
 
-What went wrong once, and why the code is as it is: [TRAPS.md](TRAPS.md).
+What went wrong once, and why the code is as it is: [TRAPS.md](TRAPS.md). Which games were tried: [TESTED.md](TESTED.md).
 
 CLI: `.venv/bin/python -m gamedeck state|game|launch|apply|hud|refresh|reports`.
 
