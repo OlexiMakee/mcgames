@@ -1,7 +1,8 @@
 import Cocoa
 import GameController
+import IOKit.hid
 
-/// The Mac from a PlayStation controller: its touchpad is a touchpad, Cross is the space bar. Never while a game runs or
+/// The Mac from a PlayStation controller: its touchpad is a touchpad, Cross is the space bar, its arrows are arrows. Never while a game runs or
 /// is in front, so a game keeps the controller to itself. The page inside the app listens to the same controller and would
 /// take away our handlers, so the values are read by a timer instead.
 final class Remote {
@@ -10,7 +11,7 @@ final class Remote {
     private var timer: Timer?
     private var wanted: Bool?
     private var strangers: Set<Int> = []
-    private var touch = Touch(), button = false, cross = false, right = false
+    private var touch = Touch(), button = false, right = false
     private var at = CGPoint.zero, rest = CGPoint.zero
     private var began = 0.0, path = 0.0, fingers = 0, last = 0.0
 
@@ -59,7 +60,8 @@ final class Remote {
         guard timer == nil else { return }
         GCController.shouldMonitorBackgroundEvents = true
         // What is held now was pressed for something else.
-        (touch, button, cross) = (Touch(), true, true)
+        (touch, button, before) = (Touch(), true, Set(Remote.keys.keys))
+        woken = 0
         let t = Timer(timeInterval: 1 / 120, repeats: true) { [weak self] _ in self?.look() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
@@ -70,13 +72,13 @@ final class Remote {
         t.invalidate()
         timer = nil
         if held { click(false) }
-        if typed { space(false) }
+        for name in typed.keys { key(name, false) }
     }
 
     // ---- one reading
 
     private struct Touch { var one: CGPoint?, two: CGPoint? }
-    private var held = false, typed = false
+    private var held = false
 
     private func look() {
         guard let p = pad?.physicalInputProfile else { return end() }
@@ -87,8 +89,12 @@ final class Remote {
             // The pad is 1920 by 1080 points, both given as -1...1; macOS counts down.
             return CGPoint(x: CGFloat(d.xAxis.value), y: -CGFloat(d.yAxis.value) * 0.5625)
         }
-        let new = Touch(one: finger(GCInputDualShockTouchpadOne), two: finger(GCInputDualShockTouchpadTwo))
+        func corner(_ name: String) -> Bool { p.dpads[name]?.xAxis.value == -1 && p.dpads[name]?.yAxis.value == 1 }
         let time = ProcessInfo.processInfo.systemUptime
+        let short = corner(GCInputDualShockTouchpadOne) && corner(GCInputDualShockTouchpadTwo)
+        if short { wake(time) }
+        let new =
+            short ? Touch() : Touch(one: finger(GCInputDualShockTouchpadOne), two: finger(GCInputDualShockTouchpadTwo))
         move(new, time)
         touch = new
         last = time
@@ -100,11 +106,66 @@ final class Remote {
             if down || held { click(down) }
             path = 1  // Pressed, so this touch is no tap.
         }
-        let key = p.buttons[GCInputButtonA]?.isPressed ?? false
-        if key != cross {
-            cross = key
-            // In our own window Cross presses the chosen button: see pad.js.
-            if key ? !NSApp.isActive : typed { space(key) }
+        press(p, time)
+    }
+
+    // ---- keys
+
+    /// Key codes of Space and the arrows.
+    private static let keys: [String: CGKeyCode] = ["cross": 49, "left": 123, "right": 124, "down": 125, "up": 126]
+    private var before = Set<String>(), typed: [String: Double] = [:]  // Held keys and when each repeats
+
+    private func press(_ p: GCPhysicalInputProfile, _ time: Double) {
+        let d = p.dpads[GCInputDirectionPad]
+        let now = Set(
+            [
+                "cross": p.buttons[GCInputButtonA], "left": d?.left, "right": d?.right, "down": d?.down, "up": d?.up,
+            ].filter { $0.value?.isPressed == true }.keys)
+        for name in typed.keys where !now.contains(name) { key(name, false) }
+        // In our own window the page itself walks and presses: see pad.js.
+        if !NSApp.isActive {
+            for name in now.subtracting(before) {
+                key(name, true)
+                typed[name] = time + NSEvent.keyRepeatDelay
+            }
+        }
+        // A held arrow repeats, as on a keyboard; a held Space would pause and go on by turns.
+        for (name, at) in typed where name != "cross" && time >= at {
+            key(name, true, again: true)
+            typed[name] = time + NSEvent.keyRepeatInterval
+        }
+        before = now
+    }
+
+    private func key(_ name: String, _ down: Bool, again: Bool = false) {
+        if !down { typed[name] = nil }
+        let e = CGEvent(keyboardEventSource: nil, virtualKey: Remote.keys[name]!, keyDown: down)
+        if name != "cross" { e?.flags = [.maskNumericPad, .maskSecondaryFn] }
+        if again { e?.setIntegerValueField(.keyboardEventAutorepeat, value: 1) }
+        e?.post(tap: .cghidEventTap)
+    }
+
+    // ---- the full report
+
+    private var woken = 0.0
+
+    /// Over Bluetooth a DualSense sends a short report without the touchpad until someone reads its calibration; then
+    /// both fingers seem to rest in the upper left corner. A game or Steam does it too, but nobody has to run.
+    private func wake(_ time: Double) {
+        guard time - woken > 3 else { return }
+        woken = time
+        DispatchQueue.global().async {
+            let all = IOHIDManagerCreate(kCFAllocatorDefault, 0)
+            IOHIDManagerSetDeviceMatching(
+                all, ["VendorID": 0x54C, "DeviceUsagePage": 1, "DeviceUsage": 5] as CFDictionary)
+            IOHIDManagerOpen(all, 0)
+            for d in IOHIDManagerCopyDevices(all) as? Set<IOHIDDevice> ?? [] {
+                var data = [UInt8](repeating: 0, count: 64)
+                var size = 64
+                // 5 on a DualSense, 2 on a DualShock 4.
+                for id in [5, 2] where IOHIDDeviceGetReport(d, kIOHIDReportTypeFeature, id, &data, &size) == 0 { break }
+            }
+            IOHIDManagerClose(all, 0)
         }
     }
 
@@ -205,11 +266,6 @@ final class Remote {
         CGEvent(
             scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: Int32(whole.y), wheel2: Int32(whole.x),
             wheel3: 0)?.post(tap: .cghidEventTap)
-    }
-
-    private func space(_ down: Bool) {
-        typed = down
-        CGEvent(keyboardEventSource: nil, virtualKey: 49, keyDown: down)?.post(tap: .cghidEventTap)
     }
 
     // The person's own settings of the Mac's touchpad.

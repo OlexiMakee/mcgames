@@ -448,7 +448,7 @@ export const I18N = {
     kill: "Kill all",
     remote: "Mac from the controller",
     remoteNote:
-      "DualSense: the touchpad moves the pointer, press it to click, two fingers scroll or right-click, Cross is Space.",
+      "DualSense: the touchpad moves the pointer, press it to click, two fingers scroll or right-click, Cross is Space, arrows are arrows.",
     remoteState: {
       off: "Off. Press to turn on.",
       works: "On. Goes quiet in games.",
@@ -1002,7 +1002,7 @@ export const I18N = {
     kill: "Kill all",
     remote: "Mac з геймпада",
     remoteNote:
-      "DualSense: тачпад рухає курсор, натискання на нього - клік, два пальці - прокрутка або правий клік, хрестик - пробіл.",
+      "DualSense: тачпад рухає курсор, натискання на нього - клік, два пальці - прокрутка або правий клік, хрестик - пробіл, стрілки - стрілки.",
     remoteState: {
       off: "Вимкнено. Натисни, щоб увімкнути.",
       works: "Увімкнено. В іграх саме замовкає.",

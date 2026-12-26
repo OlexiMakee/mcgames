@@ -223,3 +223,5 @@ Mac's.
 after the person turns McGames on under Accessibility. The values are read, not awaited: the page inside the app listens to the same controller. It is
 quiet while a library game runs or starts, while a Windows program of no store runs, and while the app in front is a game by its category or folder.
 A Mac game that is not in the library and does not call itself a game is not noticed. In McGames' own window Cross stays "press", see `web/pad.js`.
+Over Bluetooth a DualSense starts with a short report (id 1, 10 bytes) without the touchpad; GameController then shows both fingers at -1, 1. Reading
+feature report 5 brings the full one (id 0x31), and an untouched pad reads 0, 0.

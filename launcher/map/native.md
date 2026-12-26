@@ -61,11 +61,11 @@ Written by `tools/map.py`, not by hand.
 - func `pick`
 - func `free`
 
-## app/Remote.swift: The Mac from a PlayStation controller: its touchpad is a touchpad, Cross is the space bar
+## app/Remote.swift: The Mac from a PlayStation controller: its touchpad is a touchpad, Cross is the space bar, its arrows are arrows
 
 [native/app/Remote.swift](../native/app/Remote.swift)
 
-- class `Remote`: The Mac from a PlayStation controller: its touchpad is a touchpad, Cross is the space bar
+- class `Remote`: The Mac from a PlayStation controller: its touchpad is a touchpad, Cross is the space bar, its arrows are arrows
 - func `update`: Once a second
 - func `now`
 - func `begin`
@@ -73,13 +73,16 @@ Written by `tools/map.py`, not by hand.
 - struct `Touch`
 - func `look`
 - func `finger`
+- func `corner`
+- func `press`
+- func `key`
+- func `wake`: Over Bluetooth a DualSense sends a short report without the touchpad until someone reads its calibration; then both fingers seem to rest in the upper left corner
 - func `changed`
 - func `move`
 - func `way`
 - func `point`
 - func `click`
 - func `scroll`
-- func `space`
 
 ## app/Screens.swift: The monitor that shows most of the program's biggest window
 
