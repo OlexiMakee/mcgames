@@ -216,3 +216,10 @@ fills when the store tells the share, else a quarter of it turns; a download tha
 about a removal but not of a no, so `removals.py` watches the question itself: a new small window of Steam (648x224), found by size, because macOS gives
 window titles only to programs that may record the screen. Closed and the game still there after 10 seconds = no. Tried with Windows Steam; not with the
 Mac's.
+
+## The Mac from a DualSense
+
+`native/app/Remote.swift` reads the touchpad through Apple's GameController 120 times a second and posts mouse and key events; macOS allows that only
+after the person turns McGames on under Accessibility. The values are read, not awaited: the page inside the app listens to the same controller. It is
+quiet while a library game runs or starts, while a Windows program of no store runs, and while the app in front is a game by its category or folder.
+A Mac game that is not in the library and does not call itself a game is not noticed. In McGames' own window Cross stays "press", see `web/pad.js`.

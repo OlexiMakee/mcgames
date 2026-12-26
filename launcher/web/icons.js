@@ -18,6 +18,7 @@ const ICONS = {
   anticheat: "M12 3 5 6v5.500c0 4.300 2.900 7.700 7 9.500 4.100-1.800 7-5.200 7-9.500V6zM9.500 9.500l5 5m0-5-5 5",
   unknown: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9.500 9.500a2.500 2.500 0 1 1 2.500 3v1m0 3v.01",
   settings: "M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z",
+  pad: "M4 7h16v10H4zM4 13h16M12 13v4",
   panes: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z",
   close: "M6 6l12 12m0-12L6 18",
   numbers: "M4 19v-6m5 6V5m5 14v-9m5 9v-4",

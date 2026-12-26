@@ -446,6 +446,16 @@ export const I18N = {
     },
     themeNote: (l, d) => `Same as macOS uses your last choices: ${l} and ${d}.`,
     kill: "Kill all",
+    remote: "Mac from the controller",
+    remoteNote:
+      "DualSense: the touchpad moves the pointer, press it to click, two fingers scroll or right-click, Cross is Space.",
+    remoteState: {
+      off: "Off. Press to turn on.",
+      works: "On. Goes quiet in games.",
+      game: "Paused: a game has the controller.",
+      denied: "macOS has to allow it: turn on McGames under Accessibility.",
+      none: "On, waiting for a DualSense or DualShock 4.",
+    },
     killSure: "Sure?",
     killNote: "Kill all closes the game and everything this launcher started. Unsaved progress is lost.",
     killed: n => (n ? `Closed: ${n}.` : "Nothing was running."),
@@ -990,6 +1000,16 @@ export const I18N = {
     },
     themeNote: (l, d) => `«Як у macOS» бере твої останні: ${l} і ${d}.`,
     kill: "Kill all",
+    remote: "Mac з геймпада",
+    remoteNote:
+      "DualSense: тачпад рухає курсор, натискання на нього - клік, два пальці - прокрутка або правий клік, хрестик - пробіл.",
+    remoteState: {
+      off: "Вимкнено. Натисни, щоб увімкнути.",
+      works: "Увімкнено. В іграх саме замовкає.",
+      game: "На паузі: геймпад зараз у гри.",
+      denied: "Потрібен дозвіл macOS: увімкни McGames у розділі «Універсальний доступ».",
+      none: "Увімкнено, чекає на DualSense або DualShock 4.",
+    },
     killSure: "Точно?",
     killNote: "Kill all закриє гру і все, що запустив лаунчер. Незбережений прогрес буде втрачено.",
     killed: n => (n ? `Закрито: ${n}.` : "Нічого не було запущено."),

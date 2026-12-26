@@ -81,6 +81,8 @@ def actions(svc):
         "remove": lambda b: svc.remove(b["parts"]),
         "report": lambda b: reports.add(b["kind"], b["text"], b["where"]),
         "mic": lambda b: svc.set_mic(b["status"]),
+        "remote": lambda b: svc.remote.tell(b["status"]),
+        "remote_settings": lambda b: svc.remote.open_settings(),
         "mic_settings": lambda b: svc.open_mic_settings(),
         "open_client": lambda b: svc.clients.open(b["id"]),
         "shop": lambda b: svc.open_shop(b["key"]),

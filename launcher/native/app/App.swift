@@ -8,7 +8,7 @@ import WebKit
 final class App: NSObject, NSApplicationDelegate {
     var window: NSWindow!
     var web: PageView!
-    let server = Server(), overlay = Overlay()
+    let server = Server(), overlay = Overlay(), remote = Remote()
     lazy var rules = PageRules { [server] in server.owns($0) }
     var theme: [String] = []
     var focused = 0, asked = "", lang = "en", placed = "", steady = 0, leaving = false
@@ -143,6 +143,14 @@ final class App: NSObject, NSApplicationDelegate {
         if now != known { server.post("mic", ["status": now]) }
     }
 
+    /// The Mac from the controller: Python knows the games, only this process may move the pointer.
+    func updateRemote(_ j: [String: Any]) {
+        guard let r = j["remote"] as? [String: Any], let on = r["on"] as? Bool else { return }
+        let playing = !((j["running_games"] as? [String]) ?? []).isEmpty || j["starting"] is String
+        remote.update(on: on, playing: playing, strangers: Set(r["strangers"] as? [Int] ?? []))
+        if remote.status != r["status"] as? String { server.post("remote", ["status": remote.status]) }
+    }
+
     /// The Python side has put everything into the Trash; what macOS keeps for the app goes here.
     func leave() {
         guard !leaving else { return }
@@ -172,6 +180,7 @@ final class App: NSObject, NSApplicationDelegate {
                 self.paint(t, l, d)
             }
             self.reportMic(j["mic"] as? String)
+            self.updateRemote(j)
             if let l = j["lang"] as? String, l != self.lang {
                 self.lang = l
                 self.menu()
@@ -245,5 +254,8 @@ final class App: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func applicationWillTerminate(_ n: Notification) { server.stop() }
+    func applicationWillTerminate(_ n: Notification) {
+        remote.end()
+        server.stop()
+    }
 }

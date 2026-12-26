@@ -62,6 +62,15 @@ recipes.py. [gamedeck/recipes.py](../gamedeck/recipes.py)
 - `load`
 - `of`
 
+## remote.py: The Mac from a PlayStation controller. native/app/Remote.swift does the work, because macOS lets only the app itself move the pointer; here is what it has to know: when a game has the controller
+
+remote.py. [gamedeck/remote.py](../gamedeck/remote.py)
+
+- `strangers`: Windows programs that are no store's: most likely a game, also one that is not in the library
+- class `Remote`:
+- `Remote.tell`
+- `Remote.open_settings`: Only the person can allow it, in macOS itself
+
 ## removals.py: Games that are being removed
 
 removals.py. [gamedeck/removals.py](../gamedeck/removals.py)

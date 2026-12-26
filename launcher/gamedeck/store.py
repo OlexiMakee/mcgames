@@ -63,6 +63,7 @@ DEFAULT_CONFIG = {
     "game_language": None,
     "ask_feedback": True,
     "keep_awake": True,  # The screen stays on while a game runs
+    "remote": False,  # The Mac from a PlayStation controller
     "display": None,  # Monitor for games that have no own choice; None = the main one
     "sound_output": None,  # {id, name}; None = the same as macOS
     "sound_input": None,

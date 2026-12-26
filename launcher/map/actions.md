@@ -118,9 +118,9 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/files`. [web/game.js](../web/game.js)
 
-## Action config: set_config, used in app.js, settings.js, state.js
+## Action config: set_config, used in app.js, settings.js, state.js, strip.js
 
-`POST /api/config`. [web/app.js](../web/app.js), [web/settings.js](../web/settings.js), [web/state.js](../web/state.js)
+`POST /api/config`. [web/app.js](../web/app.js), [web/settings.js](../web/settings.js), [web/state.js](../web/state.js), [web/strip.js](../web/strip.js)
 
 ## Action refresh: refresh, used in settings.js, setup.js
 
@@ -138,6 +138,14 @@ Written by `tools/map.py`, not by hand.
 
 `POST /api/mic`. [native/app/App.swift](../native/app/App.swift)
 
+## Action remote: remote.tell, used in App.swift
+
+`POST /api/remote`. [native/app/App.swift](../native/app/App.swift)
+
+## Action remote_settings: remote.open_settings, used in strip.js
+
+`POST /api/remote_settings`. [web/strip.js](../web/strip.js)
+
 ## Action mic_settings: open_mic_settings, used in settings.js
 
 `POST /api/mic_settings`. [web/settings.js](../web/settings.js)
@@ -149,11 +157,3 @@ Written by `tools/map.py`, not by hand.
 ## Action shop: open_shop, used in format.js
 
 `POST /api/shop`. [web/format.js](../web/format.js)
-
-## Action close_client: clients.close, used in strip.js
-
-`POST /api/close_client`. [web/strip.js](../web/strip.js)
-
-## Action install_client: install_client, used in settings.js
-
-`POST /api/install_client`. [web/settings.js](../web/settings.js)

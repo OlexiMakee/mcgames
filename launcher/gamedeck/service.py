@@ -24,6 +24,7 @@ from . import (
     languages,
     library,
     mac_input,
+    remote,
     remove,
     rules,
     setup,
@@ -82,7 +83,7 @@ def change_config(**c):
         c[kind] = c["theme"]
     if c.get("lang", "en") not in ("en", "uk") or not all(
         isinstance(c.get(k, True), bool)
-        for k in ("sidebar", "mac_info", "game_settings", "keep_awake", "ask_feedback", "overlay")
+        for k in ("sidebar", "mac_info", "game_settings", "keep_awake", "ask_feedback", "overlay", "remote")
     ):
         raise ValueError("bad_settings")
     if c.get("game_language") not in (None, *languages.MAIN):
@@ -99,6 +100,7 @@ class Service:
     def __init__(self, watch=True):
         self.lock, self.busy = threading.RLock(), {}
         self.removed = False
+        self.remote = remote.Remote()
         self.mic = None  # The Mac's answer about the microphone, reported by the window: allowed, denied, ask
         engine.adopt()
         self.profiles, self.running = Profiles(), Running()
@@ -147,6 +149,7 @@ class Service:
             "ask": self.learning.ask,
             "busy": dict(self.busy),
             "clients": self.clients.state(rows, library.load()["games"], inst, sorted(games), downloads),
+            "remote": {"on": c["remote"], "status": self.remote.status, "strangers": remote.strangers(rows)},
             "mic": self.mic,
             "displays": displays.connected(),
             "gamepads": hardware.gamepads(),

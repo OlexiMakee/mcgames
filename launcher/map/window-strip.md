@@ -44,6 +44,14 @@ A program that a game or a download needs cannot be closed from here.
 - Words (`i18n.js`): `clientWait`, `clientOpening`, `clientOpen`, `clientUsed`, `macSteamBack`, `clientClosing`, `clientClose`
 - Shown: Close the Windows game first.; Opening ….; Open; A game or a download uses it.; Bring back Steam for Mac; … is closing.; Close
 
+## strip.js remote: The Mac from the controller: a press turns it on and off, the card says what it does now
+
+The Mac from the controller: a press turns it on and off, the card says what it does now.
+
+- Actions: `config`, `remote_settings`
+- Words (`i18n.js`): `remote`, `micChange`
+- Shown: Mac from the controller; Change in macOS settings
+
 ## strip.js strip: The bottom bar
 
 The bottom bar.

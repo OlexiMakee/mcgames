@@ -131,10 +131,29 @@ export function clientButtons(c) {
   );
 }
 
+// The Mac from the controller: a press turns it on and off, the card says what it does now.
+function remote() {
+  const {on, status} = S.remote,
+    now = on ? status : "off";
+  return chip(
+    "remote",
+    T.remote,
+    [on && "on", on && now !== "works" && "alert"].filter(Boolean).join(" "),
+    icon("pad"),
+    [
+      line(T.remoteState[now]),
+      line(T.remoteNote, true),
+      now === "denied" && el("div", {className: "row"}, el("button", {onclick: act("remote_settings")}, T.micChange)),
+    ],
+    act("config", {remote: !on}),
+  );
+}
+
 // The bottom bar.
 export function strip() {
   const jobs = [...Object.keys(S.removing), ...Object.keys(S.downloads).filter(k => loading(k) && !S.removing[k])];
   return [
+    el("div", {key: "remote", className: "chips jobs"}, remote()),
     el("div", {key: "game", className: "now"}, game()),
     el("div", {key: "jobs", className: "chips jobs"}, jobs.map(job)),
     el("div", {key: "chips", className: "chips"}, S.clients.map(client), el("hr"), killAll()),

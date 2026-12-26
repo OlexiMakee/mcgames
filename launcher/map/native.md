@@ -18,6 +18,7 @@ Written by `tools/map.py`, not by hand.
 - func `askAfterGame`: The game has just closed, so the question may come forward; once per session
 - func `follow`: A window dragged to another monitor becomes the choice for the next start
 - func `reportMic`: The settings page shows what macOS remembers; only this process can ask
+- func `updateRemote`: The Mac from the controller
 - func `leave`: The Python side has put everything into the Trash; what macOS keeps for the app goes here
 - func `poll`: Once a second
 - func `hotkey`: Carbon hot keys work over a full-screen game without the Accessibility permission
@@ -59,6 +60,26 @@ Written by `tools/map.py`, not by hand.
 - func `take`
 - func `pick`
 - func `free`
+
+## app/Remote.swift: The Mac from a PlayStation controller: its touchpad is a touchpad, Cross is the space bar
+
+[native/app/Remote.swift](../native/app/Remote.swift)
+
+- class `Remote`: The Mac from a PlayStation controller: its touchpad is a touchpad, Cross is the space bar
+- func `update`: Once a second
+- func `now`
+- func `begin`
+- func `end`
+- struct `Touch`
+- func `look`
+- func `finger`
+- func `changed`
+- func `move`
+- func `way`
+- func `point`
+- func `click`
+- func `scroll`
+- func `space`
 
 ## app/Screens.swift: The monitor that shows most of the program's biggest window
 
